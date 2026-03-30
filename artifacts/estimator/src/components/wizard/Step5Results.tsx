@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowLeft, Download, Mail, Loader2, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { downloadBase64File } from "@/lib/utils";
 import { 
   useGenerateReports, 
   useSendEstimateEmail,
@@ -28,6 +27,8 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
   const [estimate, setEstimate] = useState<EstimateResult | null>(null);
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
   const [excelBase64, setExcelBase64] = useState<string | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [excelUrl, setExcelUrl] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
@@ -35,11 +36,13 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
       generateMutation.mutate({
         data: { scope: scopeData, projectInfo, params }
       }, {
-        onSuccess: (res) => {
+        onSuccess: (res: any) => {
           if (res.ok && res.estimate) {
             setEstimate(res.estimate);
             setPdfBase64(res.pdf || null);
             setExcelBase64(res.excel || null);
+            setPdfUrl(res.pdfDownloadUrl || null);
+            setExcelUrl(res.excelDownloadUrl || null);
             toast({ title: "Reports generated successfully!" });
           } else {
             toast({ title: "Generation failed", description: res.error, variant: "destructive" });
@@ -131,31 +134,35 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
 
       {/* Action Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="hover:border-primary transition-colors group cursor-pointer" onClick={() => pdfBase64 && downloadBase64File(pdfBase64, `${projectInfo?.projectName || 'Project'}_Scope.pdf`, 'application/pdf')}>
-          <CardContent className="p-6 text-center space-y-4">
-            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-              <Download className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-primary">Scope PDF</h3>
-              <p className="text-sm text-muted-foreground mt-1">Level → Room → Item breakdown</p>
-            </div>
-            <Button variant="outline" className="w-full" disabled={!pdfBase64}>Download PDF</Button>
-          </CardContent>
-        </Card>
+        <a href={pdfUrl || "#"} target="_blank" rel="noopener noreferrer" className={!pdfUrl ? "pointer-events-none" : ""}>
+          <Card className="hover:border-primary transition-colors group cursor-pointer h-full">
+            <CardContent className="p-6 text-center space-y-4">
+              <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                <Download className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-primary">Scope PDF</h3>
+                <p className="text-sm text-muted-foreground mt-1">Level → Room → Item breakdown</p>
+              </div>
+              <Button variant="outline" className="w-full" disabled={!pdfUrl}>Download PDF</Button>
+            </CardContent>
+          </Card>
+        </a>
 
-        <Card className="hover:border-primary transition-colors group cursor-pointer" onClick={() => excelBase64 && downloadBase64File(excelBase64, `${projectInfo?.projectName || 'Project'}_Estimation.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>
-          <CardContent className="p-6 text-center space-y-4">
-            <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-              <Download className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-primary">Estimation Excel</h3>
-              <p className="text-sm text-muted-foreground mt-1">Fully editable hours breakdown</p>
-            </div>
-            <Button variant="outline" className="w-full" disabled={!excelBase64}>Download Excel</Button>
-          </CardContent>
-        </Card>
+        <a href={excelUrl || "#"} target="_blank" rel="noopener noreferrer" className={!excelUrl ? "pointer-events-none" : ""}>
+          <Card className="hover:border-primary transition-colors group cursor-pointer h-full">
+            <CardContent className="p-6 text-center space-y-4">
+              <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                <Download className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-primary">Estimation Excel</h3>
+                <p className="text-sm text-muted-foreground mt-1">Fully editable hours breakdown</p>
+              </div>
+              <Button variant="outline" className="w-full" disabled={!excelUrl}>Download Excel</Button>
+            </CardContent>
+          </Card>
+        </a>
 
         <Card className="bg-primary border-none shadow-lg text-white group cursor-pointer" onClick={handleSendEmail}>
           <CardContent className="p-6 text-center space-y-4">
