@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Get Your Millwork Estimate — A2Z Millwork Design LLC</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0D2B45;--navy-10:rgba(13,43,69,.06);--navy-mid:#163855;
+  --gold:#C9A84C;--gold-l:#dfc070;--gold-pale:#faf3e0;--gold-dim:rgba(201,168,76,.15);
+  --cream:#faf8f3;--white:#fff;--ink:#1a1a18;
+  --g2:#f4f3ef;--g3:#e8e6e0;--g5:#c8c6be;--g7:#8a8880;--g9:#4a4a46;
+  --green:#2d6e4e;--green-pale:#eaf4ef;
+  --amber:#b8720a;--amber-pale:#fef6e7;
+  --red:#b8302a;--red-pale:#fdf0ef;
+  --blue-pale:#e8f1fb;--blue:#1a5c9e;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);font-size:15px;line-height:1.6;}
+.page{max-width:880px;margin:0 auto;padding:0 20px 80px;}
+
+/* HEADER */
+.hdr{background:var(--navy);padding:0 20px;}
+.hdr-i{max-width:880px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px;}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.logo-box{width:32px;height:32px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:600;font-size:12px;color:var(--navy);}
+.logo-txt{font-size:15px;font-weight:500;color:#fff;}.logo-txt span{color:var(--gold);}
+.hdr-tag{font-size:10px;color:rgba(255,255,255,.4);font-family:'DM Mono',monospace;letter-spacing:.05em;}
+
+/* HERO */
+.hero{background:var(--navy);padding:40px 20px 50px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(201,168,76,.025) 40px,rgba(201,168,76,.025) 41px);}
+.hero-inner{max-width:880px;margin:0 auto;position:relative;}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;background:var(--gold-dim);border:1px solid rgba(201,168,76,.3);border-radius:20px;padding:5px 14px;margin-bottom:14px;}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.badge-txt{font-size:11px;color:var(--gold);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(24px,5vw,40px);font-weight:500;color:#fff;line-height:1.2;margin-bottom:10px;}
+.hero h1 em{color:var(--gold);font-style:normal;}
+.hero-sub{font-size:14px;color:rgba(255,255,255,.55);max-width:520px;margin:0 auto;font-weight:300;}
+
+/* PROGRESS */
+.prog-wrap{background:var(--white);border-bottom:1px solid var(--g3);position:sticky;top:0;z-index:50;padding:0 20px;}
+.prog-inner{max-width:880px;margin:0 auto;display:flex;align-items:center;padding:11px 0;}
+.prog-step{display:flex;align-items:center;gap:7px;flex:1;cursor:pointer;}
+.prog-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'DM Mono',monospace;border:1.5px solid var(--g3);color:var(--g7);background:var(--white);transition:all .25s;flex-shrink:0;}
+.prog-lbl{font-size:11px;color:var(--g7);white-space:nowrap;transition:color .25s;}
+.prog-step.active .prog-num{background:var(--navy);border-color:var(--navy);color:white;}
+.prog-step.active .prog-lbl{color:var(--navy);font-weight:500;}
+.prog-step.done .prog-num{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.prog-step.done .prog-num span{display:none;}.prog-step.done .prog-num::after{content:'✓';}
+.prog-line{flex:1;height:1px;background:var(--g3);margin:0 5px;transition:background .3s;min-width:6px;}
+.prog-line.done{background:var(--gold);}
+
+/* STEP */
+.step{display:none;animation:up .3s ease;}
+.step.active{display:block;}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.step-hdr{padding:28px 0 6px;}
+.eyebrow{font-size:11px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);margin-bottom:7px;}
+.step-title{font-family:'Playfair Display',serif;font-size:clamp(18px,4vw,26px);font-weight:500;color:var(--navy);margin-bottom:5px;}
+.step-sub{font-size:13px;color:var(--g7);font-weight:300;max-width:600px;}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--g3);border-radius:12px;padding:20px;margin-bottom:14px;}
+.ct{font-size:13px;font-weight:500;color:var(--navy);margin-bottom:11px;display:flex;align-items:center;gap:8px;}
+.ct-badge{font-family:'DM Mono',monospace;font-size:10px;background:var(--navy-10);color:var(--navy);padding:2px 7px;border-radius:10px;}
+.ct-req{font-family:'DM Mono',monospace;font-size:10px;background:#fef0ee;color:var(--red);padding:2px 7px;border-radius:10px;}
+
+/* FORMS */
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.fr.s{grid-template-columns:1fr;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:12px;font-weight:500;color:var(--g9);}
+.req{color:var(--gold);margin-left:2px;}
+input[type=text],input[type=email],input[type=tel],select,textarea{
+  font-family:'DM Sans',sans-serif;font-size:13px;color:var(--ink);
+  background:var(--white);border:1.5px solid var(--g3);border-radius:7px;
+  padding:9px 11px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
+textarea{resize:vertical;min-height:68px;}
+input.err,select.err{border-color:var(--red)!important;}
+
+/* UPLOAD */
+.uz{border:2px dashed var(--g3);border-radius:10px;padding:26px 16px;text-align:center;cursor:pointer;transition:all .22s;background:var(--g2);position:relative;}
+.uz:hover,.uz.over{border-color:var(--gold);background:var(--gold-pale);}
+.uz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.uz-icon{font-size:28px;margin-bottom:6px;}
+.uz-title{font-family:'Playfair Display',serif;font-size:14px;color:var(--navy);margin-bottom:3px;}
+.uz-hint{font-size:11px;color:var(--g7);}
+.file-chip{display:inline-flex;align-items:center;gap:6px;background:var(--green-pale);border:1px solid #a8d8be;border-radius:20px;padding:3px 10px;font-size:11px;color:var(--green);margin:3px;font-family:'DM Mono',monospace;}
+.file-chip .rm{cursor:pointer;opacity:.6;font-size:10px;}
+.files-list{display:flex;flex-wrap:wrap;margin-top:7px;}
+
+/* AI PANEL */
+.ai-panel{background:var(--navy);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.ai-hdr{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.07);}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);}
+.ai-dot.pulse{animation:pulse 1.4s ease-in-out infinite;}
+.ai-title{font-family:'Playfair Display',serif;font-size:15px;color:white;font-weight:500;}
+.ai-sub{font-size:11px;color:rgba(255,255,255,.4);margin-left:auto;font-family:'DM Mono',monospace;}
+.ai-body{padding:18px 20px;}
+.as-list{display:flex;flex-direction:column;gap:7px;}
+.as{display:flex;align-items:center;gap:11px;padding:9px 13px;border-radius:7px;background:rgba(255,255,255,.04);transition:all .3s;}
+.as.active-s{background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.2);}
+.as.done-s{background:rgba(45,110,78,.15);border:1px solid rgba(45,110,78,.25);}
+.as-icon{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;color:rgba(255,255,255,.4);}
+.active-s .as-icon{border-color:var(--gold);color:var(--gold);}
+.done-s .as-icon{border-color:#4caf82;background:#4caf82;color:white;}
+.as-txt{font-size:12.5px;color:rgba(255,255,255,.55);}
+.active-s .as-txt{color:white;}.done-s .as-txt{color:rgba(255,255,255,.65);}
+.spin-sm{width:13px;height:13px;border:2px solid rgba(201,168,76,.3);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;margin-left:auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SCOPE OUTPUT */
+.scope-lv{margin-bottom:14px;}
+.scope-lv-title{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin-bottom:7px;display:flex;align-items:center;gap:8px;}
+.scope-lv-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1);}
+.scope-rm{margin-bottom:8px;background:rgba(255,255,255,.04);border-radius:7px;padding:10px 13px;border:1px solid rgba(255,255,255,.07);}
+.scope-rm-title{font-size:13px;font-weight:500;color:white;margin-bottom:6px;display:flex;align-items:center;gap:7px;}
+.rm-badge{font-family:'DM Mono',monospace;font-size:9px;background:rgba(201,168,76,.2);color:var(--gold);padding:2px 7px;border-radius:10px;}
+.scope-row{display:grid;grid-template-columns:1fr 65px 80px 70px;gap:6px;align-items:start;font-size:11.5px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.scope-row:last-child{border-bottom:none;}
+.scope-row.hdr{font-family:'DM Mono',monospace;font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.05em;padding-bottom:5px;}
+.sr-desc{color:rgba(255,255,255,.8);}.sr-unit{color:rgba(255,255,255,.5);text-align:center;}.sr-qty{color:var(--gold);text-align:center;font-family:'DM Mono',monospace;}.sr-hrs{color:#7dd3a8;text-align:right;font-family:'DM Mono',monospace;}
+
+/* RESULT */
+.est-hero{background:var(--navy);border-radius:12px;padding:28px;color:white;text-align:center;margin-bottom:14px;position:relative;overflow:hidden;}
+.est-hero::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 30px,rgba(201,168,76,.03) 30px,rgba(201,168,76,.03) 31px);}
+.est-disc{font-size:10px;color:rgba(255,255,255,.4);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;}
+.est-range{font-family:'Playfair Display',serif;font-size:clamp(28px,6vw,48px);font-weight:500;color:var(--gold);margin-bottom:5px;position:relative;}
+.est-hrs{font-size:12px;color:rgba(255,255,255,.5);font-weight:300;}
+.est-note{font-size:11px;color:rgba(255,255,255,.35);margin-top:9px;font-style:italic;}
+
+/* DL BUTTONS */
+.dl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.dl-card{border:1.5px solid var(--g3);border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:all .2s;background:white;text-align:center;}
+.dl-card:hover{border-color:var(--gold);background:var(--gold-pale);}
+.dl-card.disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
+.dl-icon{font-size:26px;}
+.dl-label{font-size:12px;font-weight:500;color:var(--navy);}
+.dl-sub{font-size:10px;color:var(--g7);}
+.dl-btn{background:var(--navy);color:white;border:none;border-radius:6px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:4px;}
+.dl-card:hover .dl-btn{background:var(--gold);color:var(--navy);}
+
+/* BREAKDOWN TABLE */
+.bt{width:100%;border-collapse:collapse;font-size:12px;}
+.bt th{text-align:left;padding:7px 9px;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:var(--g7);background:var(--g2);border-bottom:1px solid var(--g3);font-family:'DM Mono',monospace;}
+.bt td{padding:7px 9px;border-bottom:1px solid var(--g3);}
+.bt td:last-child{text-align:right;font-family:'DM Mono',monospace;}
+.bt .sub-r td{background:var(--g2);font-weight:500;}
+.bt .oh-r td{color:var(--g7);font-size:11px;}
+.bt .tot-r td{background:var(--navy);color:white;}
+.bt .tot-r td:last-child{color:var(--gold);font-family:'Playfair Display',serif;font-size:16px;}
+
+/* CTA */
+.cta-card{background:var(--gold-pale);border:1.5px solid rgba(201,168,76,.3);border-radius:12px;padding:22px;text-align:center;}
+.cta-card h3{font-family:'Playfair Display',serif;font-size:19px;font-weight:500;color:var(--navy);margin-bottom:6px;}
+.cta-card p{font-size:13px;color:var(--g7);margin-bottom:14px;font-weight:300;}
+
+/* SELECTORS */
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:7px;}
+.sc-card{border:1.5px solid var(--g3);border-radius:8px;padding:11px 7px;cursor:pointer;transition:all .2s;text-align:center;}
+.sc-card:hover{border-color:var(--gold);}
+.sc-card.sel{border-color:var(--navy);background:var(--navy);}
+.sc-card.sel .sc-lbl,.sc-card.sel .sc-sub{color:white;}
+.sc-card.sel .sc-sub{color:rgba(255,255,255,.5);}
+.sc-icon{font-size:18px;margin-bottom:4px;}
+.sc-lbl{font-size:12px;font-weight:500;color:var(--navy);}
+.sc-sub{font-size:10px;color:var(--g7);font-family:'DM Mono',monospace;margin-top:1px;}
+.dc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.dc{border:1.5px solid var(--g3);border-radius:9px;padding:13px;cursor:pointer;transition:all .2s;text-align:center;}
+.dc:hover{border-color:var(--gold);}
+.dc.sel{border-color:var(--navy);background:var(--navy);}
+.dc.sel .dc-title,.dc.sel .dc-desc{color:white;}
+.dc.sel .dc-desc{color:rgba(255,255,255,.55);}
+.dc.sel .dc-badge{background:var(--gold);color:var(--navy);}
+.dc-icon{font-size:22px;margin-bottom:6px;}
+.dc-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:500;color:var(--navy);margin-bottom:3px;}
+.dc-desc{font-size:11px;color:var(--g7);line-height:1.5;}
+.dc-badge{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:10px;font-size:11px;font-family:'DM Mono',monospace;background:var(--g2);color:var(--g9);}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:all .2s;}
+.btn-navy{background:var(--navy);color:white;}.btn-navy:hover{background:var(--navy-mid);}
+.btn-gold{background:var(--gold);color:var(--navy);}.btn-gold:hover{background:var(--gold-l);}
+.btn-out{background:transparent;color:var(--navy);border:1.5px solid var(--g3);}.btn-out:hover{border-color:var(--navy);}
+.btn-lg{padding:13px 28px;font-size:15px;border-radius:10px;}
+.btn-grp{display:flex;gap:10px;justify-content:space-between;margin-top:22px;flex-wrap:wrap;}
+.btn-full{width:100%;}
+
+/* INFO/WARN */
+.info-box{background:var(--navy-10);border-left:3px solid var(--navy);border-radius:0 6px 6px 0;padding:10px 13px;font-size:12.5px;color:var(--g9);margin-bottom:12px;}
+.info-box strong{color:var(--navy);}
+.warn-box{background:var(--amber-pale);border-left:3px solid var(--amber);border-radius:0 6px 6px 0;padding:10px 13px;font-size:12.5px;color:var(--g9);margin-bottom:12px;}
+.success-box{background:var(--green-pale);border-left:3px solid var(--green);border-radius:0 6px 6px 0;padding:10px 13px;font-size:12.5px;color:var(--g9);margin-bottom:12px;}
+
+/* NOTIF */
+.notif{position:fixed;bottom:22px;right:22px;background:var(--navy);color:white;padding:11px 17px;border-radius:10px;font-size:13px;z-index:999;display:flex;align-items:center;gap:9px;transform:translateY(60px);opacity:0;transition:all .3s;border-left:3px solid var(--gold);max-width:320px;}
+.notif.show{transform:translateY(0);opacity:1;}
+.spin{width:16px;height:16px;border:2px solid rgba(201,168,76,.3);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;}
+
+.ftr{margin-top:38px;text-align:center;font-size:11.5px;color:var(--g7);padding-top:20px;border-top:1px solid var(--g3);}
+.ftr a{color:var(--navy);text-decoration:none;}
+
+@media(max-width:580px){
+  .fr,.dl-grid,.dc-grid{grid-template-columns:1fr;}
+  .scope-row{grid-template-columns:1fr 55px 60px;}
+  .scope-row .sr-hrs{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-i">
+    <a class="logo" href="#"><div class="logo-box">A2Z</div><div class="logo-txt">A2Z <span>Millwork</span> Design LLC</div></a>
+    <div class="hdr-tag">AWI GOLD PARTNER · EST. 2020</div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge"><div class="badge-dot"></div><div class="badge-txt">AI-Powered · Free · 15 Min</div></div>
+    <h1>Upload Drawings.<br>AI Finds the Scope.<br>Get an <em>Estimate + Reports.</em></h1>
+    <div class="hero-sub">Our AI reads your architectural PDFs exactly like our estimators do — Level → Room → Item. Then generates your Scope PDF, Excel workbook, and emails your formal estimate.</div>
+  </div>
+</div>
+
+<div class="prog-wrap">
+  <div class="prog-inner">
+    <div class="prog-step active" id="ps1"><div class="prog-num"><span>1</span></div><div class="prog-lbl">Your Info</div></div>
+    <div class="prog-line" id="pl1"></div>
+    <div class="prog-step" id="ps2"><div class="prog-num"><span>2</span></div><div class="prog-lbl">Upload Files</div></div>
+    <div class="prog-line" id="pl2"></div>
+    <div class="prog-step" id="ps3"><div class="prog-num"><span>3</span></div><div class="prog-lbl">AI Analysis</div></div>
+    <div class="prog-line" id="pl3"></div>
+    <div class="prog-step" id="ps4"><div class="prog-num"><span>4</span></div><div class="prog-lbl">Parameters</div></div>
+    <div class="prog-line" id="pl4"></div>
+    <div class="prog-step" id="ps5"><div class="prog-num"><span>5</span></div><div class="prog-lbl">Estimate + Reports</div></div>
+  </div>
+</div>
+
+<div class="page">
+
+<!-- ══ STEP 1 ══ -->
+<div class="step active" id="step1">
+  <div class="step-hdr">
+    <div class="eyebrow">Step 1 of 5</div>
+    <div class="step-title">Tell Us About Your Project</div>
+    <div class="step-sub">We'll email your Scope PDF, Excel workbook, and formal estimate to this address.</div>
+  </div>
+  <div class="card">
+    <div class="fr">
+      <div class="fg"><label>First Name <span class="req">*</span></label><input type="text" id="fn" placeholder="John" /></div>
+      <div class="fg"><label>Last Name <span class="req">*</span></label><input type="text" id="ln" placeholder="Smith" /></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Email Address <span class="req">*</span></label><input type="email" id="email" placeholder="john@company.com" /></div>
+      <div class="fg"><label>Phone</label><input type="tel" id="phone" placeholder="+1 (000) 000-0000" /></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Company / GC Name <span class="req">*</span></label><input type="text" id="company" placeholder="Your company or GC" /></div>
+      <div class="fg"><label>Your Role</label>
+        <select id="role"><option value="">Select role</option><option>General Contractor</option><option>Millwork Subcontractor</option><option>Architect / Designer</option><option>Interior Designer</option><option>Owner / Developer</option><option>Cabinet Manufacturer</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="fr s"><div class="fg"><label>Project Name</label><input type="text" id="projname" placeholder="e.g. BASIS Leander — School Casework Package" /></div></div>
+  </div>
+  <div class="btn-grp"><div></div><button class="btn btn-gold btn-lg" onclick="next(1)">Continue → Upload Files</button></div>
+</div>
+
+<!-- ══ STEP 2 ══ -->
+<div class="step" id="step2">
+  <div class="step-hdr">
+    <div class="eyebrow">Step 2 of 5</div>
+    <div class="step-title">Upload Your Architectural Drawings</div>
+    <div class="step-sub">Our AI will scan your PDFs — Floor Plans, RCPs, Elevations, Schedules — and automatically build your scope of work.</div>
+  </div>
+  <div class="warn-box"><strong>Mandatory:</strong> We cannot generate an estimate without architectural drawings. Upload at least one PDF or image.</div>
+  <div class="card">
+    <div class="ct">📐 Architectural Drawings <span class="ct-req">Required</span></div>
+    <div class="uz" id="uz-arch" ondragover="ev.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,'arch')">
+      <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="addFiles(this,'arch')" />
+      <div class="uz-icon">📐</div>
+      <div class="uz-title">Drop Floor Plans, RCPs &amp; Elevations Here</div>
+      <div class="uz-hint">PDF, JPG, PNG · Floor Plans (A-1xx) · RCPs (A-2xx) · Elevations (A-4xx/5xx) · Millwork Schedules</div>
+    </div>
+    <div class="files-list" id="fl-arch"></div>
+  </div>
+  <div class="card">
+    <div class="ct">📄 Sample Past Shop Drawings <span class="ct-badge">Improves Accuracy</span></div>
+    <div class="uz" id="uz-sample" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,'sample')">
+      <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="addFiles(this,'sample')" />
+      <div class="uz-icon">📄</div>
+      <div class="uz-title">Drop Previous Shop Drawings / CAD References</div>
+      <div class="uz-hint">AI uses these to detect your expected detailing level — directly affects hours estimated per item</div>
+    </div>
+    <div class="files-list" id="fl-sample"></div>
+  </div>
+  <div class="btn-grp">
+    <button class="btn btn-out" onclick="prev(2)">← Back</button>
+    <button class="btn btn-gold btn-lg" onclick="next(2)">Analyse My Drawings →</button>
+  </div>
+</div>
+
+<!-- ══ STEP 3 ══ -->
+<div class="step" id="step3">
+  <div class="step-hdr">
+    <div class="eyebrow">Step 3 of 5</div>
+    <div class="step-title">AI is Reading Your Drawings</div>
+    <div class="step-sub">Analysing Level by Level · Room by Room · Item by Item — exactly how our estimators do it.</div>
+  </div>
+  <div class="ai-panel">
+    <div class="ai-hdr">
+      <div class="ai-dot pulse" id="ai-dot"></div>
+      <div class="ai-title">A2Z Scope Extractor</div>
+      <div class="ai-sub" id="ai-status">Initializing...</div>
+    </div>
+    <div class="ai-body">
+      <div class="as-list" id="as-list">
+        <div class="as" id="as1"><div class="as-icon"><span>1</span></div><div class="as-txt">Reading uploaded architectural files...</div></div>
+        <div class="as" id="as2"><div class="as-icon"><span>2</span></div><div class="as-txt">Identifying drawing types — Floor Plans, RCPs, Elevations...</div></div>
+        <div class="as" id="as3"><div class="as-icon"><span>3</span></div><div class="as-txt">Extracting building levels and rooms...</div></div>
+        <div class="as" id="as4"><div class="as-icon"><span>4</span></div><div class="as-txt">Identifying all millwork items per room — casework, trim, specialty...</div></div>
+        <div class="as" id="as5"><div class="as-icon"><span>5</span></div><div class="as-txt">Reviewing sample work — detecting detailing complexity...</div></div>
+        <div class="as" id="as6"><div class="as-icon"><span>6</span></div><div class="as-txt">Estimating drafting hours per scope item...</div></div>
+        <div class="as" id="as7"><div class="as-icon"><span>7</span></div><div class="as-txt">Building structured scope-of-work matrix + crux summary...</div></div>
+      </div>
+      <div id="scope-out" style="display:none;margin-top:14px;"></div>
+    </div>
+  </div>
+  <div id="step3-cta" style="display:none;">
+    <div class="btn-grp">
+      <button class="btn btn-out" onclick="prev(3)">← Back</button>
+      <button class="btn btn-gold btn-lg" onclick="next(3)">Confirm Parameters →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STEP 4 ══ -->
+<div class="step" id="step4">
+  <div class="step-hdr">
+    <div class="eyebrow">Step 4 of 5</div>
+    <div class="step-title">Confirm Project Parameters</div>
+    <div class="step-sub">These multiply the AI-extracted hours to finalize your estimate.</div>
+  </div>
+  <div class="card">
+    <div class="ct">🎨 Detailing Level</div>
+    <div class="info-box" id="detail-ai-note"><strong>AI Detected:</strong> Standard detailing. Adjust if needed.</div>
+    <div class="dc-grid" id="dc-sel">
+      <div class="dc" onclick="selD(this,'basic',1.0)"><div class="dc-icon">📄</div><div class="dc-title">Basic</div><div class="dc-desc">Simple lines, residential / economy grade.</div><div class="dc-badge">×1.0 hrs</div></div>
+      <div class="dc sel" onclick="selD(this,'standard',1.35)"><div class="dc-icon">📐</div><div class="dc-title">Standard</div><div class="dc-desc">AWI Custom. Hardware callouts, sections per room.</div><div class="dc-badge">×1.35 hrs</div></div>
+      <div class="dc" onclick="selD(this,'premium',1.8)"><div class="dc-icon">🏆</div><div class="dc-title">Premium</div><div class="dc-desc">AWI Premium. Full section library, CNC-ready.</div><div class="dc-badge">×1.8 hrs</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">⏱ Project Urgency</div>
+    <div class="sc-grid" id="sched-sel">
+      <div class="sc-card" onclick="selSch(this,'urgent',1.2)"><div class="sc-icon">🚨</div><div class="sc-lbl">Urgent</div><div class="sc-sub">&lt;1 week</div></div>
+      <div class="sc-card sel" onclick="selSch(this,'normal',1.0)"><div class="sc-icon">✅</div><div class="sc-lbl">Standard</div><div class="sc-sub">2–4 weeks</div></div>
+      <div class="sc-card" onclick="selSch(this,'flexible',0.95)"><div class="sc-icon">🗓</div><div class="sc-lbl">Flexible</div><div class="sc-sub">1–2 months</div></div>
+      <div class="sc-card" onclick="selSch(this,'planning',0.9)"><div class="sc-icon">📆</div><div class="sc-lbl">Planning</div><div class="sc-sub">3+ months</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">🏛 AWI Grade &nbsp;&amp;&nbsp; Software</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div>
+        <div style="font-size:11px;color:var(--g7);margin-bottom:6px;">AWI Grade</div>
+        <div class="sc-grid" id="awi-sel" style="grid-template-columns:repeat(4,1fr);">
+          <div class="sc-card" id="awi-econ" onclick="selAWI('Economy',0.85)"><div class="sc-icon">💲</div><div class="sc-lbl">Economy</div></div>
+          <div class="sc-card sel" id="awi-custom" onclick="selAWI('Custom',1.0)"><div class="sc-icon">✨</div><div class="sc-lbl">Custom</div></div>
+          <div class="sc-card" id="awi-prem" onclick="selAWI('Premium',1.25)"><div class="sc-icon">🏆</div><div class="sc-lbl">Premium</div></div>
+          <div class="sc-card" id="awi-na" onclick="selAWI('Unknown',1.0)"><div class="sc-icon">❓</div><div class="sc-lbl">Not Sure</div></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--g7);margin-bottom:6px;">Preferred Software</div>
+        <div class="sc-grid" id="sw-sel" style="grid-template-columns:repeat(3,1fr);">
+          <div class="sc-card sel" id="sw-ac" onclick="selSW(this,'AutoCAD')"><div class="sc-icon">📏</div><div class="sc-lbl">AutoCAD</div></div>
+          <div class="sc-card" id="sw-cv" onclick="selSW(this,'Cabinet Vision')"><div class="sc-icon">🗄</div><div class="sc-lbl">Cabinet Vision</div></div>
+          <div class="sc-card" id="sw-mv" onclick="selSW(this,'Microvellum')"><div class="sc-icon">⚙</div><div class="sc-lbl">Microvellum</div></div>
+          <div class="sc-card" id="sw-sw" onclick="selSW(this,'SolidWorks')"><div class="sc-icon">🔩</div><div class="sc-lbl">SolidWorks</div></div>
+          <div class="sc-card" id="sw-any" onclick="selSW(this,'No Preference')"><div class="sc-icon">🤷</div><div class="sc-lbl">No Preference</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">📋 Additional Notes</div>
+    <textarea id="notes" placeholder="Special requirements, coordination needs, AWI QCP, existing CAD available, phasing..."></textarea>
+  </div>
+  <div class="btn-grp">
+    <button class="btn btn-out" onclick="prev(4)">← Back</button>
+    <button class="btn btn-gold btn-lg" onclick="generate()"><span id="gen-txt">Generate Reports + Estimate →</span></button>
+  </div>
+</div>
+
+<!-- ══ STEP 5 ══ -->
+<div class="step" id="step5">
+  <div class="step-hdr">
+    <div class="eyebrow">Step 5 of 5 · Your Estimate</div>
+    <div class="step-title">Scope Extracted. Reports Ready.</div>
+    <div class="step-sub">Download your reports and submit to receive a binding revised quote within 24 hours.</div>
+  </div>
+
+  <div class="est-hero">
+    <div class="est-disc">Ballpark Estimate — Indicative Only</div>
+    <div class="est-range" id="est-range">$0 – $0</div>
+    <div class="est-hrs" id="est-hrs">— hours</div>
+    <div class="est-note">Based on AI scope extraction + your parameters. A2Z will review and send a binding revised quote within 24 hrs.</div>
+  </div>
+
+  <div id="email-status-box" style="display:none;margin-bottom:14px;"></div>
+
+  <div class="dl-grid">
+    <div class="dl-card disabled" id="dl-pdf" onclick="dlPDF()">
+      <div class="dl-icon">📕</div>
+      <div class="dl-label">Scope of Work PDF</div>
+      <div class="dl-sub">A2Z-branded · Level→Room→Item · Estimate summary</div>
+      <button class="dl-btn">⬇ Download PDF</button>
+    </div>
+    <div class="dl-card disabled" id="dl-xl" onclick="dlExcel()">
+      <div class="dl-icon">📗</div>
+      <div class="dl-label">Estimation Workbook</div>
+      <div class="dl-sub">Excel · 3 sheets · Hours breakdown · Editable</div>
+      <button class="dl-btn">⬇ Download Excel</button>
+    </div>
+    <div class="dl-card disabled" id="dl-email" onclick="sendEmail()">
+      <div class="dl-icon">📧</div>
+      <div class="dl-label">Send Formal Estimate</div>
+      <div class="dl-sub">Email with reports attached to your inbox</div>
+      <button class="dl-btn" id="email-btn-lbl">📤 Send Now</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">📊 Hours Breakdown</div>
+    <div style="overflow-x:auto;">
+      <table class="bt">
+        <thead><tr><th>Item</th><th>Location</th><th>Unit</th><th>Qty</th><th>Base Hrs</th><th>Adj Hrs</th><th>Cost Range</th></tr></thead>
+        <tbody id="bt-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cta-card">
+    <h3>Get Your Official Revised Quote</h3>
+    <p>Our estimators will verify this scope against your drawings and send a binding line-item proposal within 24 business hours — including coordination allowance for kickoff, meetings, redlines &amp; R&amp;R.</p>
+    <button class="btn btn-navy btn-lg btn-full" onclick="sendEmail()">
+      <span id="submit-txt">📧 Send Me the Official Quote + Attachments</span>
+    </button>
+    <div style="font-size:11px;color:var(--g7);margin-top:8px;font-style:italic;">Zero obligation. No spam. Files stay private.</div>
+  </div>
+
+  <div class="btn-grp" style="margin-top:18px;">
+    <button class="btn btn-out" onclick="prev(5)">← Adjust Parameters</button>
+    <button class="btn btn-out" onclick="resetAll()">New Estimate</button>
+  </div>
+</div>
+
+<div class="ftr">
+  <strong>A2Z Millwork Design LLC</strong> · AWI Gold Partner · Austin TX &amp; Windsor ON<br>
+  <a href="mailto:info@a2zmillwork.com">info@a2zmillwork.com</a> · <a href="tel:+17163092180">+1 (716) 309-2180</a> · <a href="https://www.a2zmillwork.com" target="_blank">www.a2zmillwork.com</a>
+</div>
+</div>
+
+<div class="notif" id="notif"><span id="n-icon">✓</span><span id="n-msg"></span></div>
+
+<script>
+// ── CONFIG ──
+const API = ''; // Set to your Replit/server URL e.g. 'https://your-app.replit.app'
+
+// ── STATE ──
+var S = {
+  step:1, files:{arch:[],sample:[]}, fdata:{arch:[],sample:[]},
+  scope:null, est:null, xlB64:null, pdfB64:null,
+  params:{ detailKey:'standard', detailMult:1.35, schedMult:1.0, awiGrade:'Custom', awiMult:1.0, software:'AutoCAD' },
+  analysisRunning:false, emailSent:false
+};
+var RATE_LOW=38, RATE_HIGH=65;
+
+// ── NAV ──
+function next(c){ if(!validate(c)) return; S.step=c+1; renderStep(); if(S.step===3) startAnalysis(); scrollTo({top:0,behavior:'smooth'}); }
+function prev(c){ S.step=c-1; renderStep(); scrollTo({top:0,behavior:'smooth'}); }
+function renderStep(){
+  document.querySelectorAll('.step').forEach(p=>p.classList.remove('active'));
+  document.getElementById('step'+S.step).classList.add('active');
+  for(var i=1;i<=5;i++){
+    var ps=document.getElementById('ps'+i), pl=document.getElementById('pl'+i);
+    ps.className='prog-step'+(i===S.step?' active':i<S.step?' done':'');
+    if(pl) pl.className='prog-line'+(i<S.step?' done':'');
+  }
+}
+
+// ── VALIDATE ──
+function validate(n){
+  if(n===1){
+    var ok=true;
+    ['fn','ln','email','company'].forEach(id=>{ var el=document.getElementById(id); if(!el.value.trim()){el.classList.add('err');ok=false;}else el.classList.remove('err'); });
+    if(!ok){toast('⚠','Fill in all required fields');return false;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('email').value)){document.getElementById('email').classList.add('err');toast('⚠','Enter a valid email');return false;}
+  }
+  if(n===2 && S.files.arch.length===0){toast('📄','Upload at least one architectural drawing');return false;}
+  return true;
+}
+
+// ── FILES ──
+function addFiles(input,zone){ Array.from(input.files).forEach(f=>addFile(f,zone)); }
+function drop(e,zone){ e.preventDefault(); document.getElementById('uz-'+zone).classList.remove('over'); Array.from(e.dataTransfer.files).forEach(f=>addFile(f,zone)); }
+function addFile(f,zone){
+  if(S.files[zone].find(x=>x.name===f.name)) return;
+  var r=new FileReader();
+  r.onload=ev=>{ S.files[zone].push({name:f.name,size:f.size,type:f.type}); S.fdata[zone].push({name:f.name,type:f.type,data:ev.target.result.split(',')[1]}); renderFiles(zone); };
+  r.readAsDataURL(f);
+}
+function removeFile(zone,name){ S.files[zone]=S.files[zone].filter(f=>f.name!==name); S.fdata[zone]=S.fdata[zone].filter(f=>f.name!==name); renderFiles(zone); }
+function renderFiles(zone){ document.getElementById('fl-'+zone).innerHTML=S.files[zone].map(f=>`<div class="file-chip">📄 ${f.name}<span class="rm" onclick="removeFile('${zone}','${f.name}')"> ✕</span></div>`).join(''); }
+
+// ── ANALYSIS ANIMATION ──
+var asIdx=0, asTmr=null;
+var asLabels=[
+  'Reading uploaded architectural files...',
+  'Identifying drawing types — Floor Plans, RCPs, Elevations...',
+  'Extracting building levels and rooms...',
+  'Identifying all millwork items per room...',
+  'Reviewing sample work — detecting detailing complexity...',
+  'Estimating drafting hours per scope item...',
+  'Building scope-of-work matrix + crux summary...'
+];
+function startAnalysis(){
+  asIdx=0; S.analysisRunning=true;
+  document.getElementById('ai-status').textContent='Analyzing...';
+  document.getElementById('ai-dot').classList.add('pulse');
+  document.getElementById('step3-cta').style.display='none';
+  document.getElementById('scope-out').style.display='none';
+  for(var i=1;i<=7;i++){
+    var el=document.getElementById('as'+i);
+    el.className='as';
+    el.querySelector('.as-icon').innerHTML='<span>'+i+'</span>';
+    el.querySelector('.as-txt').textContent=asLabels[i-1];
+  }
+  tickAS();
+  callAnalyseAPI();
+}
+function tickAS(){
+  if(asIdx>=7) return;
+  if(asIdx>0){ var prev=document.getElementById('as'+asIdx); prev.className='as done-s'; prev.querySelector('.as-icon').innerHTML='✓'; }
+  var cur=document.getElementById('as'+(asIdx+1));
+  cur.className='as active-s'; cur.querySelector('.as-icon').innerHTML='<div class="spin-sm"></div>';
+  asIdx++;
+  asTmr=setTimeout(tickAS, asIdx===4?2600:asIdx===6?2200:1300);
+}
+function waitForStep7(cb){ var t=setInterval(()=>{ if(asIdx>=7){clearInterval(t);cb();} },300); }
+
+// ── API CALLS ──
+async function callAnalyseAPI(){
+  var pi = getProjectInfo();
+  try{
+    var res = await fetch(API+'/analyse', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ archFiles:S.fdata.arch, sampleFiles:S.fdata.sample, projectInfo:pi })
+    });
+    var data = await res.json();
+    S.scope = data.scope || fallbackScope();
+  } catch(e){
+    console.warn('API error, using fallback', e);
+    S.scope = fallbackScope();
+  }
+  waitForStep7(finishAnalysis);
+}
+
+function finishAnalysis(){
+  var last=document.getElementById('as7');
+  last.className='as done-s'; last.querySelector('.as-icon').innerHTML='✓';
+  document.getElementById('ai-dot').classList.remove('pulse');
+  document.getElementById('ai-status').textContent='Analysis complete ✓';
+  if(S.scope?.detailingLevel){
+    var dl=S.scope.detailingLevel.toLowerCase();
+    setDetailByKey(dl==='basic'?'basic':dl==='premium'?'premium':'standard');
+    document.getElementById('detail-ai-note').innerHTML=
+      `<strong>AI Detected:</strong> ${S.scope.detailingLevel} detailing — ${S.scope.detailingReason||'based on uploaded drawings'}. Adjust below if needed.`;
+  }
+  renderScopeOutput();
+  document.getElementById('scope-out').style.display='block';
+  document.getElementById('step3-cta').style.display='block';
+  toast('✓','Scope extracted! '+( S.scope?.totalItems||'?')+' millwork items found');
+}
+
+async function generate(){
+  document.getElementById('gen-txt').innerHTML='<span class="spin" style="border-top-color:var(--navy);"></span> Building reports...';
+  var pi=getProjectInfo();
+  try{
+    var res=await fetch(API+'/generate',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({scope:S.scope, projectInfo:pi, params:{
+        detailMult:S.params.detailMult, awiMult:S.params.awiMult,
+        schedMult:S.params.schedMult, awiGrade:S.params.awiGrade,
+        software:S.params.software
+      }})
+    });
+    var data=await res.json();
+    if(data.ok){
+      S.est=data.estimate; S.xlB64=data.excel; S.pdfB64=data.pdf;
+    } else {
+      S.est=calcEst(); S.xlB64=null; S.pdfB64=null;
+      toast('⚠','Report generation failed — showing estimate only');
+    }
+  } catch(e){
+    S.est=calcEst(); S.xlB64=null; S.pdfB64=null;
+  }
+  document.getElementById('gen-txt').textContent='Generate Reports + Estimate →';
+  S.step=5; renderStep();
+  renderResults();
+  scrollTo({top:0,behavior:'smooth'});
+  toast('📊','Estimate ready! Click download to get your reports.');
+}
+
+async function sendEmail(){
+  if(S.emailSent){ toast('📧','Already sent! Check your inbox.'); return; }
+  var btn=document.getElementById('submit-txt');
+  btn.innerHTML='<span class="spin" style="border-top-color:white;"></span> Sending email...';
+  document.getElementById('email-btn-lbl').textContent='Sending...';
+  var pi=getProjectInfo();
+  try{
+    var res=await fetch(API+'/email',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({scope:S.scope, projectInfo:pi, params:{
+        detailMult:S.params.detailMult, awiMult:S.params.awiMult,
+        schedMult:S.params.schedMult, awiGrade:S.params.awiGrade,
+        software:S.params.software
+      }, estimate:S.est, excel:S.xlB64, pdf:S.pdfB64})
+    });
+    var data=await res.json();
+    if(data.ok){
+      S.emailSent=true;
+      btn.textContent='✓ Email Sent! Check Your Inbox.';
+      document.getElementById('email-btn-lbl').textContent='✓ Sent!';
+      var box=document.getElementById('email-status-box');
+      box.innerHTML=`<div class="success-box"><strong>✓ Formal estimate sent!</strong> Check <strong>${pi.email}</strong> for your Scope PDF, Excel workbook, and estimate details. Ref: ${data.refNum||'A2Z-EST'}. Our team will follow up within 24 hrs.</div>`;
+      box.style.display='block';
+      toast('📧','Email sent to '+pi.email+' with reports attached!');
+    } else {
+      btn.textContent='📧 Send Me the Official Quote + Attachments';
+      document.getElementById('email-btn-lbl').textContent='📤 Send Now';
+      toast('⚠','Email failed: '+(data.error||'Unknown error'));
+    }
+  } catch(e){
+    btn.textContent='📧 Send Me the Official Quote + Attachments';
+    document.getElementById('email-btn-lbl').textContent='📤 Send Now';
+    toast('⚠','Email service unavailable. Set RESEND_API_KEY on server.');
+  }
+}
+
+// ── DOWNLOADS ──
+function dlPDF(){
+  if(!S.pdfB64){ toast('⚠','PDF not ready yet'); return; }
+  var a=document.createElement('a');
+  a.href='data:application/pdf;base64,'+S.pdfB64;
+  a.download=(document.getElementById('projname').value||'Project').replace(/\s+/g,'_')+'_Scope_of_Work.pdf';
+  a.click();
+  toast('📕','PDF downloaded!');
+}
+function dlExcel(){
+  if(!S.xlB64){ toast('⚠','Excel not ready yet'); return; }
+  var a=document.createElement('a');
+  a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+S.xlB64;
+  a.download=(document.getElementById('projname').value||'Project').replace(/\s+/g,'_')+'_Estimation_Workbook.xlsx';
+  a.click();
+  toast('📗','Excel workbook downloaded!');
+}
+
+// ── RENDER RESULTS ──
+function renderResults(){
+  var e=S.est;
+  document.getElementById('est-range').textContent='$'+e.priceLow.toLocaleString()+' – $'+e.priceHigh.toLocaleString();
+  document.getElementById('est-hrs').textContent=e.totalHoursLow+'–'+e.totalHoursHigh+' estimated project hours';
+  // Enable download cards
+  ['dl-pdf','dl-xl','dl-email'].forEach(id=>document.getElementById(id).classList.remove('disabled'));
+
+  // Breakdown table
+  var rows='', allItems=[];
+  S.scope.levels.forEach(lv=>lv.rooms.forEach(rm=>rm.items.forEach(it=>allItems.push({...it,room:rm.room,level:lv.level}))));
+  allItems.forEach((it,i)=>{
+    var adj=(it.baseHours*S.params.detailMult*S.params.awiMult).toFixed(1);
+    var cL=Math.round(adj*RATE_LOW), cH=Math.round(adj*RATE_HIGH);
+    rows+=`<tr style="${i%2===0?'background:var(--g2)':''}">
+      <td>${it.item}</td><td style="color:var(--g7);font-size:11px;">${it.room}</td>
+      <td style="text-align:center;">${it.unit}</td><td style="text-align:center;font-family:'DM Mono',monospace;">${it.qty}</td>
+      <td style="text-align:center;font-family:'DM Mono',monospace;">${it.baseHours}</td>
+      <td style="text-align:center;font-family:'DM Mono',monospace;font-weight:500;">${adj}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;">$${cL.toLocaleString()}–$${cH.toLocaleString()}</td>
+    </tr>`;
+  });
+  rows+=`<tr class="sub-r"><td colspan="5"><strong>Drawing hours subtotal</strong></td><td style="text-align:center;font-family:'DM Mono',monospace;">${e.adjustedHours} hrs</td><td></td></tr>`;
+  rows+=`<tr class="oh-r"><td colspan="5">Coordination overhead — kickoff, meetings, redlines, R&R (15–20%)</td><td style="text-align:center;">+${e.coordHoursLow}–${e.coordHoursHigh} hrs</td><td></td></tr>`;
+  rows+=`<tr class="oh-r"><td colspan="5">Rate range ($${RATE_LOW}/hr India team → $${RATE_HIGH}/hr senior lead)</td><td colspan="2" style="text-align:right;">$${RATE_LOW}–$${RATE_HIGH}/hr</td></tr>`;
+  rows+=`<tr class="tot-r"><td colspan="5"><strong>Ballpark Estimate</strong></td><td colspan="2">$${e.priceLow.toLocaleString()} – $${e.priceHigh.toLocaleString()}</td></tr>`;
+  document.getElementById('bt-body').innerHTML=rows;
+}
+
+function renderScopeOutput(){
+  if(!S.scope) return;
+  var html='<div>';
+  S.scope.levels.forEach(lv=>{
+    html+=`<div class="scope-lv"><div class="scope-lv-title">${lv.level}</div>`;
+    lv.rooms.forEach(rm=>{
+      html+=`<div class="scope-rm"><div class="scope-rm-title">${rm.room}<span class="rm-badge">${rm.items.length} items</span></div>`;
+      html+=`<div><div class="scope-row hdr"><div>Item</div><div class="sr-unit">Unit</div><div class="sr-qty">Qty</div><div class="sr-hrs">Hrs</div></div>`;
+      rm.items.forEach(it=>{
+        html+=`<div class="scope-row"><div class="sr-desc">${it.item}${it.notes?`<span style="color:rgba(255,255,255,.35);font-size:10px;display:block;">${it.notes}</span>`:''}</div><div class="sr-unit">${it.unit}</div><div class="sr-qty">${it.qty}</div><div class="sr-hrs">${it.baseHours}</div></div>`;
+      });
+      html+=`</div></div>`;
+    });
+    html+=`</div>`;
+  });
+  var crux=S.scope.projectCrux;
+  if(crux) html+=`<div style="margin-top:12px;padding:12px 14px;background:rgba(201,168,76,.1);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;"><div style="font-size:9px;color:var(--gold);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Project Crux</div><div style="font-size:12px;color:rgba(255,255,255,.8);line-height:1.6;">${crux}</div></div>`;
+  html+=`<div style="margin-top:10px;padding:10px 13px;background:rgba(201,168,76,.08);border-radius:7px;display:flex;gap:18px;flex-wrap:wrap;">
+    <div style="font-size:11px;color:rgba(255,255,255,.6);">Items: <strong style="color:var(--gold);">${S.scope.totalItems}</strong></div>
+    <div style="font-size:11px;color:rgba(255,255,255,.6);">Base hrs: <strong style="color:var(--gold);">${S.scope.totalBaseHours}</strong></div>
+    <div style="font-size:11px;color:rgba(255,255,255,.6);">Drawings: <strong style="color:var(--gold);">${(S.scope.drawingTypesFound||[]).join(', ')}</strong></div>
+    <div style="font-size:11px;color:rgba(255,255,255,.6);">Detail level: <strong style="color:var(--gold);">${S.scope.detailingLevel||'Standard'}</strong></div>
+  </div></div>`;
+  document.getElementById('scope-out').innerHTML=html;
+}
+
+// ── CALC (client-side fallback) ──
+function calcEst(){
+  var base=S.scope?.totalBaseHours||0;
+  var adj=base*S.params.detailMult*S.params.awiMult*S.params.schedMult;
+  var cL=adj*.15, cH=adj*.20;
+  var tL=(adj+cL)*.90, tH=(adj+cH)*1.12;
+  return {
+    baseHours:Math.round(base),adjustedHours:Math.round(adj),
+    coordHoursLow:Math.round(cL),coordHoursHigh:Math.round(cH),
+    totalHoursLow:Math.round(tL),totalHoursHigh:Math.round(tH),
+    priceLow:Math.round(tL*RATE_LOW/50)*50,
+    priceHigh:Math.round(tH*RATE_HIGH/50)*50
+  };
+}
+
+// ── SELECTORS ──
+function selD(el,key,mult){
+  document.querySelectorAll('#dc-sel .dc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel'); S.params.detailKey=key; S.params.detailMult=mult;
+}
+function setDetailByKey(key){
+  var map={basic:1.0,standard:1.35,premium:1.8};
+  document.querySelectorAll('#dc-sel .dc').forEach((c,i)=>{
+    var k=['basic','standard','premium'][i]; c.classList.remove('sel');
+    if(k===key){ c.classList.add('sel'); S.params.detailKey=key; S.params.detailMult=map[key]; }
+  });
+}
+function selSch(el,key,mult){
+  document.querySelectorAll('#sched-sel .sc-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel'); S.params.schedMult=mult;
+}
+function selAWI(grade,mult){
+  ['econ','custom','prem','na'].forEach(k=>{ var el=document.getElementById('awi-'+k); if(el) el.classList.remove('sel'); });
+  var m={Economy:'econ',Custom:'custom',Premium:'prem',Unknown:'na'};
+  var el=document.getElementById('awi-'+m[grade]); if(el) el.classList.add('sel');
+  S.params.awiGrade=grade; S.params.awiMult=mult;
+}
+function selSW(el,sw){
+  document.querySelectorAll('#sw-sel .sc-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel'); S.params.software=sw;
+}
+
+// ── HELPERS ──
+function getProjectInfo(){
+  return {
+    firstName:document.getElementById('fn').value,
+    lastName:document.getElementById('ln').value,
+    email:document.getElementById('email').value,
+    phone:document.getElementById('phone').value,
+    company:document.getElementById('company').value,
+    role:document.getElementById('role').value,
+    projectName:document.getElementById('projname').value||'Untitled Project',
+    notes:document.getElementById('notes').value
+  };
+}
+
+function fallbackScope(){
+  return {
+    projectType:'Commercial',buildingLevels:1,
+    drawingTypesFound:['Floor Plan','Elevations'],
+    detailingLevel:'Standard',detailingReason:'Assumed standard detailing',
+    totalItems:5,totalBaseHours:44,
+    projectCrux:'Commercial millwork project. Casework and architectural millwork scope identified. Standard AWI Custom grade assumed.',
+    keyRisks:['Verify cabinet dimensions on site','Coordinate with electrical for under-cabinet lighting'],
+    scopeSummary:{casework:{count:3,hours:28},millwork:{count:1,hours:12},trim:{count:1,hours:4}},
+    levels:[{level:'Level 1',rooms:[
+      {room:'Kitchen / Break Room',items:[
+        {item:'Base Cabinets BOH',category:'casework',unit:'LF',qty:12,baseHours:3.5,drawingRefs:['A-101','A-401'],notes:'Soft-close'},
+        {item:'Upper Cabinets',category:'casework',unit:'LF',qty:8,baseHours:2.5,drawingRefs:['A-101','A-401'],notes:''},
+      ]},
+      {room:'Reception',items:[
+        {item:'Reception Desk',category:'millwork',unit:'EA',qty:1,baseHours:12,drawingRefs:['A-102','A-402'],notes:'Custom L-shape'},
+      ]},
+      {room:'Corridors',items:[
+        {item:'Base Trim',category:'trim',unit:'LF',qty:80,baseHours:0.8,drawingRefs:['A-101'],notes:'Painted'},
+        {item:'Crown Moulding',category:'trim',unit:'LF',qty:60,baseHours:1.0,drawingRefs:['A-201'],notes:'At corridor'},
+      ]}
+    ]}]
+  };
+}
+
+function resetAll(){
+  S={step:1,files:{arch:[],sample:[]},fdata:{arch:[],sample:[]},scope:null,est:null,xlB64:null,pdfB64:null,
+     params:{detailKey:'standard',detailMult:1.35,schedMult:1.0,awiGrade:'Custom',awiMult:1.0,software:'AutoCAD'},analysisRunning:false,emailSent:false};
+  ['fn','ln','email','phone','company','projname','notes'].forEach(id=>{var el=document.getElementById(id);if(el)el.value='';});
+  ['fl-arch','fl-sample'].forEach(id=>{document.getElementById(id).innerHTML='';});
+  renderStep(); scrollTo({top:0,behavior:'smooth'});
+}
+function toast(icon,msg){
+  var n=document.getElementById('notif');
+  document.getElementById('n-icon').textContent=icon;
+  document.getElementById('n-msg').textContent=msg;
+  n.classList.add('show'); setTimeout(()=>n.classList.remove('show'),3400);
+}
+</script>
+</body>
+</html>

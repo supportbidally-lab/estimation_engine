@@ -21,7 +21,8 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+│   ├── api-server/         # Express API server
+│   └── estimator/          # React+Vite frontend (A2Z Millwork Smart Estimator)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -55,12 +56,42 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
+- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing (100mb limit for base64 PDFs), routes at `/api`
+- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`
+- Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`
+- Libraries: `src/lib/estimate.ts` (rate calculation), `src/lib/excel-builder.ts` (ExcelJS), `src/lib/pdf-builder.ts` (PDFKit)
+- Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `resend`, `@swc/helpers`
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+
+### `artifacts/estimator` (`@workspace/estimator`)
+
+A2Z Millwork Design LLC Smart Estimator — React+Vite frontend with 5-step wizard:
+
+1. **Step 1 (User Info)**: Form with first name, last name, email, phone, company, role, project name
+2. **Step 2 (Upload)**: Drag-drop file upload for architectural PDFs + optional sample shop drawings
+3. **Step 3 (AI Analysis)**: Animated analysis panel, calls `POST /api/analyse` with base64 files → Claude AI extracts millwork scope
+4. **Step 4 (Parameters)**: Detailing level, urgency, AWI grade, software selection
+5. **Step 5 (Results)**: Estimate range display, PDF/Excel download, email via Resend
+
+- Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3)
+- Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
+- Rate constants: RATE_LOW=$38/hr, RATE_HIGH=$65/hr
+- Dependencies: `react-dropzone`, `react-hook-form`, `framer-motion`, `@hookform/resolvers`, `zod`
+- Uses generated hooks from `@workspace/api-client-react`
+
+### API Endpoints (Estimator)
+
+- `POST /api/analyse` — Send base64 arch/sample files to Claude AI, returns structured scope JSON (Level→Room→Item)
+- `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64)
+- `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
+
+### Environment Variables
+
+- `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` — Replit AI Integrations proxy URL (auto-set)
+- `AI_INTEGRATIONS_ANTHROPIC_API_KEY` — Replit AI Integrations API key (auto-set)
+- `RESEND_API_KEY` — User-provided Resend API key for email functionality
+- `SESSION_SECRET` — Session secret
 
 ### `lib/db` (`@workspace/db`)
 

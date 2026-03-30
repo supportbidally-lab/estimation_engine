@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: A2Z Millwork Design Smart Estimator API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: estimator
+    description: Millwork estimation operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,63 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /analyse:
+    post:
+      operationId: analyseDrawings
+      tags: [estimator]
+      summary: Analyse architectural drawings with AI
+      description: Sends uploaded PDF/image files to Claude AI to extract millwork scope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyseRequest"
+      responses:
+        "200":
+          description: Analysis result with extracted scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyseResponse"
+  /generate:
+    post:
+      operationId: generateReports
+      tags: [estimator]
+      summary: Generate Excel and PDF reports
+      description: Builds branded Excel workbook and PDF scope report from extracted scope data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateRequest"
+      responses:
+        "200":
+          description: Generated reports with estimate data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateResponse"
+  /email:
+    post:
+      operationId: sendEstimateEmail
+      tags: [estimator]
+      summary: Send formal estimate email
+      description: Sends a branded estimate email with PDF and Excel attachments via Resend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+      responses:
+        "200":
+          description: Email sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailResponse"
 components:
   schemas:
     HealthStatus:
@@ -34,3 +92,310 @@ components:
       required:
         - status
 
+    FileData:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        data:
+          type: string
+          description: Base64 encoded file content
+      required:
+        - name
+        - type
+        - data
+
+    ProjectInfo:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        company:
+          type: string
+        role:
+          type: string
+        projectName:
+          type: string
+        notes:
+          type: string
+      required:
+        - firstName
+        - lastName
+        - email
+        - company
+
+    ScopeItem:
+      type: object
+      properties:
+        item:
+          type: string
+        category:
+          type: string
+        unit:
+          type: string
+        qty:
+          type: number
+        baseHours:
+          type: number
+        drawingRefs:
+          type: array
+          items:
+            type: string
+        notes:
+          type: string
+      required:
+        - item
+        - category
+        - unit
+        - qty
+        - baseHours
+
+    ScopeRoom:
+      type: object
+      properties:
+        room:
+          type: string
+        roomType:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScopeItem"
+      required:
+        - room
+        - items
+
+    ScopeLevel:
+      type: object
+      properties:
+        level:
+          type: string
+        rooms:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScopeRoom"
+      required:
+        - level
+        - rooms
+
+    CategorySummary:
+      type: object
+      properties:
+        count:
+          type: number
+        hours:
+          type: number
+      required:
+        - count
+        - hours
+
+    ScopeSummary:
+      type: object
+      properties:
+        casework:
+          $ref: "#/components/schemas/CategorySummary"
+        millwork:
+          $ref: "#/components/schemas/CategorySummary"
+        trim:
+          $ref: "#/components/schemas/CategorySummary"
+        countertop:
+          $ref: "#/components/schemas/CategorySummary"
+        doors:
+          $ref: "#/components/schemas/CategorySummary"
+        specialty:
+          $ref: "#/components/schemas/CategorySummary"
+
+    ScopeData:
+      type: object
+      properties:
+        projectType:
+          type: string
+        buildingLevels:
+          type: number
+        drawingTypesFound:
+          type: array
+          items:
+            type: string
+        detailingLevel:
+          type: string
+        detailingReason:
+          type: string
+        totalItems:
+          type: number
+        totalBaseHours:
+          type: number
+        scopeSummary:
+          $ref: "#/components/schemas/ScopeSummary"
+        projectCrux:
+          type: string
+        keyRisks:
+          type: array
+          items:
+            type: string
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScopeLevel"
+      required:
+        - totalItems
+        - totalBaseHours
+        - levels
+
+    EstimateParams:
+      type: object
+      properties:
+        detailMult:
+          type: number
+        awiMult:
+          type: number
+        schedMult:
+          type: number
+        awiGrade:
+          type: string
+        software:
+          type: string
+      required:
+        - detailMult
+        - awiMult
+        - schedMult
+
+    EstimateResult:
+      type: object
+      properties:
+        baseHours:
+          type: number
+        adjustedHours:
+          type: number
+        coordHoursLow:
+          type: number
+        coordHoursHigh:
+          type: number
+        totalHoursLow:
+          type: number
+        totalHoursHigh:
+          type: number
+        priceLow:
+          type: number
+        priceHigh:
+          type: number
+        rateLow:
+          type: number
+        rateHigh:
+          type: number
+      required:
+        - baseHours
+        - adjustedHours
+        - coordHoursLow
+        - coordHoursHigh
+        - totalHoursLow
+        - totalHoursHigh
+        - priceLow
+        - priceHigh
+        - rateLow
+        - rateHigh
+
+    AnalyseRequest:
+      type: object
+      properties:
+        archFiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileData"
+        sampleFiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileData"
+        projectInfo:
+          $ref: "#/components/schemas/ProjectInfo"
+      required:
+        - archFiles
+
+    AnalyseResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        scope:
+          $ref: "#/components/schemas/ScopeData"
+        error:
+          type: string
+      required:
+        - ok
+        - scope
+
+    GenerateRequest:
+      type: object
+      properties:
+        scope:
+          $ref: "#/components/schemas/ScopeData"
+        projectInfo:
+          $ref: "#/components/schemas/ProjectInfo"
+        params:
+          $ref: "#/components/schemas/EstimateParams"
+      required:
+        - scope
+        - projectInfo
+        - params
+
+    GenerateResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        estimate:
+          $ref: "#/components/schemas/EstimateResult"
+        excel:
+          type: string
+          description: Base64 encoded Excel file
+        pdf:
+          type: string
+          description: Base64 encoded PDF file
+        error:
+          type: string
+      required:
+        - ok
+
+    EmailRequest:
+      type: object
+      properties:
+        scope:
+          $ref: "#/components/schemas/ScopeData"
+        projectInfo:
+          $ref: "#/components/schemas/ProjectInfo"
+        params:
+          $ref: "#/components/schemas/EstimateParams"
+        estimate:
+          $ref: "#/components/schemas/EstimateResult"
+        excel:
+          type: string
+          description: Base64 encoded Excel file
+        pdf:
+          type: string
+          description: Base64 encoded PDF file
+      required:
+        - scope
+        - projectInfo
+        - params
+        - estimate
+
+    EmailResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        emailId:
+          type: string
+        refNum:
+          type: string
+        error:
+          type: string
+      required:
+        - ok

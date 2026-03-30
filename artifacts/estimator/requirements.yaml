@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For fluid wizard transitions and AI analysis step animations"
+  "react-dropzone": "For handling architectural PDF drag-and-drop uploads"
+  "react-hook-form": "For robust form state management in the user info step"
+  "@hookform/resolvers": "For Zod validation integration"
+  "zod": "For schema validation"
+  "clsx": "For merging conditional classes"
+  "tailwind-merge": "For resolving Tailwind class conflicts"
+
+images:
+  - path: "artifacts/estimator/public/images/hero-bg.png"
+    description: "Subtle, sophisticated dark navy architectural blueprint pattern with faint gold grid lines, abstract, premium luxury corporate feel, highly faded and atmospheric"
+    aspect_ratio: "16:9"
+
+notes:
+  - Expects /api/analyse, /api/generate, and /api/email to be available per OpenAPI spec
+  - Base64 files are sent without the data URI prefix (e.g. data:application/pdf;base64,)

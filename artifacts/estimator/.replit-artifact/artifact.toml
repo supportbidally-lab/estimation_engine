@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "A2Z Millwork Smart Estimator"
+version = "1.0.0"
+id = "artifacts/estimator"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24609
+
+[services.development]
+run = "pnpm --filter @workspace/estimator run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/estimator", "run", "build" ]
+publicDir = "artifacts/estimator/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24609"
+BASE_PATH = "/"
