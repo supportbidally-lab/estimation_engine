@@ -28,9 +28,9 @@ export function Header() {
               (512) 547-6984
             </a>
             <div className="h-4 w-px bg-white/15" />
-            <a href="mailto:info@a2zmillwork.com" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
+            <a href="mailto:estimate@a2zmillwork.com" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Mail className="w-3.5 h-3.5" />
-              info@a2zmillwork.com
+              estimate@a2zmillwork.com
             </a>
           </div>
         </div>

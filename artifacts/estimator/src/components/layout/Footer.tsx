@@ -33,9 +33,9 @@ export function Footer() {
                   <Phone className="w-4 h-4 text-secondary/60 group-hover:text-secondary" />
                   +1 (512) 547-6984
                 </a>
-                <a href="mailto:info@a2zmillwork.com" className="flex items-center gap-3 text-white/60 hover:text-secondary transition-colors text-sm group">
+                <a href="mailto:estimate@a2zmillwork.com" className="flex items-center gap-3 text-white/60 hover:text-secondary transition-colors text-sm group">
                   <Mail className="w-4 h-4 text-secondary/60 group-hover:text-secondary" />
-                  info@a2zmillwork.com
+                  estimate@a2zmillwork.com
                 </a>
                 <a href="https://www.a2zmillwork.com" target="_blank" rel="noreferrer" className="flex items-center gap-3 text-white/60 hover:text-secondary transition-colors text-sm group">
                   <ExternalLink className="w-4 h-4 text-secondary/60 group-hover:text-secondary" />
