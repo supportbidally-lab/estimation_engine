@@ -8,8 +8,10 @@ const NAVY = "#0D2B45";
 const GOLD = "#C9A84C";
 const CREAM = "#FAF3E0";
 const LGRAY = "#F4F3EF";
-const MGRAY = "#E8E6E0";
-const NAVY_MID = "#163855";
+const WHITE = "#FFFFFF";
+const DARK = "#1a1a18";
+const MID = "#4a4a46";
+const LIGHT_TEXT = "#8a8880";
 
 interface ScopeItem {
   item: string;
@@ -48,6 +50,8 @@ interface ProjectInfo {
   projectName?: string;
   company?: string;
   email?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 interface Params {
@@ -67,7 +71,8 @@ export async function buildPdf(
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
-      margins: { top: 40, bottom: 40, left: 50, right: 50 },
+      margins: { top: 40, bottom: 50, left: 48, right: 48 },
+      bufferPages: true,
     });
 
     const chunks: Buffer[] = [];
@@ -80,79 +85,93 @@ export async function buildPdf(
 
     const projName = pi.projectName || "Project";
     const company = pi.company || "";
-    const today = new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const clientName = [pi.firstName, pi.lastName].filter(Boolean).join(" ") || company || "Valued Client";
+    const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     const refNum = `A2Z-SOW-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}${String(new Date().getDate()).padStart(2, "0")}`;
     const awiGrade = params.awiGrade || "Custom";
     const software = params.software || "AutoCAD";
     const detailMult = Number(params.detailMult || 1.35);
     const awiMult = Number(params.awiMult || 1.0);
-    const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    const L = doc.page.margins.left;
+    const PW = doc.page.width - L - doc.page.margins.right;
+    const R = L + PW;
 
-    doc.rect(0, 0, doc.page.width, 100).fill(NAVY);
-    doc.rect(0, 100, doc.page.width, 3).fill(GOLD);
-
-    doc.fontSize(16).fillColor("#FFFFFF");
-    doc.text("A2Z ", 50, 25, { continued: true });
-    doc.fillColor(GOLD).text("Millwork ", { continued: true });
-    doc.fillColor("#FFFFFF").text("Design LLC");
-
-    doc
-      .fontSize(7)
-      .fillColor("#888880")
-      .text("AWI GOLD PARTNER · EST. 2020", 50, 48);
-    doc.fontSize(7).fillColor("#888880").text("3800 N Lamar Blvd #200, Austin TX 78756", 50, 60);
-    doc
-      .fontSize(7)
-      .fillColor("#888880")
-      .text("info@a2zmillwork.com · +1 (716) 309-2180", 50, 72);
-
-    doc.fontSize(7).fillColor("#888880").text("SCOPE OF WORK REPORT", 370, 25);
-    doc.fontSize(11).fillColor(GOLD).text(refNum, 370, 38, { bold: true } as PDFKit.Mixins.TextOptions);
-    doc.fontSize(7).fillColor("#888880").text(today, 370, 55);
-    doc.fontSize(7).fillColor("#888880").text("ESTIMATE RANGE", 370, 70);
-    doc
-      .fontSize(12)
-      .fillColor(GOLD)
-      .text(
-        `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
-        370,
-        82
-      );
-
-    let y = 115;
-
-    doc.rect(50, y, pageWidth, 22).fill(LGRAY);
-    doc.fontSize(8).fillColor(NAVY);
-    doc.text(`Project: ${projName}`, 58, y + 6, { continued: true });
-    doc.text(`   |   Client: ${company}`, { continued: true });
-    doc.text(`   |   AWI: ${awiGrade}`, { continued: true });
-    doc.text(`   |   Software: ${software}`);
-    y += 30;
-
-    if (scope.projectCrux) {
-      doc.rect(50, y, 3, 40).fill(GOLD);
-      doc.rect(53, y, pageWidth - 3, 40).fill(CREAM);
-      doc.fontSize(7).fillColor(GOLD).text("PROJECT CRUX", 60, y + 6);
-      doc
-        .fontSize(8)
-        .fillColor("#4a4a46")
-        .text(scope.projectCrux, 60, y + 18, {
-          width: pageWidth - 20,
-          lineGap: 2,
-        });
-      y += 48;
+    function checkPage(needed: number, y: number): number {
+      if (y + needed > 760) {
+        doc.addPage();
+        return 50;
+      }
+      return y;
     }
 
-    doc.rect(50, y, pageWidth, 18).fill(NAVY);
-    doc
-      .fontSize(9)
-      .fillColor("#FFFFFF")
-      .text("SCOPE OVERVIEW", 58, y + 4, { bold: true } as PDFKit.Mixins.TextOptions);
-    y += 22;
+    function sectionHeader(title: string, y: number): number {
+      y = checkPage(30, y);
+      doc.rect(L, y, PW, 24).fill(NAVY);
+      doc.fontSize(9).fillColor(WHITE).text(title, L + 12, y + 7, { characterSpacing: 1.5 });
+      return y + 28;
+    }
+
+    function tableHeader(cols: { label: string; x: number; w: number; align?: string }[], y: number): number {
+      doc.rect(L, y, PW, 20).fill(NAVY);
+      doc.fontSize(7).fillColor("rgba(255,255,255,0.7)");
+      for (const col of cols) {
+        const opts: any = { width: col.w };
+        if (col.align) opts.align = col.align;
+        doc.text(col.label, col.x, y + 6, opts);
+      }
+      return y + 20;
+    }
+
+    function tableRow(cols: { text: string; x: number; w: number; align?: string; color?: string; bold?: boolean }[], y: number, bg: string): number {
+      doc.rect(L, y, PW, 20).fill(bg);
+      for (const col of cols) {
+        doc.fontSize(8).fillColor(col.color || DARK);
+        const opts: any = { width: col.w };
+        if (col.align) opts.align = col.align;
+        doc.text(col.text, col.x, y + 6, opts);
+      }
+      return y + 20;
+    }
+
+    doc.rect(0, 0, doc.page.width, 110).fill(NAVY);
+    doc.rect(0, 110, doc.page.width, 3).fill(GOLD);
+
+    doc.fontSize(18).fillColor(WHITE).text("A2Z ", L, 28, { continued: true });
+    doc.fillColor(GOLD).text("Millwork ", { continued: true });
+    doc.fillColor(WHITE).text("Design LLC");
+
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text("AWI GOLD PARTNER  ·  EST. 2020", L, 52, { characterSpacing: 0.8 });
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text("3800 N Lamar Blvd #200, Austin TX 78756  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984", L, 66);
+
+    const rightX = 380;
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text("SCOPE OF WORK REPORT", rightX, 28, { align: "right", width: R - rightX });
+    doc.fontSize(12).fillColor(GOLD).text(refNum, rightX, 42, { align: "right", width: R - rightX });
+    doc.fontSize(8).fillColor("rgba(255,255,255,0.5)").text(today, rightX, 60, { align: "right", width: R - rightX });
+    doc.fontSize(9).fillColor(GOLD).text(
+      `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
+      rightX, 78, { align: "right", width: R - rightX }
+    );
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text("BALLPARK ESTIMATE", rightX, 94, { align: "right", width: R - rightX });
+
+    let y = 122;
+
+    doc.rect(L, y, PW, 32).fill(LGRAY);
+    doc.fontSize(8).fillColor(NAVY);
+    doc.text(`Project:  `, L + 12, y + 5, { continued: true });
+    doc.fillColor(DARK).text(projName);
+    doc.fontSize(8).fillColor(NAVY).text(`Client:  `, L + 12, y + 18, { continued: true });
+    doc.fillColor(DARK).text(`${clientName}${company ? ` — ${company}` : ""}`, { continued: true });
+    doc.fillColor(LIGHT_TEXT).text(`     AWI: ${awiGrade}  ·  Software: ${software}`);
+    y += 40;
+
+    if (scope.projectCrux) {
+      y = checkPage(60, y);
+      doc.rect(L, y, 3, 48).fill(GOLD);
+      doc.rect(L + 3, y, PW - 3, 48).fill(CREAM);
+      doc.fontSize(7).fillColor(GOLD).text("PROJECT SUMMARY", L + 14, y + 8, { characterSpacing: 1 });
+      doc.fontSize(8.5).fillColor(MID).text(scope.projectCrux, L + 14, y + 22, { width: PW - 28, lineGap: 3 });
+      y += 56;
+    }
 
     const ss = scope.scopeSummary || {};
     const catLabels: [string, string][] = [
@@ -164,188 +183,143 @@ export async function buildPdf(
       ["specialty", "Specialty Items"],
     ];
 
-    doc.rect(50, y, pageWidth, 16).fill(NAVY);
-    doc.fontSize(7).fillColor("#FFFFFF");
-    doc.text("Category", 58, y + 4);
-    doc.text("Items", 300, y + 4, { align: "center" } as PDFKit.Mixins.TextOptions);
-    doc.text("Base Hours", 420, y + 4, { align: "right" } as PDFKit.Mixins.TextOptions);
-    y += 16;
+    y = sectionHeader("SCOPE OVERVIEW", y);
+    y = tableHeader([
+      { label: "Category", x: L + 12, w: 250 },
+      { label: "Items", x: L + 280, w: 60, align: "center" },
+      { label: "Base Hours", x: L + 360, w: 100, align: "right" },
+    ], y);
 
-    let rowI = 0;
+    let ri = 0;
     for (const [cat, lbl] of catLabels) {
       if (ss[cat] && ss[cat].count > 0) {
-        const bg = rowI % 2 === 0 ? LGRAY : "#FFFFFF";
-        doc.rect(50, y, pageWidth, 16).fill(bg);
-        doc.fontSize(8).fillColor("#1a1a18");
-        doc.text(lbl, 58, y + 4);
-        doc.text(String(ss[cat].count), 300, y + 4, { align: "center" } as PDFKit.Mixins.TextOptions);
-        doc.text(`${ss[cat].hours} hrs`, 420, y + 4, { align: "right" } as PDFKit.Mixins.TextOptions);
-        y += 16;
-        rowI++;
+        y = checkPage(20, y);
+        y = tableRow([
+          { text: lbl, x: L + 12, w: 250 },
+          { text: String(ss[cat].count), x: L + 280, w: 60, align: "center" },
+          { text: `${ss[cat].hours} hrs`, x: L + 360, w: 100, align: "right" },
+        ], y, ri % 2 === 0 ? LGRAY : WHITE);
+        ri++;
       }
     }
 
-    doc.rect(50, y, pageWidth, 18).fill(NAVY);
-    doc.fontSize(8).fillColor(GOLD);
-    doc.text("TOTAL", 58, y + 5);
-    doc.text(String(scope.totalItems || 0), 300, y + 5, { align: "center" } as PDFKit.Mixins.TextOptions);
-    doc.text(`${scope.totalBaseHours || 0} hrs`, 420, y + 5, { align: "right" } as PDFKit.Mixins.TextOptions);
-    y += 26;
+    doc.rect(L, y, PW, 22).fill(NAVY);
+    doc.fontSize(9).fillColor(GOLD).text("TOTAL", L + 12, y + 6);
+    doc.fontSize(9).fillColor(WHITE).text(String(scope.totalItems || 0), L + 280, y + 6, { width: 60, align: "center" } as any);
+    doc.fontSize(9).fillColor(GOLD).text(`${scope.totalBaseHours || 0} hrs`, L + 360, y + 6, { width: 100, align: "right" } as any);
+    y += 30;
 
-    if (y > 600) {
-      doc.addPage();
-      y = 50;
-    }
+    y = sectionHeader("DETAILED SCOPE OF WORK", y);
 
-    doc.rect(50, y, pageWidth, 18).fill(NAVY);
-    doc
-      .fontSize(9)
-      .fillColor("#FFFFFF")
-      .text("DETAILED SCOPE OF WORK", 58, y + 4);
-    y += 22;
+    const C = {
+      item: { x: L + 12, w: 180 },
+      unit: { x: L + 200, w: 40 },
+      qty: { x: L + 245, w: 35 },
+      base: { x: L + 290, w: 50 },
+      adj: { x: L + 345, w: 50 },
+      refs: { x: L + 400, w: 95 },
+    };
 
-    const colW = [160, 35, 35, 45, 45, 175];
+    y = tableHeader([
+      { label: "Millwork Item", ...C.item },
+      { label: "Unit", ...C.unit, align: "center" },
+      { label: "Qty", ...C.qty, align: "center" },
+      { label: "Base Hrs", ...C.base, align: "center" },
+      { label: "Adj Hrs", ...C.adj, align: "center" },
+      { label: "Drawing Refs", ...C.refs },
+    ], y);
 
-    doc.rect(50, y, pageWidth, 16).fill(NAVY);
-    doc.fontSize(7).fillColor("#FFFFFF");
-    let cx = 58;
-    const scopeHeaders = ["Millwork Item", "Unit", "Qty", "Base Hrs", "Adj Hrs", "Drawing Refs"];
-    for (let i = 0; i < scopeHeaders.length; i++) {
-      doc.text(scopeHeaders[i], cx, y + 4, { width: colW[i] });
-      cx += colW[i];
-    }
-    y += 16;
-
-    let detailRowI = 0;
+    let dri = 0;
     for (const lv of scope.levels || []) {
-      if (y > 740) {
-        doc.addPage();
-        y = 50;
-      }
-      doc.rect(50, y, pageWidth, 16).fill(NAVY_MID);
-      doc.fontSize(8).fillColor("#FFFFFF").text(`  ▸  ${lv.level}`, 58, y + 4);
-      y += 16;
-
-      for (const rm of lv.rooms || []) {
-        if (y > 740) {
-          doc.addPage();
-          y = 50;
-        }
-        doc.rect(50, y, pageWidth, 14).fill(CREAM);
-        doc.fontSize(7).fillColor(NAVY).text(`    ${rm.room}`, 58, y + 3, { italic: true } as PDFKit.Mixins.TextOptions);
-        y += 14;
-
-        for (const it of rm.items || []) {
-          if (y > 740) {
-            doc.addPage();
-            y = 50;
-          }
-          const adj = Math.round(it.baseHours * detailMult * awiMult * 10) / 10;
-          const bg = detailRowI % 2 === 0 ? LGRAY : "#FFFFFF";
-          doc.rect(50, y, pageWidth, 14).fill(bg);
-          doc.fontSize(7).fillColor("#1a1a18");
-          cx = 58;
-          const refs = (it.drawingRefs || []).join(", ").slice(0, 50);
-          const rowData = [it.item, it.unit, String(it.qty), String(it.baseHours), String(adj), refs];
-          for (let i = 0; i < rowData.length; i++) {
-            doc.text(rowData[i], cx, y + 3, { width: colW[i] });
-            cx += colW[i];
-          }
-          y += 14;
-          detailRowI++;
-        }
-      }
-    }
-
-    y += 8;
-    if (y > 680) {
-      doc.addPage();
-      y = 50;
-    }
-
-    doc.rect(50, y, pageWidth, 18).fill(NAVY);
-    doc.fontSize(9).fillColor("#FFFFFF").text("ESTIMATION SUMMARY", 58, y + 4);
-    y += 22;
-
-    const summaryData = [
-      ["Drawing hours (adjusted)", `${est.adjustedHours} hrs`],
-      [
-        "Coordination overhead (15–20%)",
-        `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`,
-      ],
-      [
-        "Total hours range",
-        `${est.totalHoursLow}–${est.totalHoursHigh} hrs`,
-      ],
-      ["Rate range", `$${RATE_LOW}–$${RATE_HIGH}/hr`],
-    ];
-
-    doc.rect(50, y, pageWidth, 14).fill(NAVY);
-    doc.fontSize(7).fillColor("#FFFFFF");
-    doc.text("", 58, y + 3);
-    doc.text("Value", 420, y + 3, { align: "right" } as PDFKit.Mixins.TextOptions);
-    y += 14;
-
-    for (let i = 0; i < summaryData.length; i++) {
-      const bg = i % 2 === 0 ? LGRAY : "#FFFFFF";
-      doc.rect(50, y, pageWidth, 14).fill(bg);
-      doc.fontSize(8).fillColor("#1a1a18");
-      doc.text(summaryData[i][0], 58, y + 3);
-      doc.text(summaryData[i][1], 350, y + 3, { align: "right", width: 140 } as PDFKit.Mixins.TextOptions);
-      y += 14;
-    }
-
-    doc.rect(50, y, pageWidth, 20).fill(NAVY);
-    doc.fontSize(10).fillColor(GOLD);
-    doc.text("BALLPARK ESTIMATE", 58, y + 5);
-    doc.text(
-      `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
-      350,
-      y + 5,
-      { align: "right", width: 140 } as PDFKit.Mixins.TextOptions
-    );
-    y += 28;
-
-    if (scope.keyRisks && scope.keyRisks.length > 0) {
-      if (y > 700) {
-        doc.addPage();
-        y = 50;
-      }
-      doc.rect(50, y, pageWidth, 18).fill(NAVY);
-      doc
-        .fontSize(9)
-        .fillColor("#FFFFFF")
-        .text("FLAGS & COORDINATION NOTES", 58, y + 4);
+      y = checkPage(24, y);
+      doc.rect(L, y, PW, 22).fill("#163855");
+      doc.fontSize(8.5).fillColor(WHITE).text(`▸  ${lv.level}`, L + 12, y + 6);
       y += 22;
 
-      for (const risk of scope.keyRisks) {
-        if (y > 740) {
-          doc.addPage();
-          y = 50;
+      for (const rm of lv.rooms || []) {
+        y = checkPage(20, y);
+        doc.rect(L, y, PW, 18).fill(CREAM);
+        doc.fontSize(7.5).fillColor(NAVY).text(`    ${rm.room}`, L + 12, y + 5);
+        y += 18;
+
+        for (const it of rm.items || []) {
+          y = checkPage(20, y);
+          const adj = Math.round(it.baseHours * detailMult * awiMult * 10) / 10;
+          const bg = dri % 2 === 0 ? LGRAY : WHITE;
+          const refs = (it.drawingRefs || []).join(", ").slice(0, 30);
+
+          y = tableRow([
+            { text: it.item.slice(0, 40), ...C.item },
+            { text: it.unit, ...C.unit, align: "center", color: LIGHT_TEXT },
+            { text: String(it.qty), ...C.qty, align: "center" },
+            { text: String(it.baseHours), ...C.base, align: "center", color: LIGHT_TEXT },
+            { text: String(adj), ...C.adj, align: "center", color: NAVY },
+            { text: refs, ...C.refs, color: LIGHT_TEXT },
+          ], y, bg);
+          dri++;
         }
-        doc.rect(50, y, 3, 18).fill("#B8302A");
-        doc.rect(53, y, pageWidth - 3, 18).fill("#FDF0EF");
-        doc.fontSize(7).fillColor("#4a4a46").text(`⚑  ${risk}`, 60, y + 5, { width: pageWidth - 20 });
-        y += 22;
       }
     }
 
-    y += 8;
-    if (y > 700) {
-      doc.addPage();
-      y = 50;
+    y += 10;
+    y = sectionHeader("ESTIMATION SUMMARY", y);
+
+    const summRows = [
+      ["Drawing hours (adjusted)", `${est.adjustedHours} hrs`],
+      ["Coordination overhead (15–20%)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
+      ["Total hours range", `${est.totalHoursLow}–${est.totalHoursHigh} hrs`],
+      ["Hourly rate range", `$${RATE_LOW}–$${RATE_HIGH}/hr`],
+    ];
+
+    y = tableHeader([
+      { label: "Description", x: L + 12, w: 300 },
+      { label: "Value", x: L + 340, w: 120, align: "right" },
+    ], y);
+
+    for (let i = 0; i < summRows.length; i++) {
+      y = checkPage(20, y);
+      y = tableRow([
+        { text: summRows[i][0], x: L + 12, w: 300 },
+        { text: summRows[i][1], x: L + 340, w: 120, align: "right" },
+      ], y, i % 2 === 0 ? LGRAY : WHITE);
     }
-    doc.rect(50, y, 3, 36).fill(GOLD);
-    doc.rect(53, y, pageWidth - 3, 36).fill(CREAM);
-    doc
-      .fontSize(7)
-      .fillColor("#4a4a46")
-      .text(
-        "Disclaimer: This is a ballpark estimate generated from AI analysis of uploaded drawings. Actual pricing may vary after A2Z's manual file review. A binding revised proposal will be emailed within 24 business hours. Estimate valid for 30 days from date of issue.",
-        60,
-        y + 6,
-        { width: pageWidth - 20, lineGap: 2 }
-      );
+
+    doc.rect(L, y, PW, 26).fill(NAVY);
+    doc.fontSize(10).fillColor(GOLD).text("BALLPARK ESTIMATE", L + 12, y + 7);
+    doc.fontSize(11).fillColor(GOLD).text(
+      `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
+      L + 340, y + 7, { width: 120, align: "right" } as any
+    );
+    y += 34;
+
+    if (scope.keyRisks && scope.keyRisks.length > 0) {
+      y = sectionHeader("FLAGS & COORDINATION NOTES", y);
+      for (const risk of scope.keyRisks) {
+        y = checkPage(28, y);
+        doc.rect(L, y, 3, 24).fill("#B8302A");
+        doc.rect(L + 3, y, PW - 3, 24).fill("#FDF0EF");
+        doc.fontSize(8).fillColor(MID).text(`⚑  ${risk}`, L + 14, y + 7, { width: PW - 28 });
+        y += 28;
+      }
+      y += 4;
+    }
+
+    y = checkPage(50, y);
+    doc.rect(L, y, 3, 44).fill(GOLD);
+    doc.rect(L + 3, y, PW - 3, 44).fill(CREAM);
+    doc.fontSize(7).fillColor(GOLD).text("DISCLAIMER", L + 14, y + 6, { characterSpacing: 1 });
+    doc.fontSize(7.5).fillColor(LIGHT_TEXT).text(
+      "This is a ballpark estimate generated from AI analysis of uploaded drawings. Actual pricing may vary after A2Z's manual file review. A binding revised proposal will be emailed within 24 business hours. Estimate valid for 30 days from date of issue.",
+      L + 14, y + 18, { width: PW - 28, lineGap: 2.5 }
+    );
+    y += 52;
+
+    y = checkPage(40, y);
+    doc.rect(L, y, PW, 28).fill(NAVY);
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.4)").text(
+      `A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984  ·  Ref: ${refNum}`,
+      L + 12, y + 10, { width: PW - 24 }
+    );
 
     doc.end();
   });
