@@ -29,9 +29,9 @@ export function Footer() {
             <div className="space-y-4">
               <h4 className="text-xs font-mono uppercase tracking-[0.2em] text-secondary/80 font-medium">Contact</h4>
               <div className="space-y-3">
-                <a href="tel:+17163092180" className="flex items-center gap-3 text-white/60 hover:text-secondary transition-colors text-sm group">
+                <a href="tel:+15125476984" className="flex items-center gap-3 text-white/60 hover:text-secondary transition-colors text-sm group">
                   <Phone className="w-4 h-4 text-secondary/60 group-hover:text-secondary" />
-                  +1 (716) 309-2180
+                  +1 (512) 547-6984
                 </a>
                 <a href="mailto:info@a2zmillwork.com" className="flex items-center gap-3 text-white/60 hover:text-secondary transition-colors text-sm group">
                   <Mail className="w-4 h-4 text-secondary/60 group-hover:text-secondary" />

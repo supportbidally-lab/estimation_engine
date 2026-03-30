@@ -23,9 +23,9 @@ export function Header() {
           </Link>
 
           <div className="hidden md:flex items-center gap-6">
-            <a href="tel:+17163092180" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
+            <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />
-              (716) 309-2180
+              (512) 547-6984
             </a>
             <div className="h-4 w-px bg-white/15" />
             <a href="mailto:info@a2zmillwork.com" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
