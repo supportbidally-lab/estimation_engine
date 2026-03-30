@@ -214,15 +214,34 @@ router.post("/email", async (req, res): Promise<void> => {
       })),
     };
 
+    req.log.info({ to: toEmail, attachmentCount: attachments.length, attachmentNames: attachments.map(a => a.filename) }, "Sending email via Resend");
+
     const result = await resend.emails.send(emailParams);
+
+    req.log.info({ resendResult: JSON.stringify(result) }, "Resend response received");
+
+    const resendData = result as { data?: { id?: string } | null; error?: { message?: string; name?: string; statusCode?: number } | null };
+
+    if (resendData.error) {
+      req.log.error({ resendError: resendData.error }, "Resend returned an error");
+      res.json({
+        ok: false,
+        error: `Resend error: ${resendData.error.message || resendData.error.name || "Unknown error"}. Make sure the sending domain (a2zmillwork.com) is verified in your Resend dashboard, or use onboarding@resend.dev as the from address for testing.`,
+      });
+      return;
+    }
+
+    const emailId = resendData.data?.id || "";
+    req.log.info({ emailId, refNum }, "Email sent successfully");
+
     res.json({
       ok: true,
-      emailId: String((result as { data?: { id?: string } }).data?.id || ""),
+      emailId,
       refNum,
     });
   } catch (e: unknown) {
     const errorMessage = e instanceof Error ? e.message : String(e);
-    req.log.error({ err: e }, "Email sending failed");
+    req.log.error({ err: e, stack: e instanceof Error ? e.stack : undefined }, "Email sending failed with exception");
     res.json({ ok: false, error: errorMessage });
   }
 });
