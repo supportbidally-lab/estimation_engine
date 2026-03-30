@@ -1,18 +1,20 @@
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { Button, Card, CardContent } from "@/components/ui";
-import { ArrowRight, ArrowLeft, UploadCloud, FileText, X, AlertCircle } from "lucide-react";
+import { ArrowRight, ArrowLeft, UploadCloud, FileText, X, AlertCircle, Sparkles } from "lucide-react";
 import { toBase64 } from "@/lib/utils";
 import type { FileData } from "@workspace/api-client-react";
+import { sampleProjects, type SampleProject } from "@/lib/sample-projects";
 
 interface Step2UploadProps {
   initialArchFiles: FileData[];
   initialSampleFiles: FileData[];
   onNext: (archFiles: FileData[], sampleFiles: FileData[]) => void;
   onBack: () => void;
+  onUseSample?: (sample: SampleProject) => void;
 }
 
-export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBack }: Step2UploadProps) {
+export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBack, onUseSample }: Step2UploadProps) {
   const [archFiles, setArchFiles] = useState<FileData[]>(initialArchFiles);
   const [sampleFiles, setSampleFiles] = useState<FileData[]>(initialSampleFiles);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +146,40 @@ export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBa
           </CardContent>
         </Card>
       </div>
+
+      {onUseSample && (
+        <div className="space-y-4 pt-6 border-t border-border">
+          <div className="flex items-center gap-3">
+            <Sparkles className="w-5 h-5 text-secondary" />
+            <h3 className="text-lg font-display font-bold text-primary">Or Try a Sample Project</h3>
+            <span className="text-xs text-muted-foreground">No upload needed — skip straight to reports</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {sampleProjects.map((sp) => (
+              <Card
+                key={sp.id}
+                className="hover:border-secondary hover:shadow-md transition-all cursor-pointer group"
+                onClick={() => onUseSample(sp)}
+              >
+                <CardContent className="p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-secondary/20 text-secondary-foreground font-bold">
+                      {sp.tag}
+                    </span>
+                    <span className="text-xs text-muted-foreground font-mono">{sp.scope.totalItems} items</span>
+                  </div>
+                  <h4 className="font-bold text-primary text-sm leading-tight group-hover:text-secondary transition-colors">{sp.label}</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{sp.description}</p>
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <span className="text-xs text-muted-foreground">{sp.scope.totalBaseHours} base hrs</span>
+                    <span className="text-xs font-medium text-secondary group-hover:underline">Try this project →</span>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex justify-between pt-6 border-t border-border">
         <Button variant="outline" size="lg" onClick={onBack}>

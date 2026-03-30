@@ -77,13 +77,15 @@ A2Z Millwork Design LLC Smart Estimator — React+Vite frontend with 5-step wiza
 - Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3)
 - Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
 - Rate constants: RATE_LOW=$38/hr, RATE_HIGH=$65/hr
+- Sample Projects: 3 demo datasets (K-12 School, Boutique Hotel, Residential Reno) in `src/lib/sample-projects.ts` — selectable on Step 2 to skip AI analysis and go directly to parameters with pre-filled scope data
 - Dependencies: `react-dropzone`, `react-hook-form`, `framer-motion`, `@hookform/resolvers`, `zod`
 - Uses generated hooks from `@workspace/api-client-react`
 
 ### API Endpoints (Estimator)
 
 - `POST /api/analyse` — Send base64 arch/sample files to Claude AI, returns structured scope JSON (Level→Room→Item)
-- `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64)
+- `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64) + server-side download URLs (`pdfDownloadUrl`, `excelDownloadUrl`)
+- `GET /api/download/:id` — Serves stored files (PDF/Excel) with proper content-type headers; files expire after 30 minutes
 - `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
 
 ### Environment Variables

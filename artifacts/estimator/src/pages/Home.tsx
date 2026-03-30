@@ -8,6 +8,7 @@ import { Step3Analysis } from "@/components/wizard/Step3Analysis";
 import { Step4Params } from "@/components/wizard/Step4Params";
 import { Step5Results } from "@/components/wizard/Step5Results";
 import type { ProjectInfo, FileData, ScopeData, EstimateParams } from "@workspace/api-client-react";
+import type { SampleProject } from "@/lib/sample-projects";
 
 export type WizardState = {
   step: number;
@@ -42,6 +43,16 @@ export default function Home() {
   };
 
   const resetAll = () => updateState(initialWizardState);
+
+  const useSampleProject = (sample: SampleProject) => {
+    updateState({
+      projectInfo: sample.projectInfo,
+      scope: sample.scope,
+      archFiles: [],
+      sampleFiles: [],
+      step: 4,
+    });
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-background relative">
@@ -91,6 +102,7 @@ export default function Home() {
             initialSampleFiles={state.sampleFiles}
             onNext={(arch, sample) => updateState({ archFiles: arch, sampleFiles: sample, step: 3 })}
             onBack={() => updateState({ step: 1 })}
+            onUseSample={useSampleProject}
           />
         )}
 
@@ -113,7 +125,7 @@ export default function Home() {
               projectInfo: state.projectInfo ? { ...state.projectInfo, notes } : null,
               step: 5 
             })}
-            onBack={() => updateState({ step: 3 })}
+            onBack={() => updateState({ step: state.archFiles.length > 0 ? 3 : 2 })}
           />
         )}
 
