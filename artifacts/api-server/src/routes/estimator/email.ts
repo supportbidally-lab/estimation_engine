@@ -202,7 +202,7 @@ router.post("/email", async (req, res): Promise<void> => {
     }
 
     const emailParams: Parameters<typeof resend.emails.send>[0] = {
-      from: "A2Z Millwork Design LLC <estimates@a2zmillwork.com>",
+      from: "A2Z Millwork Design LLC <onboarding@resend.dev>",
       to: [toEmail],
       bcc: ["amanpratap002@gmail.com"],
       replyTo: "info@a2zmillwork.com",
