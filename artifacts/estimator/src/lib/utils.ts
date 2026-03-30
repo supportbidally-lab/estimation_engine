@@ -20,11 +20,19 @@ export const toBase64 = (file: File): Promise<string> => {
 };
 
 export const downloadBase64File = (base64Data: string, fileName: string, mimeType: string) => {
-  const linkSource = `data:${mimeType};base64,${base64Data}`;
+  const byteCharacters = atob(base64Data);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i);
+  }
+  const byteArray = new Uint8Array(byteNumbers);
+  const blob = new Blob([byteArray], { type: mimeType });
+  const blobUrl = URL.createObjectURL(blob);
   const downloadLink = document.createElement("a");
-  downloadLink.href = linkSource;
+  downloadLink.href = blobUrl;
   downloadLink.download = fileName;
   document.body.appendChild(downloadLink);
   downloadLink.click();
   document.body.removeChild(downloadLink);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 };
