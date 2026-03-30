@@ -5,50 +5,56 @@ interface ProgressBarProps {
   currentStep: number;
 }
 
-export function ProgressBar({ currentStep }: ProgressBarProps) {
-  const steps = [
-    "Your Info",
-    "Upload Files",
-    "AI Analysis",
-    "Parameters",
-    "Estimate"
-  ];
+const steps = [
+  { label: "Your Info", icon: "01" },
+  { label: "Upload", icon: "02" },
+  { label: "AI Analysis", icon: "03" },
+  { label: "Parameters", icon: "04" },
+  { label: "Estimate", icon: "05" },
+];
 
+export function ProgressBar({ currentStep }: ProgressBarProps) {
   return (
-    <div className="w-full bg-white border-b border-border shadow-sm sticky top-20 z-40">
-      <div className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between max-w-4xl mx-auto relative">
-          {/* Connecting line */}
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-muted rounded-full -z-10" />
-          
-          {/* Active progress line */}
-          <div 
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-secondary rounded-full -z-10 transition-all duration-500 ease-in-out" 
+    <div className="w-full bg-warm-white border-b border-border sticky top-[73px] z-40">
+      <div className="container mx-auto px-4 py-3.5">
+        <div className="flex items-center justify-between max-w-3xl mx-auto relative">
+          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-0.5 bg-border rounded-full" />
+
+          <div
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 rounded-full transition-all duration-700 ease-out gold-gradient"
             style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
           />
 
-          {steps.map((label, index) => {
+          {steps.map((step, index) => {
             const stepNum = index + 1;
             const isActive = stepNum === currentStep;
             const isDone = stepNum < currentStep;
 
             return (
-              <div key={label} className="flex flex-col items-center gap-2">
-                <div 
+              <div key={step.label} className="flex flex-col items-center gap-1.5 relative">
+                <div
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 border-2",
-                    isActive ? "bg-primary border-primary text-white scale-110 shadow-lg shadow-primary/20" : 
-                    isDone ? "bg-secondary border-secondary text-primary" : 
-                    "bg-white border-muted-foreground/30 text-muted-foreground"
+                    "w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-500",
+                    isActive
+                      ? "bg-primary text-white scale-110 shadow-lg shadow-primary/25 ring-4 ring-secondary/20"
+                      : isDone
+                        ? "gold-gradient text-primary shadow-md shadow-secondary/15"
+                        : "bg-white border-2 border-border text-muted-foreground"
                   )}
                 >
-                  {isDone ? <Check className="w-4 h-4" /> : stepNum}
+                  {isDone ? <Check className="w-4 h-4" strokeWidth={3} /> : step.icon}
                 </div>
-                <span className={cn(
-                  "text-xs font-semibold hidden md:block absolute mt-10 w-24 text-center transition-colors",
-                  isActive ? "text-primary" : isDone ? "text-secondary" : "text-muted-foreground"
-                )}>
-                  {label}
+                <span
+                  className={cn(
+                    "text-[10px] font-semibold hidden md:block w-20 text-center transition-colors duration-300 tracking-wide uppercase",
+                    isActive
+                      ? "text-primary"
+                      : isDone
+                        ? "text-secondary"
+                        : "text-muted-foreground/60"
+                  )}
+                >
+                  {step.label}
                 </span>
               </div>
             );

@@ -1,25 +1,41 @@
 import { Link } from "wouter";
+import { Phone, Mail } from "lucide-react";
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-primary/95 backdrop-blur supports-[backdrop-filter]:bg-primary/80">
+    <header className="sticky top-0 z-50 w-full navy-gradient">
+      <div className="h-px w-full gold-gradient" />
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-20 items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary font-display font-bold text-primary text-xl shadow-lg shadow-secondary/20">
+        <div className="flex h-[72px] items-center justify-between">
+          <Link href="/" className="flex items-center gap-3.5 hover:opacity-90 transition-opacity group">
+            <div className="relative flex h-11 w-11 items-center justify-center rounded-lg gold-gradient font-display font-bold text-primary text-lg shadow-lg shadow-secondary/25 group-hover:shadow-secondary/40 transition-shadow">
               A2Z
+              <div className="absolute inset-0 rounded-lg border border-white/20" />
             </div>
             <div className="flex flex-col">
-              <span className="font-display text-lg font-bold text-white leading-none">
+              <span className="font-display text-[17px] font-bold text-white leading-none tracking-wide">
                 A2Z <span className="text-secondary font-normal italic">Millwork</span> Design LLC
               </span>
-              <span className="text-[10px] tracking-widest text-white/60 font-mono mt-1">
-                AWI GOLD PARTNER · EST. 2020
+              <span className="text-[10px] tracking-[0.25em] text-white/60 font-mono mt-1.5 uppercase">
+                AWI Gold Partner &middot; Est. 2020
               </span>
             </div>
           </Link>
+
+          <div className="hidden md:flex items-center gap-6">
+            <a href="tel:+17163092180" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
+              <Phone className="w-3.5 h-3.5" />
+              (716) 309-2180
+            </a>
+            <div className="h-4 w-px bg-white/15" />
+            <a href="mailto:info@a2zmillwork.com" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
+              <Mail className="w-3.5 h-3.5" />
+              info@a2zmillwork.com
+            </a>
+          </div>
         </div>
       </div>
+      <div className="h-px w-full bg-white/5" />
     </header>
   );
 }

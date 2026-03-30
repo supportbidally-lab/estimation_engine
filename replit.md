@@ -74,8 +74,10 @@ A2Z Millwork Design LLC Smart Estimator — React+Vite frontend with 5-step wiza
 4. **Step 4 (Parameters)**: Detailing level, urgency, AWI grade, software selection
 5. **Step 5 (Results)**: Estimate range display, PDF/Excel download, email via Resend
 
-- Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3)
+- Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3); premium theme with navy-gradient, gold-gradient, glass-card utilities
 - Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
+- Theme utilities: `.navy-gradient`, `.gold-gradient`, `.text-gold-gradient`, `.divider-gold`, `.card-hover`, `.animate-fade-up`, `.animate-shimmer`, `.animate-gold-pulse`, `.border-gold-subtle`
+- Layout: Sticky Header (72px) with A2Z branding + contact info; 3-column Footer with company/contact/locations; Sticky ProgressBar with gold fill and step numbers
 - Rate constants: RATE_LOW=$38/hr, RATE_HIGH=$65/hr
 - Sample Projects: 3 demo datasets (K-12 School, Boutique Hotel, Residential Reno) in `src/lib/sample-projects.ts` — selectable on Step 2 to skip AI analysis and go directly to parameters with pre-filled scope data
 - Dependencies: `react-dropzone`, `react-hook-form`, `framer-motion`, `@hookform/resolvers`, `zod`

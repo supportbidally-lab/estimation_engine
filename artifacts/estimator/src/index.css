@@ -2,29 +2,37 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: hsl(36 33% 97%); /* Cream */
-  --color-foreground: hsl(208 68% 16%); /* Navy */
-  --color-border: hsl(208 20% 90%);
-  --color-input: hsl(208 20% 90%);
-  --color-ring: hsl(44 54% 54%); /* Gold */
+  --color-background: hsl(36 33% 97%);
+  --color-foreground: hsl(208 68% 16%);
+  --color-border: hsl(35 20% 88%);
+  --color-input: hsl(35 20% 88%);
+  --color-ring: hsl(44 54% 54%);
 
-  --color-primary: hsl(208 68% 16%); /* Navy */
+  --color-primary: hsl(208 68% 16%);
   --color-primary-foreground: hsl(0 0% 100%);
-  
-  --color-secondary: hsl(44 54% 54%); /* Gold */
-  --color-secondary-foreground: hsl(208 68% 16%); /* Navy */
 
-  --color-muted: hsl(208 20% 95%);
-  --color-muted-foreground: hsl(208 15% 45%);
+  --color-secondary: hsl(44 54% 54%);
+  --color-secondary-foreground: hsl(208 68% 16%);
+
+  --color-muted: hsl(35 18% 93%);
+  --color-muted-foreground: hsl(208 12% 50%);
 
   --color-accent: hsl(44 54% 54%);
   --color-accent-foreground: hsl(208 68% 16%);
 
-  --color-destructive: hsl(0 84% 60%);
+  --color-destructive: hsl(0 72% 51%);
   --color-destructive-foreground: hsl(0 0% 100%);
 
   --color-card: hsl(0 0% 100%);
   --color-card-foreground: hsl(208 68% 16%);
+
+  --color-navy-light: hsl(208 45% 22%);
+  --color-navy-mid: hsl(208 55% 20%);
+  --color-gold-light: hsl(44 54% 70%);
+  --color-gold-dim: hsl(44 30% 42%);
+  --color-cream: hsl(40 50% 96%);
+  --color-cream-dark: hsl(38 30% 92%);
+  --color-warm-white: hsl(40 30% 99%);
 
   --font-display: 'Playfair Display', serif;
   --font-sans: 'DM Sans', sans-serif;
@@ -39,27 +47,32 @@
 :root {
   --background: 36 33% 97%;
   --foreground: 208 68% 16%;
-  --border: 208 20% 90%;
+  --border: 35 20% 88%;
   --primary: 208 68% 16%;
   --primary-foreground: 0 0% 100%;
   --secondary: 44 54% 54%;
   --secondary-foreground: 208 68% 16%;
-  --muted: 208 20% 95%;
-  --muted-foreground: 208 15% 45%;
+  --muted: 35 18% 93%;
+  --muted-foreground: 208 12% 50%;
   --card: 0 0% 100%;
   --card-foreground: 208 68% 16%;
-  --destructive: 0 84% 60%;
+  --destructive: 0 72% 51%;
   --ring: 44 54% 54%;
 }
 
 @layer base {
   body {
-    @apply bg-background text-foreground antialiased font-sans selection:bg-secondary selection:text-secondary-foreground;
+    @apply bg-background text-foreground antialiased font-sans selection:bg-secondary/30 selection:text-primary;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     @apply tracking-tight;
+  }
+
+  ::selection {
+    background: hsl(44 54% 54% / 0.3);
+    color: hsl(208 68% 16%);
   }
 }
 
@@ -67,13 +80,45 @@
   .glass-card {
     @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
   }
-  
+
   .step-gradient {
     background: linear-gradient(135deg, hsl(208 68% 16%), hsl(210 50% 12%));
   }
+
+  .gold-gradient {
+    background: linear-gradient(135deg, hsl(44 54% 54%), hsl(40 60% 48%));
+  }
+
+  .navy-gradient {
+    background: linear-gradient(160deg, hsl(208 68% 16%) 0%, hsl(210 55% 11%) 100%);
+  }
+
+  .text-gold-gradient {
+    background: linear-gradient(135deg, hsl(44 54% 54%), hsl(40 70% 58%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .card-hover {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .card-hover:hover {
+    @apply shadow-lg -translate-y-0.5;
+    border-color: hsl(44 54% 54% / 0.4);
+  }
+
+  .divider-gold {
+    @apply h-px w-full;
+    background: linear-gradient(90deg, transparent, hsl(44 54% 54% / 0.4), transparent);
+  }
+
+  .border-gold-subtle {
+    border-color: hsl(44 54% 54% / 0.2);
+  }
 }
 
-/* Custom pulse animation for AI loader */
 @keyframes gold-pulse {
   0% { box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.4); }
   70% { box-shadow: 0 0 0 10px rgba(201, 168, 76, 0); }
@@ -82,4 +127,46 @@
 
 .animate-gold-pulse {
   animation: gold-pulse 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent 0%, hsl(44 54% 54% / 0.08) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.6s ease-out forwards;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: hsl(44 54% 54%) !important;
+  box-shadow: 0 0 0 3px hsl(44 54% 54% / 0.12) !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(36 33% 97%);
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(208 68% 16% / 0.15);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(208 68% 16% / 0.3);
 }

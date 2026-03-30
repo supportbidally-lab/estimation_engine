@@ -58,31 +58,46 @@ export default function Home() {
     <div className="min-h-screen flex flex-col bg-background relative">
       <Header />
       
-      {/* Hero Section - Only show on step 1 */}
       {state.step === 1 && (
-        <div className="w-full bg-primary relative overflow-hidden py-24 border-b-4 border-secondary">
-          {/* Using Unsplash for abstract architectural feel since hero-bg generation is parallel */}
-          {/* landing page hero subtle architectural blueprint dark navy */}
-          <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80')] bg-cover bg-center mix-blend-overlay" />
-          {/* Also apply the generated image if available */}
-          <div className="absolute inset-0 opacity-40 bg-[url('/images/hero-bg.png')] bg-cover bg-center" />
-          
-          <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/80 to-transparent" />
-          
-          <div className="container mx-auto px-4 relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white text-sm font-medium mb-8 backdrop-blur-sm">
-              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-              AI-Powered · Free · 15 Min
+        <div className="w-full relative overflow-hidden">
+          <div className="navy-gradient py-20 md:py-28 relative">
+            <div className="absolute inset-0 opacity-[0.07] bg-[url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80')] bg-cover bg-center" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(44_54%_54%/0.06),transparent_50%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,hsl(208_68%_16%/0.3),transparent_60%)]" />
+
+            <div className="container mx-auto px-4 relative z-10 text-center">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.06] border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-10 backdrop-blur-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-gold-pulse" />
+                AI-Powered &middot; Free &middot; 15 Minutes
+              </div>
+              <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-bold text-white mb-8 leading-[1.1] max-w-4xl mx-auto">
+                Upload Drawings.<br className="hidden md:block" />
+                AI Finds the Scope.<br className="hidden md:block" />
+                Get an <span className="text-gold-gradient italic">Estimate + Reports.</span>
+              </h1>
+              <p className="text-base md:text-lg text-white/60 max-w-2xl mx-auto leading-relaxed font-light">
+                Our AI reads your architectural PDFs exactly like our estimators do &mdash; Level &rarr; Room &rarr; Item. Then generates your Scope PDF, Excel workbook, and emails your formal estimate.
+              </p>
+
+              <div className="flex items-center justify-center gap-8 mt-12 text-white/30">
+                <div className="text-center">
+                  <div className="text-2xl font-display font-bold text-secondary">500+</div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider mt-1">Projects Estimated</div>
+                </div>
+                <div className="h-8 w-px bg-white/10" />
+                <div className="text-center">
+                  <div className="text-2xl font-display font-bold text-secondary">AWI</div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider mt-1">Gold Partner</div>
+                </div>
+                <div className="h-8 w-px bg-white/10" />
+                <div className="text-center">
+                  <div className="text-2xl font-display font-bold text-secondary">24hr</div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider mt-1">Quote Turnaround</div>
+                </div>
+              </div>
             </div>
-            <h1 className="text-4xl md:text-6xl font-display font-bold text-white mb-6 leading-tight max-w-4xl mx-auto">
-              Upload Drawings.<br className="hidden md:block" />
-              AI Finds the Scope.<br className="hidden md:block" />
-              Get an <span className="text-secondary italic">Estimate + Reports.</span>
-            </h1>
-            <p className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto leading-relaxed">
-              Our AI reads your architectural PDFs exactly like our estimators do — Level → Room → Item. Then generates your Scope PDF, Excel workbook, and emails your formal estimate.
-            </p>
           </div>
+          <div className="h-1 w-full gold-gradient" />
         </div>
       )}
 
