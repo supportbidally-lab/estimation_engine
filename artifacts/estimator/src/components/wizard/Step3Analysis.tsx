@@ -30,12 +30,14 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
   const [scopeData, setScopeData] = useState<ScopeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const handleRetry = () => {
     setError(null);
     setScopeData(null);
     setAnimStep(0);
+    setServerMessage(null);
     setAttempt(prev => prev + 1);
   };
 
@@ -91,7 +93,9 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
 
             try {
               const event = JSON.parse(jsonStr);
-              if (event.type === "result") {
+              if (event.type === "progress") {
+                setServerMessage(event.message);
+              } else if (event.type === "result") {
                 if (event.ok && event.scope) {
                   setScopeData(event.scope as ScopeData);
                 } else {
@@ -148,7 +152,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
             <div>
               <h3 className="font-display text-xl font-bold text-white">A2Z Scope Extractor</h3>
               <p className="text-xs font-mono text-secondary/80 mt-0.5">
-                {isError ? "Analysis Failed" : isComplete ? "Analysis Complete" : "Initializing Model..."}
+                {isError ? "Analysis Failed" : isComplete ? "Analysis Complete" : serverMessage || "Initializing Model..."}
               </p>
             </div>
           </div>
