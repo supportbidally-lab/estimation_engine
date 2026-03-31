@@ -6,11 +6,11 @@ interface ProgressBarProps {
 }
 
 const steps = [
-  { label: "Your Info", icon: "01" },
+  { label: "Project Info", icon: "01" },
   { label: "Upload", icon: "02" },
   { label: "AI Analysis", icon: "03" },
   { label: "Parameters", icon: "04" },
-  { label: "Estimate", icon: "05" },
+  { label: "Reports", icon: "05" },
 ];
 
 export function ProgressBar({ currentStep }: ProgressBarProps) {

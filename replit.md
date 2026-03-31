@@ -59,36 +59,67 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing (100mb limit for base64 PDFs), routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`
 - Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`
-- Libraries: `src/lib/estimate.ts` (rate calculation), `src/lib/excel-builder.ts` (ExcelJS), `src/lib/pdf-builder.ts` (PDFKit)
+- Libraries: `src/lib/estimate.ts` (rate calculation + fallback scope), `src/lib/excel-builder.ts` (ExcelJS), `src/lib/pdf-builder.ts` (PDFKit)
 - Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `resend`, `@swc/helpers`
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
 
 ### `artifacts/estimator` (`@workspace/estimator`)
 
-A2Z Millwork Design LLC Smart Estimator — React+Vite frontend with 5-step wizard:
+A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimating Platform with 6 deliverables:
 
-1. **Step 1 (User Info)**: Form with first name, last name, email, phone, company, role, project name
-2. **Step 2 (Upload)**: Drag-drop file upload for architectural PDFs + optional sample shop drawings
-3. **Step 3 (AI Analysis)**: Animated analysis panel, calls `POST /api/analyse` with base64 files → Claude AI extracts millwork scope
+**Platform Capabilities (Six AI Tools, One Upload):**
+1. **Online Takeoff** — AI-powered quantity extraction from uploaded drawings
+2. **Scope of Work Analysis** — Level → Room → Item breakdown with categories, quantities, units, base hours
+3. **RFI Generation** — Auto-identifies missing info, ambiguous details, coordination gaps → exported as RFI log
+4. **Detailed Project Report** — Executive summary, complexity rating, drawing coverage matrix, recommendations
+5. **Online Estimation** — Ballpark cost range with adjustable multipliers → Excel workbook + PDF report
+6. **Risk Analysis Report** — Flags coordination issues, material risks, long-lead items, MEP conflicts, constructability concerns
+
+**5-Step Wizard Flow:**
+1. **Step 1 (Project Info)**: Form with first name, last name, email, phone, company, role, project name
+2. **Step 2 (Upload)**: Drag-drop file upload for architectural PDFs + optional sample shop drawings; 3 sample projects available
+3. **Step 3 (AI Analysis)**: Animated analysis with lifestyle scenes, calls `POST /api/analyse` → Claude AI extracts full project intelligence
 4. **Step 4 (Parameters)**: Detailing level, urgency, AWI grade, software selection
-5. **Step 5 (Results)**: Estimate range display, PDF/Excel download, email via Resend
+5. **Step 5 (Reports)**: Tabbed results view (Overview/RFIs/Risks/Downloads) with estimate range, 6 deliverable status badges, PDF/Excel download, email
+
+**Landing Page Sections:**
+- Hero with deliverable pills and "Start Your Project Analysis" CTA
+- ServicesSection — 6 AI tool cards in grid
+- HowItWorks — 3-step process (Upload → AI Analyzes → Download Reports)
+- CTA section with "Start Free Analysis" button
+
+**Pages:**
+- `/` — Home (landing + wizard)
+- `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
 
 - Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3); premium theme with navy-gradient, gold-gradient, glass-card utilities
 - Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
 - Theme utilities: `.navy-gradient`, `.gold-gradient`, `.text-gold-gradient`, `.divider-gold`, `.card-hover`, `.animate-fade-up`, `.animate-shimmer`, `.animate-gold-pulse`, `.border-gold-subtle`
-- Layout: Sticky Header (72px) with A2Z branding + contact info; 3-column Footer with company/contact/locations; Sticky ProgressBar with gold fill and step numbers
+- Layout: Sticky Header (72px) with A2Z branding + Learn nav link + contact info; 3-column Footer with company/contact/locations; Sticky ProgressBar with gold fill and step numbers
 - Rate constants: RATE_LOW=$38/hr, RATE_HIGH=$65/hr
-- Sample Projects: 3 demo datasets (K-12 School, Boutique Hotel, Residential Reno) in `src/lib/sample-projects.ts` — selectable on Step 2 to skip AI analysis and go directly to parameters with pre-filled scope data
+- Sample Projects: 3 demo datasets (K-12 School, Boutique Hotel, Residential Reno) in `src/lib/sample-projects.ts` — each includes full scope, RFIs, risk analysis, and project report data
 - Dependencies: `react-dropzone`, `react-hook-form`, `framer-motion`, `@hookform/resolvers`, `zod`
 - Uses generated hooks from `@workspace/api-client-react`
 
 ### API Endpoints (Estimator)
 
-- `POST /api/analyse` — Send base64 arch/sample files to Claude AI, returns structured scope JSON (Level→Room→Item)
-- `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64) + server-side download URLs (`pdfDownloadUrl`, `excelDownloadUrl`)
+- `POST /api/analyse` — Send base64 arch/sample files to Claude AI, returns structured scope JSON with Level→Room→Item + RFIs + Risk Analysis + Project Report
+- `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64) + server-side download URLs; PDF now includes RFI Log, Risk Analysis, and Detailed Project Report sections
 - `GET /api/download/:id` — Serves stored files (PDF/Excel) with proper content-type headers; files expire after 30 minutes
 - `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
+
+### AI Analysis Output Schema
+
+The `POST /api/analyse` endpoint returns JSON with:
+- `projectType`, `buildingLevels`, `drawingTypesFound`, `detailingLevel`, `detailingReason`
+- `totalItems`, `totalBaseHours`, `scopeSummary` (by category)
+- `projectCrux` — Executive summary
+- `keyRisks` — Simple risk flags
+- `rfis[]` — RFI items with id, subject, description, drawingRef, priority (High/Medium/Low), discipline
+- `riskAnalysis[]` — Risk items with id, title, description, severity (Critical/High/Medium/Low), category, mitigation
+- `projectReport` — executiveSummary, complexityRating, complexityFactors, drawingCoverage, recommendations
+- `levels[]` → `rooms[]` → `items[]` (item, category, unit, qty, baseHours, drawingRefs, notes)
 
 ### Environment Variables
 

@@ -43,6 +43,22 @@ export const sampleProjects: SampleProject[] = [
         "Coordinate under-cabinet lighting with electrical — confirm junction box locations",
         "Trophy case LED lighting requires dedicated circuit — confirm with electrical drawings",
       ],
+      rfis: [
+        { id: "RFI-001", subject: "Science lab countertop chemical resistance spec", description: "Epoxy resin specified but manufacturer and chemical resistance rating not provided. Need SEFA 8-2010 compliance confirmation.", drawingRef: "A-403", priority: "High", discipline: "Millwork" },
+        { id: "RFI-002", subject: "Trophy case glass type and thickness", description: "Tempered glass called out but thickness (3/8 vs 1/2) and edge treatment not specified.", drawingRef: "A-400", priority: "Medium", discipline: "Millwork" },
+        { id: "RFI-003", subject: "Student cubby HPL color selection", description: "HPL laminate specified for cubbies but color/pattern not called out on finish schedule.", drawingRef: "A-201", priority: "Low", discipline: "Arch" },
+      ],
+      riskAnalysis: [
+        { id: "RISK-001", title: "Chemical-resistant cabinet interiors", description: "Science lab base cabinets require chemical-resistant laminate interior. Specialty product with 4-6 week lead time.", severity: "High", category: "Material", mitigation: "Identify chemical-resistant laminate supplier and place order within first week of shop drawing approval." },
+        { id: "RISK-002", title: "Trophy case LED integration", description: "LED lighting inside trophy cases requires coordination with electrical for dedicated circuit and dimming control.", severity: "Medium", category: "Coordination", mitigation: "Issue RFI to electrical contractor for circuit routing before trophy case fabrication begins." },
+      ],
+      projectReport: {
+        executiveSummary: "Two-story K-12 school facility with heavy casework in classrooms and specialized science lab cabinetry. Media center features custom circulation desk and extensive display shelving. Trophy display cases in corridors add complexity with glass and LED integration. Overall scope is well-structured with standard AWI Custom grade detailing throughout.",
+        complexityRating: "Medium",
+        complexityFactors: ["Science lab specialized materials", "Trophy case glass integration", "Multi-level scope", "High item count"],
+        drawingCoverage: { "Floor Plans": "Complete", "RCPs": "Complete", "Elevations": "Complete", "Millwork Schedule": "Complete", "Sections": "Partial" },
+        recommendations: ["Confirm science lab countertop SEFA compliance", "Request electrical coordination for trophy case LEDs", "Verify student cubby laminate color before fabrication"],
+      },
       levels: [
         {
           level: "Level 1 — Administration & Science",
@@ -140,6 +156,24 @@ export const sampleProjects: SampleProject[] = [
         "Brass inlay tolerances at 1/64in — CNC routing mandatory, hand finishing",
         "Cedar closet lining requires fire-rated substrate behind — verify with code review",
       ],
+      rfis: [
+        { id: "RFI-001", subject: "Walnut veneer flitch selection approval", description: "480 SF of book-matched veneer requires flitch selection at mill. Need architect approval process and timeline.", drawingRef: "A-501", priority: "High", discipline: "Arch" },
+        { id: "RFI-002", subject: "Onyx slab structural support details", description: "Backlit onyx bar top requires steel substrate but structural details not provided. Need engineer coordination.", drawingRef: "A-503", priority: "High", discipline: "MEP" },
+        { id: "RFI-003", subject: "Brass inlay finish specification", description: "Brass inlay called out but finish (polished, brushed, antiqued) and protective coating not specified.", drawingRef: "A-501", priority: "Medium", discipline: "Millwork" },
+        { id: "RFI-004", subject: "Cedar closet fire rating requirement", description: "Cedar-lined closet may require fire-rated substrate behind cedar. Need code compliance confirmation.", drawingRef: "A-504", priority: "High", discipline: "GC" },
+      ],
+      riskAnalysis: [
+        { id: "RISK-001", title: "Walnut veneer flitch availability", description: "480 SF of book-matched walnut veneer requires single flitch selection. Market availability is limited and lead time is 10-14 weeks.", severity: "Critical", category: "Material", mitigation: "Begin flitch sourcing immediately and submit three options to architect within 2 weeks." },
+        { id: "RISK-002", title: "Backlit onyx structural coordination", description: "40 lb/SF onyx slabs require structural steel support not shown in current drawings. Potential for field conflicts with MEP.", severity: "High", category: "Coordination", mitigation: "Request structural engineer review and MEP coordination meeting before fabrication." },
+        { id: "RISK-003", title: "Brass inlay CNC tolerance", description: "1/64in brass inlay tolerances require CNC routing with hand finishing. Any template error will ruin veneer panel.", severity: "High", category: "Constructability", mitigation: "Create full-size mockup for architect approval before production. Budget for 10% material waste." },
+      ],
+      projectReport: {
+        executiveSummary: "Premium boutique hotel project with extensive custom millwork throughout lobby, bar, presidential suite, and ballroom. Signature design elements include 480 SF of book-matched walnut veneer and backlit onyx bar top requiring exceptional coordination. Very high complexity driven by premium materials, tight tolerances, and multi-trade coordination requirements.",
+        complexityRating: "Very High",
+        complexityFactors: ["Book-matched veneer", "Backlit onyx", "Brass inlay", "Cedar fire rating", "Multi-level premium scope"],
+        drawingCoverage: { "Floor Plans": "Complete", "Elevations": "Complete", "Millwork Details": "Complete", "Finish Schedule": "Complete", "Sections": "Partial", "RCPs": "Missing" },
+        recommendations: ["Begin walnut flitch sourcing immediately", "Request structural review for onyx support", "Create brass inlay mockup before production", "Verify cedar closet fire code compliance"],
+      },
       levels: [
         {
           level: "Lobby Level",
@@ -235,6 +269,21 @@ export const sampleProjects: SampleProject[] = [
         "Confirm existing wall conditions before final measurements — older home may have out-of-plumb walls",
         "Waterfall quartz island ends require precise miter cuts — coordinate template visit after framing",
       ],
+      rfis: [
+        { id: "RFI-001", subject: "Quartz countertop edge profile", description: "1.5in mitered edge called out but profile style (eased, beveled, ogee) not specified.", drawingRef: "A-302", priority: "Medium", discipline: "Millwork" },
+        { id: "RFI-002", subject: "Cabinet paint color", description: "Painted maple Shaker specified but exact paint color/manufacturer not called out.", drawingRef: "A-301", priority: "Low", discipline: "Arch" },
+      ],
+      riskAnalysis: [
+        { id: "RISK-001", title: "Existing wall conditions", description: "Older home renovation — walls may be out-of-plumb, affecting cabinet installation and scribe requirements.", severity: "Medium", category: "Constructability", mitigation: "Schedule pre-measurement site visit after demolition is complete. Budget 2-3 extra hours for scribing." },
+        { id: "RISK-002", title: "Waterfall quartz miter joints", description: "Waterfall island ends require precision miter cuts. Any movement during installation can cause visible seam.", severity: "Medium", category: "Constructability", mitigation: "Template after island base is fully secured. Use adhesive with color-matched epoxy at seam." },
+      ],
+      projectReport: {
+        executiveSummary: "Single-story residential kitchen and master bath renovation with standard painted maple Shaker cabinetry. Kitchen features waterfall quartz island as the primary design element. Master bath includes floating walnut vanity and floor-to-ceiling linen tower. Low complexity with straightforward scope and basic detailing requirements.",
+        complexityRating: "Low",
+        complexityFactors: ["Existing conditions", "Waterfall quartz miter"],
+        drawingCoverage: { "Floor Plans": "Complete", "Elevations": "Complete", "Cabinet Layout": "Complete", "Sections": "Missing" },
+        recommendations: ["Schedule site measurement after demo", "Confirm paint color before cabinet order", "Template quartz after island base is secured"],
+      },
       levels: [
         {
           level: "Main Floor",

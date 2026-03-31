@@ -62,6 +62,39 @@ export interface ScopeSummary {
   specialty?: CategorySummary;
 }
 
+export interface RfiItem {
+  id: string;
+  subject: string;
+  description: string;
+  drawingRef?: string;
+  /** High | Medium | Low */
+  priority: string;
+  /** Millwork | Arch | MEP | GC */
+  discipline: string;
+}
+
+export interface RiskItem {
+  id: string;
+  title: string;
+  description: string;
+  /** Critical | High | Medium | Low */
+  severity: string;
+  /** Coordination | Material | Schedule | Code | MEP | Constructability */
+  category: string;
+  mitigation: string;
+}
+
+export type ProjectReportDrawingCoverage = { [key: string]: string };
+
+export interface ProjectReport {
+  executiveSummary?: string;
+  /** Low | Medium | High | Very High */
+  complexityRating?: string;
+  complexityFactors?: string[];
+  drawingCoverage?: ProjectReportDrawingCoverage;
+  recommendations?: string[];
+}
+
 export interface ScopeData {
   projectType?: string;
   buildingLevels?: number;
@@ -73,6 +106,9 @@ export interface ScopeData {
   scopeSummary?: ScopeSummary;
   projectCrux?: string;
   keyRisks?: string[];
+  rfis?: RfiItem[];
+  riskAnalysis?: RiskItem[];
+  projectReport?: ProjectReport;
   levels: ScopeLevel[];
 }
 

@@ -5,6 +5,9 @@
  * A2Z Millwork Design Smart Estimator API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProjectReport } from "./projectReport";
+import type { RfiItem } from "./rfiItem";
+import type { RiskItem } from "./riskItem";
 import type { ScopeLevel } from "./scopeLevel";
 import type { ScopeSummary } from "./scopeSummary";
 
@@ -19,5 +22,8 @@ export interface ScopeData {
   scopeSummary?: ScopeSummary;
   projectCrux?: string;
   keyRisks?: string[];
+  rfis?: RfiItem[];
+  riskAnalysis?: RiskItem[];
+  projectReport?: ProjectReport;
   levels: ScopeLevel[];
 }

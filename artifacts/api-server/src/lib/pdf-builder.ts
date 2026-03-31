@@ -33,6 +33,32 @@ interface ScopeLevel {
   rooms: ScopeRoom[];
 }
 
+interface RfiItem {
+  id: string;
+  subject: string;
+  description: string;
+  drawingRef?: string;
+  priority: string;
+  discipline: string;
+}
+
+interface RiskItem {
+  id: string;
+  title: string;
+  description: string;
+  severity: string;
+  category: string;
+  mitigation: string;
+}
+
+interface ProjectReport {
+  executiveSummary?: string;
+  complexityRating?: string;
+  complexityFactors?: string[];
+  drawingCoverage?: Record<string, string>;
+  recommendations?: string[];
+}
+
 interface ScopeData {
   projectType?: string;
   buildingLevels?: number;
@@ -43,6 +69,9 @@ interface ScopeData {
   scopeSummary?: Record<string, { count: number; hours: number }>;
   projectCrux?: string;
   keyRisks?: string[];
+  rfis?: RfiItem[];
+  riskAnalysis?: RiskItem[];
+  projectReport?: ProjectReport;
   levels: ScopeLevel[];
 }
 
@@ -291,6 +320,105 @@ export async function buildPdf(
       L + 340, y + 7, { width: 120, align: "right" } as any
     );
     y += 34;
+
+    if (scope.rfis && scope.rfis.length > 0) {
+      doc.addPage();
+      y = 50;
+      y = sectionHeader("REQUEST FOR INFORMATION (RFI LOG)", y);
+      y = tableHeader([
+        { label: "ID", x: L + 8, w: 50 },
+        { label: "Subject", x: L + 62, w: 160 },
+        { label: "Dwg Ref", x: L + 226, w: 50 },
+        { label: "Priority", x: L + 280, w: 55 },
+        { label: "Discipline", x: L + 340, w: 60 },
+        { label: "Description", x: L + 404, w: 90 },
+      ], y);
+      for (let i = 0; i < scope.rfis.length; i++) {
+        const rfi = scope.rfis[i];
+        y = checkPage(22, y);
+        const bg = i % 2 === 0 ? LGRAY : WHITE;
+        const pColor = rfi.priority === "High" ? "#B8302A" : rfi.priority === "Medium" ? "#B87D2A" : MID;
+        y = tableRow([
+          { text: rfi.id, x: L + 8, w: 50, color: NAVY },
+          { text: rfi.subject.slice(0, 35), x: L + 62, w: 160 },
+          { text: rfi.drawingRef || "—", x: L + 226, w: 50, color: LIGHT_TEXT },
+          { text: rfi.priority, x: L + 280, w: 55, color: pColor },
+          { text: rfi.discipline, x: L + 340, w: 60, color: LIGHT_TEXT },
+          { text: rfi.description.slice(0, 22), x: L + 404, w: 90, color: LIGHT_TEXT },
+        ], y, bg);
+      }
+      y += 10;
+    }
+
+    if (scope.riskAnalysis && scope.riskAnalysis.length > 0) {
+      y = checkPage(80, y);
+      if (y > 500) { doc.addPage(); y = 50; }
+      y = sectionHeader("RISK ANALYSIS REPORT", y);
+      for (const risk of scope.riskAnalysis) {
+        y = checkPage(60, y);
+        const sevColor = risk.severity === "Critical" ? "#B8302A" : risk.severity === "High" ? "#C96B2A" : risk.severity === "Medium" ? "#B87D2A" : MID;
+        doc.rect(L, y, 3, 50).fill(sevColor);
+        doc.rect(L + 3, y, PW - 3, 50).fill(LGRAY);
+        doc.fontSize(7).fillColor(sevColor).text(`${risk.id}  ·  ${risk.severity.toUpperCase()}  ·  ${risk.category}`, L + 14, y + 6, { characterSpacing: 0.5 });
+        doc.fontSize(8.5).fillColor(NAVY).text(risk.title, L + 14, y + 18, { width: PW - 28 });
+        doc.fontSize(7.5).fillColor(MID).text(`Mitigation: ${risk.mitigation.slice(0, 80)}`, L + 14, y + 32, { width: PW - 28 });
+        y += 56;
+      }
+      y += 4;
+    }
+
+    if (scope.projectReport) {
+      y = checkPage(100, y);
+      if (y > 500) { doc.addPage(); y = 50; }
+      y = sectionHeader("DETAILED PROJECT REPORT", y);
+
+      if (scope.projectReport.executiveSummary) {
+        doc.rect(L, y, 3, 44).fill(GOLD);
+        doc.rect(L + 3, y, PW - 3, 44).fill(CREAM);
+        doc.fontSize(7).fillColor(GOLD).text("EXECUTIVE SUMMARY", L + 14, y + 6, { characterSpacing: 1 });
+        doc.fontSize(8).fillColor(MID).text(scope.projectReport.executiveSummary, L + 14, y + 18, { width: PW - 28, lineGap: 2.5 });
+        y += 52;
+      }
+
+      if (scope.projectReport.complexityRating) {
+        y = checkPage(26, y);
+        doc.rect(L, y, PW, 22).fill(LGRAY);
+        doc.fontSize(8).fillColor(NAVY).text("Complexity Rating:", L + 12, y + 6, { continued: true });
+        doc.fillColor(GOLD).text(`  ${scope.projectReport.complexityRating}`);
+        y += 26;
+      }
+
+      if (scope.projectReport.drawingCoverage) {
+        y = checkPage(30, y);
+        y = tableHeader([
+          { label: "Drawing Type", x: L + 12, w: 250 },
+          { label: "Coverage", x: L + 300, w: 160, align: "right" },
+        ], y);
+        let dci = 0;
+        for (const [dtype, coverage] of Object.entries(scope.projectReport.drawingCoverage)) {
+          y = checkPage(20, y);
+          const covColor = coverage === "Complete" ? "#2D7A3F" : coverage === "Partial" ? "#B87D2A" : "#B8302A";
+          y = tableRow([
+            { text: dtype, x: L + 12, w: 250 },
+            { text: coverage, x: L + 300, w: 160, align: "right", color: covColor },
+          ], y, dci % 2 === 0 ? LGRAY : WHITE);
+          dci++;
+        }
+        y += 8;
+      }
+
+      if (scope.projectReport.recommendations && scope.projectReport.recommendations.length > 0) {
+        y = checkPage(30, y);
+        doc.fontSize(7).fillColor(GOLD).text("RECOMMENDATIONS", L + 12, y, { characterSpacing: 1 });
+        y += 14;
+        for (const rec of scope.projectReport.recommendations) {
+          y = checkPage(20, y);
+          doc.fontSize(8).fillColor(MID).text(`▸  ${rec}`, L + 12, y, { width: PW - 24 });
+          y += 16;
+        }
+        y += 4;
+      }
+    }
 
     if (scope.keyRisks && scope.keyRisks.length > 0) {
       y = sectionHeader("FLAGS & COORDINATION NOTES", y);

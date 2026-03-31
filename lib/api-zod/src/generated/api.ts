@@ -102,6 +102,46 @@ export const AnalyseDrawingsResponse = zod.object({
       .optional(),
     projectCrux: zod.string().optional(),
     keyRisks: zod.array(zod.string()).optional(),
+    rfis: zod
+      .array(
+        zod.object({
+          id: zod.string(),
+          subject: zod.string(),
+          description: zod.string(),
+          drawingRef: zod.string().optional(),
+          priority: zod.string().describe("High | Medium | Low"),
+          discipline: zod.string().describe("Millwork | Arch | MEP | GC"),
+        }),
+      )
+      .optional(),
+    riskAnalysis: zod
+      .array(
+        zod.object({
+          id: zod.string(),
+          title: zod.string(),
+          description: zod.string(),
+          severity: zod.string().describe("Critical | High | Medium | Low"),
+          category: zod
+            .string()
+            .describe(
+              "Coordination | Material | Schedule | Code | MEP | Constructability",
+            ),
+          mitigation: zod.string(),
+        }),
+      )
+      .optional(),
+    projectReport: zod
+      .object({
+        executiveSummary: zod.string().optional(),
+        complexityRating: zod
+          .string()
+          .optional()
+          .describe("Low | Medium | High | Very High"),
+        complexityFactors: zod.array(zod.string()).optional(),
+        drawingCoverage: zod.record(zod.string(), zod.string()).optional(),
+        recommendations: zod.array(zod.string()).optional(),
+      })
+      .optional(),
     levels: zod.array(
       zod.object({
         level: zod.string(),
@@ -183,6 +223,46 @@ export const GenerateReportsBody = zod.object({
       .optional(),
     projectCrux: zod.string().optional(),
     keyRisks: zod.array(zod.string()).optional(),
+    rfis: zod
+      .array(
+        zod.object({
+          id: zod.string(),
+          subject: zod.string(),
+          description: zod.string(),
+          drawingRef: zod.string().optional(),
+          priority: zod.string().describe("High | Medium | Low"),
+          discipline: zod.string().describe("Millwork | Arch | MEP | GC"),
+        }),
+      )
+      .optional(),
+    riskAnalysis: zod
+      .array(
+        zod.object({
+          id: zod.string(),
+          title: zod.string(),
+          description: zod.string(),
+          severity: zod.string().describe("Critical | High | Medium | Low"),
+          category: zod
+            .string()
+            .describe(
+              "Coordination | Material | Schedule | Code | MEP | Constructability",
+            ),
+          mitigation: zod.string(),
+        }),
+      )
+      .optional(),
+    projectReport: zod
+      .object({
+        executiveSummary: zod.string().optional(),
+        complexityRating: zod
+          .string()
+          .optional()
+          .describe("Low | Medium | High | Very High"),
+        complexityFactors: zod.array(zod.string()).optional(),
+        drawingCoverage: zod.record(zod.string(), zod.string()).optional(),
+        recommendations: zod.array(zod.string()).optional(),
+      })
+      .optional(),
     levels: zod.array(
       zod.object({
         level: zod.string(),
@@ -301,6 +381,46 @@ export const SendEstimateEmailBody = zod.object({
       .optional(),
     projectCrux: zod.string().optional(),
     keyRisks: zod.array(zod.string()).optional(),
+    rfis: zod
+      .array(
+        zod.object({
+          id: zod.string(),
+          subject: zod.string(),
+          description: zod.string(),
+          drawingRef: zod.string().optional(),
+          priority: zod.string().describe("High | Medium | Low"),
+          discipline: zod.string().describe("Millwork | Arch | MEP | GC"),
+        }),
+      )
+      .optional(),
+    riskAnalysis: zod
+      .array(
+        zod.object({
+          id: zod.string(),
+          title: zod.string(),
+          description: zod.string(),
+          severity: zod.string().describe("Critical | High | Medium | Low"),
+          category: zod
+            .string()
+            .describe(
+              "Coordination | Material | Schedule | Code | MEP | Constructability",
+            ),
+          mitigation: zod.string(),
+        }),
+      )
+      .optional(),
+    projectReport: zod
+      .object({
+        executiveSummary: zod.string().optional(),
+        complexityRating: zod
+          .string()
+          .optional()
+          .describe("Low | Medium | High | Very High"),
+        complexityFactors: zod.array(zod.string()).optional(),
+        drawingCoverage: zod.record(zod.string(), zod.string()).optional(),
+        recommendations: zod.array(zod.string()).optional(),
+      })
+      .optional(),
     levels: zod.array(
       zod.object({
         level: zod.string(),

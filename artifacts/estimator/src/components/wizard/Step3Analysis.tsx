@@ -16,12 +16,14 @@ interface Step3AnalysisProps {
 
 const steps = [
   "Reading uploaded architectural files...",
-  "Identifying drawing types \u2014 Floor Plans, RCPs, Elevations...",
+  "Identifying drawing types — Floor Plans, RCPs, Elevations...",
   "Extracting building levels and rooms...",
   "Identifying all millwork items per room...",
-  "Reviewing sample work \u2014 detecting detailing complexity...",
+  "Generating RFIs for missing information & coordination gaps...",
+  "Running risk analysis — materials, scheduling, MEP conflicts...",
+  "Reviewing sample work — detecting detailing complexity...",
   "Estimating drafting hours per scope item...",
-  "Building structured scope-of-work matrix + crux summary..."
+  "Building scope matrix, project report & deliverable package..."
 ];
 
 export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onBack }: Step3AnalysisProps) {
