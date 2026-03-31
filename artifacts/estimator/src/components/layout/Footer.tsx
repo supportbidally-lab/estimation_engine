@@ -67,10 +67,10 @@ export function Footer() {
 
           <div className="mt-10 pt-6 border-t border-white/8 flex flex-col sm:flex-row justify-between items-center gap-3">
             <p className="text-[11px] text-white/45 font-mono">
-              &copy; {new Date().getFullYear()} A2Z Millwork Design LLC. All rights reserved.
+              &copy; {new Date().getFullYear()} A2Z Millwork Design LLC. All rights reserved
             </p>
             <p className="text-[11px] text-white/45 font-mono">
-              Bidally AI &middot; Your Ally in Bidding
+              Bidally AI &middot; Your Ally in Bidding &middot; An initiative by A2Z Millwork Design LLC
             </p>
           </div>
         </div>
