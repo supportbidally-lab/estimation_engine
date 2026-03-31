@@ -103,7 +103,16 @@ function buildBatches(pdfChunks: PageChunk[], imageFiles: ContentItem[]): Conten
 
 function repairJson(raw: string): string {
   let s = raw.trim();
-  if (!s.startsWith("{")) return s;
+  if (!s.startsWith("{") && !s.startsWith("[")) return s;
+
+  const lastValidEnd = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));
+  if (lastValidEnd > 0) {
+    const afterLast = s.slice(lastValidEnd + 1).trim();
+    if (afterLast && !afterLast.startsWith(",") && !afterLast.startsWith("}") && !afterLast.startsWith("]")) {
+      s = s.slice(0, lastValidEnd + 1);
+    }
+  }
+
   let braces = 0, brackets = 0, inString = false, escape = false;
   for (const ch of s) {
     if (escape) { escape = false; continue; }
@@ -115,10 +124,45 @@ function repairJson(raw: string): string {
     if (ch === "[") brackets++;
     if (ch === "]") brackets--;
   }
-  if (inString) s += '"';
+
+  if (inString) {
+    s += '"';
+    const lastColon = s.lastIndexOf(":");
+    const lastComma = s.lastIndexOf(",");
+    if (lastColon > lastComma) {
+      s += "";
+    }
+  }
+
+  const trailingJunk = /,\s*$/.exec(s);
+  if (trailingJunk) s = s.slice(0, -trailingJunk[0].length);
+
   while (brackets > 0) { s += "]"; brackets--; }
   while (braces > 0) { s += "}"; braces--; }
-  return s;
+
+  try {
+    JSON.parse(s);
+    return s;
+  } catch {
+    let attempt = s;
+    for (let i = 0; i < 5; i++) {
+      const lastComma = attempt.lastIndexOf(",");
+      const lastBrace = Math.max(attempt.lastIndexOf("}"), attempt.lastIndexOf("]"));
+      if (lastComma > lastBrace && lastComma > 0) {
+        attempt = attempt.slice(0, lastComma) + attempt.slice(lastComma + 1);
+      } else {
+        break;
+      }
+      try {
+        JSON.parse(attempt);
+        return attempt;
+      } catch {
+        continue;
+      }
+    }
+
+    return s;
+  }
 }
 
 async function analyseContentBatch(
@@ -133,7 +177,7 @@ async function analyseContentBatch(
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 12000,
+    max_tokens: 16000,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
@@ -147,7 +191,7 @@ async function mergeResults(client: Anthropic, partialResults: string[]): Promis
   const mergeContent = partialResults.map((r, i) => `--- BATCH ${i + 1} ---\n${r}`).join("\n\n");
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 12000,
+    max_tokens: 16000,
     system: MERGE_PROMPT,
     messages: [{ role: "user", content: `Merge these ${partialResults.length} partial results:\n\n${mergeContent}` }],
   });
@@ -220,7 +264,13 @@ router.post("/analyse", async (req, res): Promise<void> => {
       job.message = `Analyzing ${totalPages} pages — AI is reading your drawings...`;
 
       const raw = await analyseContentBatch(client, batches[0], `${totalPages} pages`);
-      const scope = JSON.parse(repairJson(raw));
+      let scope: any;
+      try {
+        scope = JSON.parse(repairJson(raw));
+      } catch (parseErr) {
+        req.log.warn({ parseErr, rawLength: raw.length }, "JSON parse failed after repair, using fallback");
+        scope = fallbackScope();
+      }
 
       job.status = "done";
       job.progress = 100;
@@ -246,7 +296,13 @@ router.post("/analyse", async (req, res): Promise<void> => {
       job.message = "Merging results from all batches...";
 
       const mergedRaw = await mergeResults(client, partialResults);
-      const scope = JSON.parse(repairJson(mergedRaw));
+      let scope: any;
+      try {
+        scope = JSON.parse(repairJson(mergedRaw));
+      } catch (parseErr) {
+        req.log.warn({ parseErr, rawLength: mergedRaw.length }, "Merge JSON parse failed after repair, using fallback");
+        scope = fallbackScope();
+      }
 
       job.status = "done";
       job.progress = 100;
