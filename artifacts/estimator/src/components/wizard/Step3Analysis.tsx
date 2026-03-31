@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { WaitingAnimation } from "./WaitingAnimation";
-import { useAnalyseDrawings } from "@workspace/api-client-react";
 import type { FileData, ProjectInfo, ScopeData } from "@workspace/api-client-react";
 
 interface Step3AnalysisProps {
@@ -29,34 +28,90 @@ const steps = [
 export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onBack }: Step3AnalysisProps) {
   const [animStep, setAnimStep] = useState(0);
   const [scopeData, setScopeData] = useState<ScopeData | null>(null);
-
-  const analyseMutation = useAnalyseDrawings();
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setAnimStep(prev => (prev < steps.length - 1 ? prev + 1 : prev));
     }, 2000);
 
-    analyseMutation.mutate({
-      data: {
-        archFiles,
-        sampleFiles: sampleFiles.length > 0 ? sampleFiles : undefined,
-        projectInfo: projectInfo || undefined
-      }
-    }, {
-      onSuccess: (res) => {
-        if (res.ok && res.scope) {
-          setScopeData(res.scope);
-        }
-      }
-    });
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-    return () => clearInterval(interval);
+    const runAnalysis = async () => {
+      try {
+        const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+        const response = await fetch(`${baseUrl}/api/analyse`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            archFiles,
+            sampleFiles: sampleFiles.length > 0 ? sampleFiles : undefined,
+            projectInfo: projectInfo || undefined,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          setError(`Server error: ${response.status}`);
+          return;
+        }
+
+        const reader = response.body?.getReader();
+        if (!reader) {
+          setError("Unable to read response stream");
+          return;
+        }
+
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const jsonStr = line.slice(6).trim();
+            if (!jsonStr) continue;
+
+            try {
+              const event = JSON.parse(jsonStr);
+              if (event.type === "result") {
+                if (event.ok && event.scope) {
+                  setScopeData(event.scope as ScopeData);
+                } else {
+                  setError(event.error || "Analysis returned no results");
+                }
+              }
+            } catch {
+              // ignore parse errors for heartbeats or partial data
+            }
+          }
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Analysis request failed");
+      }
+    };
+
+    runAnalysis();
+
+    return () => {
+      clearInterval(interval);
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isComplete = scopeData !== null && animStep === steps.length - 1;
-  const isError = analyseMutation.isError || (analyseMutation.isSuccess && !analyseMutation.data.ok);
+  const isError = error !== null;
 
   useEffect(() => {
     if (scopeData !== null && animStep < steps.length - 1) {

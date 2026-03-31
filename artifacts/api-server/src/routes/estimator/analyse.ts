@@ -113,6 +113,16 @@ RESPOND WITH VALID JSON ONLY — no markdown, no preamble. Format:
 }`;
 
 router.post("/analyse", async (req, res): Promise<void> => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  const heartbeat = setInterval(() => {
+    res.write(`data: ${JSON.stringify({ type: "heartbeat" })}\n\n`);
+  }, 10_000);
+
   try {
     const data = req.body;
     const archFiles = data.archFiles || [];
@@ -176,6 +186,8 @@ router.post("/analyse", async (req, res): Promise<void> => {
       text: "Analyze these architectural drawings. Extract the complete millwork scope of work as JSON. Be thorough — check every floor plan, RCP, elevation, and schedule sheet.",
     });
 
+    res.write(`data: ${JSON.stringify({ type: "progress", message: "AI model initialized, processing drawings..." })}\n\n`);
+
     const response = await client.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 8192,
@@ -187,11 +199,16 @@ router.post("/analyse", async (req, res): Promise<void> => {
       response.content[0].type === "text" ? response.content[0].text.trim() : "";
     raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
     const scope = JSON.parse(raw);
-    res.json({ ok: true, scope });
+
+    clearInterval(heartbeat);
+    res.write(`data: ${JSON.stringify({ type: "result", ok: true, scope })}\n\n`);
+    res.end();
   } catch (e: unknown) {
+    clearInterval(heartbeat);
     const errorMessage = e instanceof Error ? e.message : String(e);
     req.log.error({ err: e }, "Analysis failed");
-    res.json({ ok: false, error: errorMessage, scope: fallbackScope() });
+    res.write(`data: ${JSON.stringify({ type: "result", ok: false, error: errorMessage, scope: fallbackScope() })}\n\n`);
+    res.end();
   }
 });
 
