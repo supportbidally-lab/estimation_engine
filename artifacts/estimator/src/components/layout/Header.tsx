@@ -61,7 +61,7 @@ const services = [
 const tools = [
   {
     icon: <Layers className="w-5 h-5" />,
-    title: "Bidly Estimator",
+    title: "Bidally Estimator",
     desc: "Upload drawings → get all 6 deliverables in one go",
     color: "text-secondary",
     bg: "bg-secondary/10",
@@ -119,7 +119,7 @@ export function Header() {
             </div>
             <div className="flex flex-col">
               <span className="font-display text-[17px] font-bold text-white leading-none tracking-wide">
-                Bidly <span className="text-secondary font-normal italic">AI</span>
+                Bidally <span className="text-secondary font-normal italic">AI</span>
               </span>
               <span className="text-[10px] tracking-[0.25em] text-white/60 font-mono mt-1.5 uppercase">
                 by A2Z Millwork Design LLC
