@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { WaitingAnimation } from "./WaitingAnimation";
 import { useAnalyseDrawings } from "@workspace/api-client-react";
 import type { FileData, ProjectInfo, ScopeData } from "@workspace/api-client-react";
 
@@ -88,34 +89,42 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
           </div>
 
           {!isComplete && !isError ? (
-            <div className="space-y-3">
-              {steps.map((text, idx) => {
-                const isActive = idx === animStep;
-                const isDone = idx < animStep;
-                const isPending = idx > animStep;
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  {steps.map((text, idx) => {
+                    const isActive = idx === animStep;
+                    const isDone = idx < animStep;
+                    const isPending = idx > animStep;
 
-                return (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: isPending ? 0.25 : 1, x: 0 }}
-                    className={`flex items-center gap-4 p-3 rounded-xl transition-all duration-500 ${isActive ? 'bg-white/[0.06] border border-white/10' : 'border border-transparent'}`}
-                  >
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0">
-                      {isDone ? (
-                        <CheckCircle2 className="w-5 h-5 text-secondary" />
-                      ) : isActive ? (
-                        <Loader2 className="w-5 h-5 text-secondary animate-spin" />
-                      ) : (
-                        <div className="w-1.5 h-1.5 rounded-full bg-white/20" />
-                      )}
-                    </div>
-                    <span className={`text-sm ${isActive ? 'text-white font-medium' : isDone ? 'text-white/50' : 'text-white/25'}`}>
-                      {text}
-                    </span>
-                  </motion.div>
-                );
-              })}
+                    return (
+                      <motion.div
+                        key={idx}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: isPending ? 0.25 : 1, x: 0 }}
+                        className={`flex items-center gap-3 p-2.5 rounded-xl transition-all duration-500 ${isActive ? 'bg-white/[0.06] border border-white/10' : 'border border-transparent'}`}
+                      >
+                        <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0">
+                          {isDone ? (
+                            <CheckCircle2 className="w-4 h-4 text-secondary" />
+                          ) : isActive ? (
+                            <Loader2 className="w-4 h-4 text-secondary animate-spin" />
+                          ) : (
+                            <div className="w-1.5 h-1.5 rounded-full bg-white/20" />
+                          )}
+                        </div>
+                        <span className={`text-xs ${isActive ? 'text-white font-medium' : isDone ? 'text-white/50' : 'text-white/25'}`}>
+                          {text}
+                        </span>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-center border-l border-white/[0.06] pl-6">
+                  <WaitingAnimation />
+                </div>
+              </div>
             </div>
           ) : isError ? (
             <div className="py-12 text-center space-y-4">

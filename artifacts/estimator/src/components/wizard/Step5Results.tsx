@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowLeft, Download, Mail, Loader2, CheckCircle, FileText, Table, Send } from "lucide-react";
+import { WaitingAnimation } from "./WaitingAnimation";
 import { useToast } from "@/hooks/use-toast";
 import {
   useGenerateReports,
@@ -101,13 +102,21 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
 
   if (isGenerating || !estimate) {
     return (
-      <div className="max-w-3xl mx-auto py-20 text-center space-y-6">
-        <div className="w-20 h-20 rounded-2xl navy-gradient flex items-center justify-center mx-auto shadow-lg shadow-primary/20">
-          <Loader2 className="w-10 h-10 text-secondary animate-spin" />
+      <div className="max-w-3xl mx-auto py-10 space-y-8">
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 border border-secondary/20 text-xs font-mono text-gold-dim tracking-wider uppercase">
+            Step 5 of 5
+          </div>
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-primary">Building Your Reports...</h2>
+          <p className="text-muted-foreground text-lg">Generating Scope PDF and Estimation Excel Workbook.</p>
         </div>
-        <h2 className="text-2xl font-display font-bold text-primary">Building Your Reports...</h2>
-        <p className="text-muted-foreground">Generating Scope PDF and Estimation Excel Workbook.</p>
-        <div className="animate-shimmer h-1 w-48 mx-auto rounded-full" />
+        <div className="navy-gradient rounded-2xl p-10 shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-80 h-80 bg-secondary/[0.04] rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
+          <div className="absolute bottom-0 left-0 w-60 h-60 bg-secondary/[0.03] rounded-full blur-3xl translate-y-1/2 -translate-x-1/4" />
+          <div className="relative z-10">
+            <WaitingAnimation />
+          </div>
+        </div>
       </div>
     );
   }
