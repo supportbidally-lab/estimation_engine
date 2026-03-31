@@ -1,9 +1,111 @@
-import { Link } from "wouter";
+import { useState, useRef, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
-import { Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3 } from "lucide-react";
+import {
+  Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
+  ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
+  Calculator, ShieldAlert, Layers,
+} from "lucide-react";
+
+const services = [
+  {
+    icon: <Ruler className="w-5 h-5" />,
+    title: "Online Takeoff",
+    desc: "AI-powered quantity extraction from architectural drawings",
+    color: "text-blue-400",
+    bg: "bg-blue-500/10",
+    href: "/#services",
+  },
+  {
+    icon: <ClipboardList className="w-5 h-5" />,
+    title: "Scope of Work",
+    desc: "Structured Level → Room → Item breakdown with quantities",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    href: "/#services",
+  },
+  {
+    icon: <MessageSquareWarning className="w-5 h-5" />,
+    title: "RFI Generation",
+    desc: "Auto-identify missing info, ambiguities & coordination gaps",
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    href: "/#services",
+  },
+  {
+    icon: <BarChart3 className="w-5 h-5" />,
+    title: "Project Report",
+    desc: "Executive summary, complexity rating & drawing coverage",
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+    href: "/#services",
+  },
+  {
+    icon: <Calculator className="w-5 h-5" />,
+    title: "Online Estimation",
+    desc: "Ballpark cost range with adjustable multipliers — PDF + Excel",
+    color: "text-rose-400",
+    bg: "bg-rose-500/10",
+    href: "/#services",
+  },
+  {
+    icon: <ShieldAlert className="w-5 h-5" />,
+    title: "Risk Analysis",
+    desc: "Coordination issues, material risks & constructability flags",
+    color: "text-cyan-400",
+    bg: "bg-cyan-500/10",
+    href: "/#services",
+  },
+];
+
+const tools = [
+  {
+    icon: <Layers className="w-5 h-5" />,
+    title: "Smart Estimator",
+    desc: "Upload drawings → get all 6 deliverables in one go",
+    color: "text-secondary",
+    bg: "bg-secondary/10",
+    href: "/",
+  },
+  {
+    icon: <BarChart3 className="w-5 h-5" />,
+    title: "Takeoff Generator",
+    desc: "Standalone millwork quantity takeoff with PDF & Excel export",
+    color: "text-secondary",
+    bg: "bg-secondary/10",
+    href: "/takeoff",
+  },
+];
 
 export function Header() {
   const { user, isLoading, isAuthenticated, login, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const [location] = useLocation();
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleMouseEnter = () => {
+    clearTimeout(timeoutRef.current);
+    setOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    timeoutRef.current = setTimeout(() => setOpen(false), 200);
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full navy-gradient">
@@ -25,14 +127,97 @@ export function Header() {
             </div>
           </Link>
 
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-5">
+            <div
+              ref={dropdownRef}
+              className="relative"
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+            >
+              <button
+                onClick={() => setOpen(!open)}
+                className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors ${
+                  open ? "text-secondary" : "text-white/60 hover:text-secondary"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                Products & Services
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+              </button>
+
+              {open && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[640px] rounded-xl border border-white/10 bg-[#0a2239]/98 backdrop-blur-xl shadow-2xl shadow-black/40 overflow-hidden animate-fade-up"
+                  style={{ animationDuration: "150ms" }}
+                >
+                  <div className="p-5">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1">
+                      AI-Powered Tools
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {tools.map((t) => (
+                        <Link
+                          key={t.title}
+                          href={t.href}
+                          className="flex items-start gap-3 rounded-lg px-3 py-3 hover:bg-white/5 transition-colors group/item"
+                        >
+                          <div className={`flex-shrink-0 w-9 h-9 rounded-lg ${t.bg} ${t.color} flex items-center justify-center group-hover/item:scale-110 transition-transform`}>
+                            {t.icon}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-white group-hover/item:text-secondary transition-colors">
+                              {t.title}
+                            </div>
+                            <div className="text-[11px] text-white/40 leading-snug mt-0.5">
+                              {t.desc}
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-white/5 p-5">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1">
+                      Six Deliverables — One Upload
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {services.map((s) => (
+                        <Link
+                          key={s.title}
+                          href={s.href}
+                          className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 hover:bg-white/5 transition-colors group/item"
+                        >
+                          <div className={`flex-shrink-0 w-8 h-8 rounded-lg ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform`}>
+                            {s.icon}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-semibold text-white/90 group-hover/item:text-secondary transition-colors">
+                              {s.title}
+                            </div>
+                            <div className="text-[10px] text-white/35 leading-snug truncate">
+                              {s.desc}
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-white/5 px-5 py-3 bg-white/[0.02] flex items-center justify-between">
+                    <span className="text-[11px] text-white/30">
+                      All tools are free — no subscription required
+                    </span>
+                    <Link href="/" className="text-[11px] font-semibold text-secondary hover:text-secondary/80 transition-colors">
+                      Get Started →
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Link href="/learn" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <BookOpen className="w-3.5 h-3.5" />
               Learn
-            </Link>
-            <Link href="/takeoff" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
-              <BarChart3 className="w-3.5 h-3.5" />
-              Takeoff
             </Link>
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />
