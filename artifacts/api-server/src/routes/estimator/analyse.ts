@@ -1,10 +1,11 @@
 import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
+import { PDFDocument } from "pdf-lib";
 import { fallbackScope } from "../../lib/estimate";
 
 const router: IRouter = Router();
 
-const MAX_BATCH_BYTES = 20_000_000;
+const MAX_BATCH_BYTES = 4_000_000;
 
 const SYSTEM_PROMPT = `You are a senior millwork estimator at A2Z Millwork Design LLC (AWI Gold Partner).
 Analyze uploaded architectural PDF drawings. Extract ALL millwork scope as:
@@ -19,6 +20,37 @@ RESPOND WITH VALID JSON ONLY:
 
 const MERGE_PROMPT = `You are a senior millwork estimator. Merge these partial analysis results into one unified JSON analysis. Deduplicate items, combine RFIs (re-number RFI-001...) and risks (RISK-001...), recalculate totals, write one unified projectCrux and projectReport. Same JSON format. RESPOND WITH VALID JSON ONLY.`;
 
+interface PageChunk {
+  b64: string;
+  pageCount: number;
+}
+
+async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
+  const pdfBytes = Buffer.from(b64Data, "base64");
+  const srcDoc = await PDFDocument.load(pdfBytes);
+  const totalPages = srcDoc.getPageCount();
+  const chunks: PageChunk[] = [];
+
+  const PAGES_PER_CHUNK = 5;
+
+  for (let start = 0; start < totalPages; start += PAGES_PER_CHUNK) {
+    const end = Math.min(start + PAGES_PER_CHUNK, totalPages);
+    const indices = Array.from({ length: end - start }, (_, i) => start + i);
+    const newDoc = await PDFDocument.create();
+    const copied = await newDoc.copyPages(srcDoc, indices);
+    for (const page of copied) {
+      newDoc.addPage(page);
+    }
+    const bytes = await newDoc.save();
+    chunks.push({
+      b64: Buffer.from(bytes).toString("base64"),
+      pageCount: end - start,
+    });
+  }
+
+  return chunks;
+}
+
 interface ContentItem {
   type: string;
   source?: { type: string; media_type: string; data: string };
@@ -26,7 +58,7 @@ interface ContentItem {
 }
 
 function buildBatches(
-  pdfFiles: { data: string; name?: string }[],
+  pdfChunks: PageChunk[],
   imageFiles: ContentItem[],
 ): ContentItem[][] {
   const batches: ContentItem[][] = [];
@@ -44,8 +76,8 @@ function buildBatches(
     currentSize += size;
   }
 
-  for (const pdf of pdfFiles) {
-    const size = pdf.data.length;
+  for (const chunk of pdfChunks) {
+    const size = chunk.b64.length;
     if (currentSize + size > MAX_BATCH_BYTES && currentBatch.length > 0) {
       batches.push(currentBatch);
       currentBatch = [];
@@ -56,7 +88,7 @@ function buildBatches(
       source: {
         type: "base64",
         media_type: "application/pdf",
-        data: pdf.data,
+        data: chunk.b64,
       },
     });
     currentSize += size;
@@ -148,13 +180,14 @@ router.post("/analyse", async (req, res): Promise<void> => {
 
     sendProgress("Preparing drawings for analysis...");
 
-    const pdfFiles: { data: string; name?: string }[] = [];
+    const allChunks: PageChunk[] = [];
     const imageContent: ContentItem[] = [];
 
     for (const f of [...archFiles, ...sampleFiles]) {
       const mt = f.type || "application/pdf";
       if (mt === "application/pdf") {
-        pdfFiles.push({ data: f.data, name: f.name });
+        const chunks = await splitPdfToChunks(f.data);
+        allChunks.push(...chunks);
       } else if (mt.startsWith("image/")) {
         imageContent.push({
           type: "image",
@@ -167,16 +200,17 @@ router.post("/analyse", async (req, res): Promise<void> => {
       }
     }
 
-    sendProgress(`Processing ${pdfFiles.length} PDF(s). Starting AI analysis...`);
+    const totalPages = allChunks.reduce((s, c) => s + c.pageCount, 0);
+    sendProgress(`Found ${totalPages} drawing page(s) in ${allChunks.length} chunk(s). Starting AI analysis...`);
 
-    const batches = buildBatches(pdfFiles, imageContent);
+    const batches = buildBatches(allChunks, imageContent);
 
     if (batches.length === 1) {
       sendProgress("Analyzing all drawings in a single pass...");
       const raw = await analyseContentBatch(
         client,
         batches[0],
-        `${pdfFiles.length} document(s)`,
+        `${totalPages} pages`,
       );
       const scope = JSON.parse(raw);
 
