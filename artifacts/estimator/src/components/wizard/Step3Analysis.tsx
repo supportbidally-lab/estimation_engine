@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
@@ -13,41 +13,71 @@ interface Step3AnalysisProps {
   onBack: () => void;
 }
 
-const steps = [
-  "Reading uploaded architectural files...",
-  "Identifying drawing types — Floor Plans, RCPs, Elevations...",
-  "Extracting building levels and rooms...",
-  "Identifying all millwork items per room...",
-  "Generating RFIs for missing information & coordination gaps...",
-  "Running risk analysis — materials, scheduling, MEP conflicts...",
-  "Reviewing sample work — detecting detailing complexity...",
-  "Estimating drafting hours per scope item...",
-  "Building scope matrix, project report & deliverable package..."
+const progressStages = [
+  { threshold: 5, label: "Preparing drawings for analysis..." },
+  { threshold: 10, label: "Splitting PDF pages into chunks..." },
+  { threshold: 20, label: "Building AI analysis batches..." },
+  { threshold: 30, label: "AI is reading your drawings..." },
+  { threshold: 50, label: "Extracting millwork scope item by item..." },
+  { threshold: 70, label: "Processing RFIs and risk analysis..." },
+  { threshold: 80, label: "Merging results from all batches..." },
+  { threshold: 90, label: "Finalizing scope matrix & deliverables..." },
+  { threshold: 100, label: "Analysis complete!" },
 ];
 
 export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onBack }: Step3AnalysisProps) {
-  const [animStep, setAnimStep] = useState(0);
   const [scopeData, setScopeData] = useState<ScopeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [serverMessage, setServerMessage] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [serverMessage, setServerMessage] = useState("Initializing...");
+  const abortRef = useRef(false);
+  const jobIdRef = useRef<string | null>(null);
 
   const handleRetry = () => {
     setError(null);
     setScopeData(null);
-    setAnimStep(0);
-    setServerMessage(null);
+    setProgress(0);
+    setServerMessage("Initializing...");
+    jobIdRef.current = null;
+    abortRef.current = false;
     setAttempt(prev => prev + 1);
   };
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setAnimStep(prev => (prev < steps.length - 1 ? prev + 1 : prev));
-    }, 2000);
+  const pollStatus = useCallback(async (jobId: string) => {
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+    while (!abortRef.current) {
+      try {
+        const res = await fetch(`${baseUrl}/api/analyse/status/${jobId}`);
+        const data = await res.json();
 
-    const controller = new AbortController();
-    abortRef.current = controller;
+        if (data.status === "not_found") {
+          setError("Analysis job was lost. Please retry.");
+          return;
+        }
+
+        setProgress(data.progress || 0);
+        if (data.message) setServerMessage(data.message);
+
+        if (data.status === "done" && data.scope) {
+          setScopeData(data.scope as ScopeData);
+          return;
+        }
+
+        if (data.status === "error") {
+          setError(data.error || "Analysis failed");
+          return;
+        }
+      } catch {
+        // network blip, keep polling
+      }
+
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }, []);
+
+  useEffect(() => {
+    abortRef.current = false;
 
     const runAnalysis = async () => {
       try {
@@ -60,7 +90,6 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
             sampleFiles: sampleFiles.length > 0 ? sampleFiles : undefined,
             projectInfo: projectInfo || undefined,
           }),
-          signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -68,47 +97,17 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
           return;
         }
 
-        const reader = response.body?.getReader();
-        if (!reader) {
-          setError("Unable to read response stream");
-          return;
-        }
-
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            if (!line.startsWith("data: ")) continue;
-            const jsonStr = line.slice(6).trim();
-            if (!jsonStr) continue;
-
-            try {
-              const event = JSON.parse(jsonStr);
-              if (event.type === "progress") {
-                setServerMessage(event.message);
-              } else if (event.type === "result") {
-                if (event.ok && event.scope) {
-                  setScopeData(event.scope as ScopeData);
-                } else {
-                  setError(event.error || "Analysis returned no results");
-                }
-              }
-            } catch {
-              // ignore parse errors for heartbeats or partial data
-            }
-          }
+        const data = await response.json();
+        if (data.ok && data.jobId) {
+          jobIdRef.current = data.jobId;
+          setProgress(5);
+          setServerMessage("Analysis started — preparing your drawings...");
+          pollStatus(data.jobId);
+        } else {
+          setError(data.error || "Failed to start analysis");
         }
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        if (abortRef.current) return;
         setError(err instanceof Error ? err.message : "Analysis request failed");
       }
     };
@@ -116,20 +115,15 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
     runAnalysis();
 
     return () => {
-      clearInterval(interval);
-      controller.abort();
+      abortRef.current = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
-  const isComplete = scopeData !== null && animStep === steps.length - 1;
+  const isComplete = scopeData !== null;
   const isError = error !== null;
 
-  useEffect(() => {
-    if (scopeData !== null && animStep < steps.length - 1) {
-      setAnimStep(steps.length - 1);
-    }
-  }, [scopeData, animStep]);
+  const currentStage = progressStages.findLast(s => progress >= s.threshold) || progressStages[0];
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
@@ -149,31 +143,48 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
         <CardContent className="p-8 relative z-10">
           <div className="flex items-center gap-4 border-b border-white/8 pb-6 mb-6">
             <div className={`w-3 h-3 rounded-full bg-secondary ${!isComplete && !isError ? 'animate-gold-pulse' : ''}`} />
-            <div>
+            <div className="flex-1">
               <h3 className="font-display text-xl font-bold text-white">A2Z Scope Extractor</h3>
               <p className="text-xs font-mono text-secondary/80 mt-0.5">
-                {isError ? "Analysis Failed" : isComplete ? "Analysis Complete" : serverMessage || "Initializing Model..."}
+                {isError ? "Analysis Failed" : isComplete ? "Analysis Complete" : serverMessage}
               </p>
             </div>
+            {!isComplete && !isError && (
+              <div className="text-right">
+                <div className="text-2xl font-display font-bold text-secondary">{progress}%</div>
+              </div>
+            )}
           </div>
 
           {!isComplete && !isError ? (
             <div className="space-y-6">
+              <div className="space-y-2">
+                <div className="w-full bg-white/[0.08] rounded-full h-3 overflow-hidden">
+                  <motion.div
+                    className="h-full gold-gradient rounded-full"
+                    initial={{ width: "0%" }}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                  />
+                </div>
+                <div className="text-xs text-white/50 font-mono">{currentStage.label}</div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-3">
-                  {steps.map((text, idx) => {
-                    const isActive = idx === animStep;
-                    const isDone = idx < animStep;
-                    const isPending = idx > animStep;
+                <div className="space-y-2">
+                  {progressStages.slice(0, -1).map((stage, idx) => {
+                    const isDone = progress >= (progressStages[idx + 1]?.threshold ?? 101);
+                    const isActive = progress >= stage.threshold && !isDone;
 
                     return (
                       <motion.div
                         key={idx}
                         initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: isPending ? 0.25 : 1, x: 0 }}
-                        className={`flex items-center gap-3 p-2.5 rounded-xl transition-all duration-500 ${isActive ? 'bg-white/[0.06] border border-white/10' : 'border border-transparent'}`}
+                        animate={{ opacity: progress >= stage.threshold ? 1 : 0.25, x: 0 }}
+                        transition={{ delay: idx * 0.05 }}
+                        className={`flex items-center gap-3 p-2 rounded-lg transition-all duration-500 ${isActive ? 'bg-white/[0.06] border border-white/10' : 'border border-transparent'}`}
                       >
-                        <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0">
+                        <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0">
                           {isDone ? (
                             <CheckCircle2 className="w-4 h-4 text-secondary" />
                           ) : isActive ? (
@@ -183,7 +194,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
                           )}
                         </div>
                         <span className={`text-xs ${isActive ? 'text-white font-medium' : isDone ? 'text-white/50' : 'text-white/25'}`}>
-                          {text}
+                          {stage.label}
                         </span>
                       </motion.div>
                     );
@@ -199,7 +210,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
             <div className="py-12 text-center space-y-4">
               <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
               <h3 className="text-xl font-display font-bold">Analysis Failed</h3>
-              <p className="text-white/60 max-w-md mx-auto">There was an error processing your drawings with the AI model. Please try again or contact support.</p>
+              <p className="text-white/60 max-w-md mx-auto">{error || "There was an error processing your drawings. Please try again."}</p>
               <div className="pt-4 flex justify-center gap-4">
                 <Button variant="outline" onClick={onBack} className="text-primary bg-white hover:bg-gray-100">Go Back</Button>
                 <Button variant="secondary" onClick={handleRetry}>Retry</Button>

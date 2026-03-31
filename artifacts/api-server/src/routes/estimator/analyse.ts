@@ -2,10 +2,27 @@ import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
 import { fallbackScope } from "../../lib/estimate";
+import crypto from "crypto";
 
 const router: IRouter = Router();
 
 const MAX_BATCH_BYTES = 4_000_000;
+
+const activeJobs = new Map<string, {
+  status: string;
+  progress: number;
+  message: string;
+  result?: any;
+  error?: string;
+  startedAt: number;
+}>();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, job] of activeJobs) {
+    if (now - job.startedAt > 600_000) activeJobs.delete(id);
+  }
+}, 60_000);
 
 const SYSTEM_PROMPT = `You are a senior millwork estimator at A2Z Millwork Design LLC (AWI Gold Partner).
 Analyze uploaded architectural PDF drawings. Extract ALL millwork scope as:
@@ -30,7 +47,6 @@ async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
   const srcDoc = await PDFDocument.load(pdfBytes);
   const totalPages = srcDoc.getPageCount();
   const chunks: PageChunk[] = [];
-
   const PAGES_PER_CHUNK = 5;
 
   for (let start = 0; start < totalPages; start += PAGES_PER_CHUNK) {
@@ -38,16 +54,10 @@ async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
     const indices = Array.from({ length: end - start }, (_, i) => start + i);
     const newDoc = await PDFDocument.create();
     const copied = await newDoc.copyPages(srcDoc, indices);
-    for (const page of copied) {
-      newDoc.addPage(page);
-    }
+    for (const page of copied) newDoc.addPage(page);
     const bytes = await newDoc.save();
-    chunks.push({
-      b64: Buffer.from(bytes).toString("base64"),
-      pageCount: end - start,
-    });
+    chunks.push({ b64: Buffer.from(bytes).toString("base64"), pageCount: end - start });
   }
-
   return chunks;
 }
 
@@ -57,10 +67,7 @@ interface ContentItem {
   text?: string;
 }
 
-function buildBatches(
-  pdfChunks: PageChunk[],
-  imageFiles: ContentItem[],
-): ContentItem[][] {
+function buildBatches(pdfChunks: PageChunk[], imageFiles: ContentItem[]): ContentItem[][] {
   const batches: ContentItem[][] = [];
   let currentBatch: ContentItem[] = [];
   let currentSize = 0;
@@ -85,31 +92,19 @@ function buildBatches(
     }
     currentBatch.push({
       type: "document",
-      source: {
-        type: "base64",
-        media_type: "application/pdf",
-        data: chunk.b64,
-      },
+      source: { type: "base64", media_type: "application/pdf", data: chunk.b64 },
     });
     currentSize += size;
   }
 
-  if (currentBatch.length > 0) {
-    batches.push(currentBatch);
-  }
-
+  if (currentBatch.length > 0) batches.push(currentBatch);
   return batches;
 }
 
 function repairJson(raw: string): string {
   let s = raw.trim();
   if (!s.startsWith("{")) return s;
-
-  let braces = 0;
-  let brackets = 0;
-  let inString = false;
-  let escape = false;
-
+  let braces = 0, brackets = 0, inString = false, escape = false;
   for (const ch of s) {
     if (escape) { escape = false; continue; }
     if (ch === "\\") { escape = true; continue; }
@@ -120,11 +115,9 @@ function repairJson(raw: string): string {
     if (ch === "[") brackets++;
     if (ch === "]") brackets--;
   }
-
   if (inString) s += '"';
   while (brackets > 0) { s += "]"; brackets--; }
   while (braces > 0) { s += "}"; braces--; }
-
   return s;
 }
 
@@ -135,10 +128,7 @@ async function analyseContentBatch(
 ): Promise<string> {
   const content = [
     ...contentItems,
-    {
-      type: "text" as const,
-      text: `Analyze these architectural drawings (${batchLabel}). Extract complete millwork scope as JSON.`,
-    },
+    { type: "text" as const, text: `Analyze these architectural drawings (${batchLabel}). Extract complete millwork scope as JSON.` },
   ];
 
   const response = await client.messages.create({
@@ -148,64 +138,62 @@ async function analyseContentBatch(
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
 
-  let raw =
-    response.content[0].type === "text" ? response.content[0].text.trim() : "";
+  let raw = response.content[0].type === "text" ? response.content[0].text.trim() : "";
   raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
   return raw;
 }
 
-async function mergeResults(
-  client: Anthropic,
-  partialResults: string[],
-): Promise<string> {
-  const mergeContent = partialResults
-    .map((r, i) => `--- BATCH ${i + 1} ---\n${r}`)
-    .join("\n\n");
-
+async function mergeResults(client: Anthropic, partialResults: string[]): Promise<string> {
+  const mergeContent = partialResults.map((r, i) => `--- BATCH ${i + 1} ---\n${r}`).join("\n\n");
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 16000,
     system: MERGE_PROMPT,
-    messages: [
-      {
-        role: "user",
-        content: `Merge these ${partialResults.length} partial results:\n\n${mergeContent}`,
-      },
-    ],
+    messages: [{ role: "user", content: `Merge these ${partialResults.length} partial results:\n\n${mergeContent}` }],
   });
-
-  let raw =
-    response.content[0].type === "text" ? response.content[0].text.trim() : "";
+  let raw = response.content[0].type === "text" ? response.content[0].text.trim() : "";
   raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
   return raw;
 }
 
+router.get("/analyse/status/:jobId", (req, res): void => {
+  const job = activeJobs.get(req.params.jobId);
+  if (!job) {
+    res.json({ status: "not_found" });
+    return;
+  }
+  if (job.status === "done") {
+    const result = { status: "done", progress: 100, message: job.message, scope: job.result };
+    activeJobs.delete(req.params.jobId);
+    res.json(result);
+  } else if (job.status === "error") {
+    const result = { status: "error", progress: job.progress, message: job.message, error: job.error };
+    activeJobs.delete(req.params.jobId);
+    res.json(result);
+  } else {
+    res.json({ status: job.status, progress: job.progress, message: job.message });
+  }
+});
+
 router.post("/analyse", async (req, res): Promise<void> => {
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
-  res.setHeader("X-Accel-Buffering", "no");
-  res.flushHeaders();
+  const jobId = crypto.randomBytes(8).toString("hex");
+  const job = { status: "preparing", progress: 5, message: "Preparing drawings for analysis...", startedAt: Date.now() };
+  activeJobs.set(jobId, job);
 
-  const heartbeat = setInterval(() => {
-    res.write(`data: ${JSON.stringify({ type: "heartbeat" })}\n\n`);
-  }, 10_000);
+  res.json({ ok: true, jobId });
 
-  const sendProgress = (message: string) => {
-    res.write(`data: ${JSON.stringify({ type: "progress", message })}\n\n`);
-  };
+  const data = req.body;
+  const archFiles = data.archFiles || [];
+  const sampleFiles = data.sampleFiles || [];
+
+  const client = new Anthropic({
+    baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+    apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+  });
 
   try {
-    const data = req.body;
-    const archFiles = data.archFiles || [];
-    const sampleFiles = data.sampleFiles || [];
-
-    const client = new Anthropic({
-      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-    });
-
-    sendProgress("Preparing drawings for analysis...");
+    job.progress = 10;
+    job.message = "Splitting PDF pages into chunks...";
 
     const allChunks: PageChunk[] = [];
     const imageContent: ContentItem[] = [];
@@ -216,55 +204,62 @@ router.post("/analyse", async (req, res): Promise<void> => {
         const chunks = await splitPdfToChunks(f.data);
         allChunks.push(...chunks);
       } else if (mt.startsWith("image/")) {
-        imageContent.push({
-          type: "image",
-          source: {
-            type: "base64",
-            media_type: mt,
-            data: f.data,
-          },
-        });
+        imageContent.push({ type: "image", source: { type: "base64", media_type: mt, data: f.data } });
       }
     }
 
     const totalPages = allChunks.reduce((s, c) => s + c.pageCount, 0);
-    sendProgress(`Found ${totalPages} drawing page(s) in ${allChunks.length} chunk(s). Starting AI analysis...`);
+    job.progress = 20;
+    job.message = `Found ${totalPages} pages. Building AI analysis batches...`;
 
     const batches = buildBatches(allChunks, imageContent);
 
     if (batches.length === 1) {
-      sendProgress("Analyzing all drawings in a single pass...");
-      const raw = await analyseContentBatch(
-        client,
-        batches[0],
-        `${totalPages} pages`,
-      );
+      job.progress = 30;
+      job.status = "analyzing";
+      job.message = `Analyzing ${totalPages} pages — AI is reading your drawings...`;
+
+      const raw = await analyseContentBatch(client, batches[0], `${totalPages} pages`);
       const scope = JSON.parse(repairJson(raw));
 
-      clearInterval(heartbeat);
-      res.write(`data: ${JSON.stringify({ type: "result", ok: true, scope })}\n\n`);
-      res.end();
+      job.status = "done";
+      job.progress = 100;
+      job.message = "Analysis complete!";
+      job.result = scope;
     } else {
-      sendProgress(`Processing ${batches.length} batches in parallel...`);
-      const batchPromises = batches.map((batch, i) =>
-        analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`)
-      );
+      job.progress = 25;
+      job.status = "analyzing";
+      job.message = `Processing ${batches.length} batches in parallel — AI is reading your drawings...`;
+
+      let completedBatches = 0;
+      const batchPromises = batches.map(async (batch, i) => {
+        const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`);
+        completedBatches++;
+        job.progress = 25 + Math.round((completedBatches / batches.length) * 50);
+        job.message = `Completed batch ${completedBatches} of ${batches.length}...`;
+        return result;
+      });
       const partialResults = await Promise.all(batchPromises);
 
-      sendProgress("Merging results from all batches...");
+      job.progress = 80;
+      job.status = "merging";
+      job.message = "Merging results from all batches...";
+
       const mergedRaw = await mergeResults(client, partialResults);
       const scope = JSON.parse(repairJson(mergedRaw));
 
-      clearInterval(heartbeat);
-      res.write(`data: ${JSON.stringify({ type: "result", ok: true, scope })}\n\n`);
-      res.end();
+      job.status = "done";
+      job.progress = 100;
+      job.message = "Analysis complete!";
+      job.result = scope;
     }
   } catch (e: unknown) {
-    clearInterval(heartbeat);
     const errorMessage = e instanceof Error ? e.message : String(e);
     req.log.error({ err: e }, "Analysis failed");
-    res.write(`data: ${JSON.stringify({ type: "result", ok: false, error: errorMessage, scope: fallbackScope() })}\n\n`);
-    res.end();
+    job.status = "error";
+    job.message = "Analysis failed";
+    job.error = errorMessage;
+    job.result = fallbackScope();
   }
 });
 
