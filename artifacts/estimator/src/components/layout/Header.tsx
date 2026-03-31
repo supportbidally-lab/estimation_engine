@@ -61,7 +61,7 @@ const services = [
 const tools = [
   {
     icon: <Layers className="w-5 h-5" />,
-    title: "Bid2Win Estimator",
+    title: "Scribe Estimator",
     desc: "Upload drawings → get all 6 deliverables in one go",
     color: "text-secondary",
     bg: "bg-secondary/10",
@@ -113,13 +113,13 @@ export function Header() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-[72px] items-center justify-between">
           <Link href="/" className="flex items-center gap-3.5 hover:opacity-90 transition-opacity group">
-            <div className="relative flex h-11 w-11 items-center justify-center rounded-lg gold-gradient font-display font-bold text-primary text-sm shadow-lg shadow-secondary/25 group-hover:shadow-secondary/40 transition-shadow">
-              B2W
+            <div className="relative flex h-11 w-11 items-center justify-center rounded-lg gold-gradient font-display font-bold text-primary text-lg shadow-lg shadow-secondary/25 group-hover:shadow-secondary/40 transition-shadow">
+              S
               <div className="absolute inset-0 rounded-lg border border-white/20" />
             </div>
             <div className="flex flex-col">
               <span className="font-display text-[17px] font-bold text-white leading-none tracking-wide">
-                Bid<span className="text-secondary">2</span>Win <span className="text-secondary font-normal italic">AI</span>
+                Scribe <span className="text-secondary font-normal italic">AI</span>
               </span>
               <span className="text-[10px] tracking-[0.25em] text-white/60 font-mono mt-1.5 uppercase">
                 by A2Z Millwork Design LLC

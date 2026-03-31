@@ -16,7 +16,7 @@ interface TutorialVideo {
 const tutorials: TutorialVideo[] = [
   {
     id: "vid-1",
-    title: "Getting Started with Bid2Win AI",
+    title: "Getting Started with Scribe AI",
     description: "A complete walkthrough of the 5-step estimation wizard — from uploading your first set of architectural drawings to receiving your ballpark estimate and PDF scope report.",
     duration: "4:30",
     category: "scope",
