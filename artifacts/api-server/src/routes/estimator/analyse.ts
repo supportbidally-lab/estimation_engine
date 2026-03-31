@@ -101,6 +101,33 @@ function buildBatches(
   return batches;
 }
 
+function repairJson(raw: string): string {
+  let s = raw.trim();
+  if (!s.startsWith("{")) return s;
+
+  let braces = 0;
+  let brackets = 0;
+  let inString = false;
+  let escape = false;
+
+  for (const ch of s) {
+    if (escape) { escape = false; continue; }
+    if (ch === "\\") { escape = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === "{") braces++;
+    if (ch === "}") braces--;
+    if (ch === "[") brackets++;
+    if (ch === "]") brackets--;
+  }
+
+  if (inString) s += '"';
+  while (brackets > 0) { s += "]"; brackets--; }
+  while (braces > 0) { s += "}"; braces--; }
+
+  return s;
+}
+
 async function analyseContentBatch(
   client: Anthropic,
   contentItems: ContentItem[],
@@ -116,7 +143,7 @@ async function analyseContentBatch(
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 5000,
+    max_tokens: 16000,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
@@ -137,7 +164,7 @@ async function mergeResults(
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 5000,
+    max_tokens: 16000,
     system: MERGE_PROMPT,
     messages: [
       {
@@ -212,7 +239,7 @@ router.post("/analyse", async (req, res): Promise<void> => {
         batches[0],
         `${totalPages} pages`,
       );
-      const scope = JSON.parse(raw);
+      const scope = JSON.parse(repairJson(raw));
 
       clearInterval(heartbeat);
       res.write(`data: ${JSON.stringify({ type: "result", ok: true, scope })}\n\n`);
@@ -226,7 +253,7 @@ router.post("/analyse", async (req, res): Promise<void> => {
 
       sendProgress("Merging results from all batches...");
       const mergedRaw = await mergeResults(client, partialResults);
-      const scope = JSON.parse(mergedRaw);
+      const scope = JSON.parse(repairJson(mergedRaw));
 
       clearInterval(heartbeat);
       res.write(`data: ${JSON.stringify({ type: "result", ok: true, scope })}\n\n`);
