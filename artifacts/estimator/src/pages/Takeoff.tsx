@@ -652,7 +652,7 @@ export default function Takeoff() {
             <span className="text-white font-bold text-sm tracking-wide">A2Z MILLWORK</span>
           </button>
           <div className="hidden sm:flex items-center gap-6">
-            {[["Estimator", "/"], ["Takeoff", "/takeoff"], ["Learn", "/learn"], ["Pricing", "/pricing"]].map(([label, path]) => (
+            {[["Estimator", "/"], ["Takeoff", "/takeoff"], ["Learn", "/learn"]].map(([label, path]) => (
               <button key={label} onClick={() => navigate(path)}
                 className={`text-xs font-semibold uppercase tracking-widest transition-colors
                   ${path === "/takeoff" ? "text-[#C9A84C]" : "text-gray-400 hover:text-white"}`}>

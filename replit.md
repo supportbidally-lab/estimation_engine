@@ -101,7 +101,6 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 - `/takeoff` — Standalone Takeoff tool (4-step wizard: Project Info → Upload → AI Analysis → Results with PDF/Excel download)
 - `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
 - `/account` — Account management (project history, billing portal link)
-- `/pricing` — Pricing page with Free/Pro/Enterprise plan comparison and Stripe checkout
 
 - Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3); premium theme with navy-gradient, gold-gradient, glass-card utilities
 - Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
@@ -127,6 +126,10 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 - `POST /api/takeoff/download-pdf` — Generates landscape PDF takeoff report with category summaries and detailed BOM
 - `POST /api/takeoff/download-excel` — Generates multi-sheet Excel workbook (Summary + Full BOM + per-category sheets)
 
+### API Endpoints (Projects)
+
+- `GET /api/projects` — Returns authenticated user's project history
+
 ### API Endpoints (Auth)
 
 - `GET /api/auth/login` — Redirects to Replit OIDC login
@@ -134,13 +137,9 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 - `GET /api/auth/logout` — Destroys session
 - `GET /api/auth/user` — Returns current user info
 
-### API Endpoints (Stripe)
+### Billing / Stripe
 
-- `GET /api/stripe/products` — Lists Stripe products with prices
-- `POST /api/stripe/checkout` — Creates Stripe checkout session
-- `POST /api/stripe/portal` — Creates Stripe customer portal session
-- `GET /api/stripe/subscription` — Returns current user's subscription
-- `POST /api/stripe/webhook` — Stripe webhook endpoint (raw body, before JSON middleware)
+Stripe integration has been disabled — all features are free. The Stripe routes, webhook handler, initialization code, and Pricing page have been removed. The `stripe-replit-sync` and `stripe` packages remain installed but are not imported at runtime.
 
 ### Database Schema
 

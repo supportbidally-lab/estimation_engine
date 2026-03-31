@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
 import { Button, Card, CardContent } from "@/components/ui";
-import { User, Mail, Calendar, FileText, CreditCard, ExternalLink, Loader2, Clock, DollarSign } from "lucide-react";
+import { User, Mail, Calendar, FileText, Loader2, Clock, DollarSign } from "lucide-react";
 import { Link } from "wouter";
 
 interface ProjectRecord {
@@ -24,7 +24,6 @@ export default function Account() {
   const { user, isLoading, isAuthenticated, login } = useAuth();
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
-  const [portalLoading, setPortalLoading] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -35,37 +34,8 @@ export default function Account() {
         .then(data => setProjects(data.data || []))
         .catch(() => {})
         .finally(() => setLoadingProjects(false));
-
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("checkout") === "success") {
-        fetch(`${baseUrl}/api/sync-subscription`, {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-        }).catch(() => {});
-        window.history.replaceState({}, "", window.location.pathname);
-      }
     }
   }, [isAuthenticated]);
-
-  const handleManageBilling = async () => {
-    setPortalLoading(true);
-    try {
-      const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
-      const res = await fetch(`${baseUrl}/api/customer-portal`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-      });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    } catch {
-    } finally {
-      setPortalLoading(false);
-    }
-  };
 
   if (isLoading) {
     return (
@@ -85,7 +55,7 @@ export default function Account() {
         <div className="container mx-auto px-4 py-16 text-center space-y-6">
           <User className="w-16 h-16 mx-auto text-primary/30" />
           <h1 className="text-3xl font-display font-bold text-primary">Sign In Required</h1>
-          <p className="text-muted-foreground max-w-md mx-auto">Log in to view your account, project history, and manage your subscription.</p>
+          <p className="text-muted-foreground max-w-md mx-auto">Log in to view your account and project history.</p>
           <Button onClick={login} size="lg" variant="secondary" className="font-semibold">
             Log In
           </Button>
@@ -98,16 +68,9 @@ export default function Account() {
     <div className="min-h-screen bg-cream">
       <Header />
       <div className="container mx-auto px-4 py-10 max-w-5xl space-y-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-display font-bold text-primary">My Account</h1>
-            <p className="text-muted-foreground mt-1">Manage your profile, subscription, and project history</p>
-          </div>
-          <Link href="/pricing">
-            <Button variant="outline" size="sm" className="gap-2">
-              <CreditCard className="w-4 h-4" /> View Plans
-            </Button>
-          </Link>
+        <div>
+          <h1 className="text-3xl font-display font-bold text-primary">My Account</h1>
+          <p className="text-muted-foreground mt-1">Manage your profile and project history</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
@@ -129,17 +92,6 @@ export default function Account() {
                     <Mail className="w-3 h-3" /> {user?.email}
                   </div>
                 </div>
-              </div>
-              <div className="border-t pt-4 space-y-3">
-                <Button
-                  onClick={handleManageBilling}
-                  disabled={portalLoading}
-                  variant="outline"
-                  className="w-full gap-2"
-                >
-                  {portalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
-                  Manage Billing
-                </Button>
               </div>
             </CardContent>
           </Card>

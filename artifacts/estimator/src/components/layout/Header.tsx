@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
-import { Phone, Mail, BookOpen, User, LogOut, CreditCard, Loader2, BarChart3 } from "lucide-react";
+import { Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3 } from "lucide-react";
 
 export function Header() {
   const { user, isLoading, isAuthenticated, login, logout } = useAuth();
@@ -34,11 +34,6 @@ export function Header() {
               <BarChart3 className="w-3.5 h-3.5" />
               Takeoff
             </Link>
-            <Link href="/pricing" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
-              <CreditCard className="w-3.5 h-3.5" />
-              Plans
-            </Link>
-            <div className="h-4 w-px bg-white/15" />
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />
               (512) 547-6984
