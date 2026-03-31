@@ -170,7 +170,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
           <div className="flex flex-wrap items-center justify-center gap-4 mb-4">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] text-white/70 text-xs font-mono">
               <ClipboardList className="w-3.5 h-3.5 text-secondary" />
-              {scope?.totalItems || 0} Scope Items
+              {scopeData?.totalItems || 0} Scope Items
             </div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] text-white/70 text-xs font-mono">
               <MessageSquareWarning className="w-3.5 h-3.5 text-secondary" />
