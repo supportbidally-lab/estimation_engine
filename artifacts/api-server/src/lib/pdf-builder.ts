@@ -12,6 +12,7 @@ const WHITE = "#FFFFFF";
 const DARK = "#1a1a18";
 const MID = "#4a4a46";
 const LIGHT_TEXT = "#8a8880";
+const ACCENT_BLUE = "#163855";
 
 interface ScopeItem {
   item: string;
@@ -25,6 +26,7 @@ interface ScopeItem {
 
 interface ScopeRoom {
   room: string;
+  roomType?: string;
   items: ScopeItem[];
 }
 
@@ -100,16 +102,13 @@ export async function buildPdf(
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
-      margins: { top: 40, bottom: 50, left: 48, right: 48 },
+      margins: { top: 40, bottom: 60, left: 48, right: 48 },
       bufferPages: true,
     });
 
     const chunks: Buffer[] = [];
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.on("end", () => {
-      const buf = Buffer.concat(chunks);
-      resolve(buf.toString("base64"));
-    });
+    doc.on("end", () => resolve(Buffer.concat(chunks).toString("base64")));
     doc.on("error", reject);
 
     const projName = pi.projectName || "Project";
@@ -124,84 +123,97 @@ export async function buildPdf(
     const L = doc.page.margins.left;
     const PW = doc.page.width - L - doc.page.margins.right;
     const R = L + PW;
+    const PAGE_BOTTOM = doc.page.height - doc.page.margins.bottom;
 
-    function checkPage(needed: number, y: number): number {
-      if (y + needed > 760) {
-        doc.addPage();
-        return 50;
-      }
+    let pageNum = 1;
+
+    function newPage(): number {
+      doc.addPage();
+      pageNum++;
+      return doc.page.margins.top + 10;
+    }
+
+    function ensureSpace(needed: number, y: number): number {
+      if (y + needed > PAGE_BOTTOM) return newPage();
       return y;
     }
 
-    function sectionHeader(title: string, y: number): number {
-      y = checkPage(30, y);
-      doc.rect(L, y, PW, 24).fill(NAVY);
-      doc.fontSize(9).fillColor(WHITE).text(title, L + 12, y + 7, { characterSpacing: 1.5 });
-      return y + 28;
+    function drawPageFooter() {
+      const fy = doc.page.height - 35;
+      doc.save();
+      doc.rect(L, fy, PW, 0.5).fill("#E0DED8");
+      doc.fontSize(6).fillColor(LIGHT_TEXT);
+      doc.text(`A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  Ref: ${refNum}`, L, fy + 6, { width: PW * 0.7 });
+      doc.text(`Page ${pageNum}`, L, fy + 6, { width: PW, align: "right" });
+      doc.restore();
     }
 
-    function tableHeader(cols: { label: string; x: number; w: number; align?: string }[], y: number): number {
-      doc.rect(L, y, PW, 20).fill(NAVY);
-      doc.fontSize(7).fillColor("rgba(255,255,255,0.7)");
-      for (const col of cols) {
-        const opts: any = { width: col.w };
-        if (col.align) opts.align = col.align;
-        doc.text(col.label, col.x, y + 6, opts);
-      }
-      return y + 20;
+    function textHeight(text: string, fontSize: number, width: number, lineGap = 0): number {
+      doc.fontSize(fontSize);
+      return doc.heightOfString(text, { width, lineGap }) + 2;
     }
 
-    function tableRow(cols: { text: string; x: number; w: number; align?: string; color?: string; bold?: boolean }[], y: number, bg: string): number {
-      doc.rect(L, y, PW, 20).fill(bg);
-      for (const col of cols) {
-        doc.fontSize(8).fillColor(col.color || DARK);
-        const opts: any = { width: col.w };
-        if (col.align) opts.align = col.align;
-        doc.text(col.text, col.x, y + 6, opts);
-      }
-      return y + 20;
+    function sectionTitle(title: string, y: number): number {
+      y = ensureSpace(34, y);
+      y += 8;
+      doc.rect(L, y, PW, 26).fill(NAVY);
+      doc.fontSize(9).fillColor(GOLD).text(title, L + 14, y + 8, { characterSpacing: 1.5 });
+      return y + 30;
     }
 
-    doc.rect(0, 0, doc.page.width, 110).fill(NAVY);
-    doc.rect(0, 110, doc.page.width, 3).fill(GOLD);
+    function thinDivider(y: number): number {
+      doc.rect(L, y, PW, 0.5).fill("#E0DED8");
+      return y + 1;
+    }
 
-    doc.fontSize(18).fillColor(WHITE).text("A2Z ", L, 28, { continued: true });
+    // ─── COVER / HEADER ──────────────────────────────────────────────
+    doc.rect(0, 0, doc.page.width, 120).fill(NAVY);
+    doc.rect(0, 120, doc.page.width, 3).fill(GOLD);
+
+    doc.fontSize(20).fillColor(WHITE).text("A2Z ", L, 30, { continued: true });
     doc.fillColor(GOLD).text("Millwork ", { continued: true });
     doc.fillColor(WHITE).text("Design LLC");
 
-    doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text("AWI GOLD PARTNER  ·  EST. 2020", L, 52, { characterSpacing: 0.8 });
-    doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text("3800 N Lamar Blvd #200, Austin TX 78756  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984", L, 66);
-
-    const rightX = 380;
-    doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text("SCOPE OF WORK REPORT", rightX, 28, { align: "right", width: R - rightX });
-    doc.fontSize(12).fillColor(GOLD).text(refNum, rightX, 42, { align: "right", width: R - rightX });
-    doc.fontSize(8).fillColor("rgba(255,255,255,0.5)").text(today, rightX, 60, { align: "right", width: R - rightX });
-    doc.fontSize(9).fillColor(GOLD).text(
-      `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
-      rightX, 78, { align: "right", width: R - rightX }
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.5)").text("AWI GOLD PARTNER  ·  EST. 2020", L, 56, { characterSpacing: 1 });
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text(
+      "3800 N Lamar Blvd #200, Austin TX 78756  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984",
+      L, 70
     );
-    doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text("BALLPARK ESTIMATE", rightX, 94, { align: "right", width: R - rightX });
 
-    let y = 122;
+    const rightX = R - 200;
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.5)").text("SCOPE OF WORK REPORT", rightX, 30, { width: 200, align: "right" });
+    doc.fontSize(13).fillColor(GOLD).text(refNum, rightX, 46, { width: 200, align: "right" });
+    doc.fontSize(8).fillColor("rgba(255,255,255,0.55)").text(today, rightX, 64, { align: "right", width: 200 });
+    doc.fontSize(10).fillColor(GOLD).text(
+      `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
+      rightX, 82, { align: "right", width: 200 }
+    );
+    doc.fontSize(6.5).fillColor("rgba(255,255,255,0.35)").text("BALLPARK ESTIMATE — INDICATIVE ONLY", rightX, 98, { align: "right", width: 200 });
 
-    doc.rect(L, y, PW, 32).fill(LGRAY);
-    doc.fontSize(8).fillColor(NAVY);
-    doc.text(`Project:  `, L + 12, y + 5, { continued: true });
+    let y = 132;
+
+    // ─── PROJECT INFO BAR ────────────────────────────────────────────
+    doc.rect(L, y, PW, 38).fill(LGRAY);
+    doc.fontSize(8.5).fillColor(NAVY).text("Project: ", L + 14, y + 8, { continued: true });
     doc.fillColor(DARK).text(projName);
-    doc.fontSize(8).fillColor(NAVY).text(`Client:  `, L + 12, y + 18, { continued: true });
-    doc.fillColor(DARK).text(`${clientName}${company ? ` — ${company}` : ""}`, { continued: true });
-    doc.fillColor(LIGHT_TEXT).text(`     AWI: ${awiGrade}  ·  Software: ${software}`);
-    y += 40;
+    doc.fontSize(8.5).fillColor(NAVY).text("Client: ", L + 14, y + 22, { continued: true });
+    doc.fillColor(DARK).text(`${clientName}${company ? ` — ${company}` : ""}`);
+    doc.fontSize(7.5).fillColor(LIGHT_TEXT).text(`AWI Grade: ${awiGrade}   ·   Software: ${software}`, R - 220, y + 15, { width: 220, align: "right" });
+    y += 46;
 
+    // ─── PROJECT SUMMARY ─────────────────────────────────────────────
     if (scope.projectCrux) {
-      y = checkPage(60, y);
-      doc.rect(L, y, 3, 48).fill(GOLD);
-      doc.rect(L + 3, y, PW - 3, 48).fill(CREAM);
-      doc.fontSize(7).fillColor(GOLD).text("PROJECT SUMMARY", L + 14, y + 8, { characterSpacing: 1 });
-      doc.fontSize(8.5).fillColor(MID).text(scope.projectCrux, L + 14, y + 22, { width: PW - 28, lineGap: 3 });
-      y += 56;
+      const cruxH = textHeight(scope.projectCrux, 8.5, PW - 32, 3);
+      const boxH = Math.max(cruxH + 24, 40);
+      y = ensureSpace(boxH + 4, y);
+      doc.rect(L, y, 3, boxH).fill(GOLD);
+      doc.rect(L + 3, y, PW - 3, boxH).fill(CREAM);
+      doc.fontSize(6.5).fillColor(GOLD).text("PROJECT SUMMARY", L + 16, y + 8, { characterSpacing: 1.2 });
+      doc.fontSize(8.5).fillColor(MID).text(scope.projectCrux, L + 16, y + 22, { width: PW - 32, lineGap: 3 });
+      y += boxH + 8;
     }
 
+    // ─── SCOPE OVERVIEW ──────────────────────────────────────────────
     const ss = scope.scopeSummary || {};
     const catLabels: [string, string][] = [
       ["casework", "Casework & Cabinetry"],
@@ -211,243 +223,335 @@ export async function buildPdf(
       ["doors", "Doors & Frames"],
       ["specialty", "Specialty Items"],
     ];
+    const activeCats = catLabels.filter(([cat]) => ss[cat] && ss[cat].count > 0);
 
-    y = sectionHeader("SCOPE OVERVIEW", y);
-    y = tableHeader([
-      { label: "Category", x: L + 12, w: 250 },
-      { label: "Items", x: L + 280, w: 60, align: "center" },
-      { label: "Base Hours", x: L + 360, w: 100, align: "right" },
-    ], y);
+    if (activeCats.length > 0) {
+      y = sectionTitle("SCOPE OVERVIEW", y);
 
-    let ri = 0;
-    for (const [cat, lbl] of catLabels) {
-      if (ss[cat] && ss[cat].count > 0) {
-        y = checkPage(20, y);
-        y = tableRow([
-          { text: lbl, x: L + 12, w: 250 },
-          { text: String(ss[cat].count), x: L + 280, w: 60, align: "center" },
-          { text: `${ss[cat].hours} hrs`, x: L + 360, w: 100, align: "right" },
-        ], y, ri % 2 === 0 ? LGRAY : WHITE);
-        ri++;
+      doc.rect(L, y, PW, 20).fill(ACCENT_BLUE);
+      doc.fontSize(7).fillColor("rgba(255,255,255,0.7)");
+      doc.text("Category", L + 14, y + 6, { width: 260 });
+      doc.text("Items", L + 280, y + 6, { width: 70, align: "center" });
+      doc.text("Base Hours", L + 370, y + 6, { width: 100, align: "right" });
+      y += 20;
+
+      for (let i = 0; i < activeCats.length; i++) {
+        const [cat, lbl] = activeCats[i];
+        y = ensureSpace(22, y);
+        doc.rect(L, y, PW, 22).fill(i % 2 === 0 ? LGRAY : WHITE);
+        doc.fontSize(8.5).fillColor(DARK).text(lbl, L + 14, y + 6, { width: 260 });
+        doc.fontSize(8.5).fillColor(MID).text(String(ss[cat].count), L + 280, y + 6, { width: 70, align: "center" });
+        doc.fontSize(8.5).fillColor(MID).text(`${ss[cat].hours} hrs`, L + 370, y + 6, { width: 100, align: "right" });
+        y += 22;
       }
+
+      doc.rect(L, y, PW, 24).fill(NAVY);
+      doc.fontSize(9).fillColor(GOLD).text("TOTAL", L + 14, y + 7);
+      doc.fontSize(9).fillColor(WHITE).text(String(scope.totalItems || 0), L + 280, y + 7, { width: 70, align: "center" } as any);
+      doc.fontSize(9).fillColor(GOLD).text(`${scope.totalBaseHours || 0} hrs`, L + 370, y + 7, { width: 100, align: "right" } as any);
+      y += 32;
     }
 
-    doc.rect(L, y, PW, 22).fill(NAVY);
-    doc.fontSize(9).fillColor(GOLD).text("TOTAL", L + 12, y + 6);
-    doc.fontSize(9).fillColor(WHITE).text(String(scope.totalItems || 0), L + 280, y + 6, { width: 60, align: "center" } as any);
-    doc.fontSize(9).fillColor(GOLD).text(`${scope.totalBaseHours || 0} hrs`, L + 360, y + 6, { width: 100, align: "right" } as any);
-    y += 30;
+    // ─── DETAILED SCOPE OF WORK ──────────────────────────────────────
+    y = sectionTitle("DETAILED SCOPE OF WORK", y);
 
-    y = sectionHeader("DETAILED SCOPE OF WORK", y);
-
-    const C = {
-      item: { x: L + 12, w: 180 },
-      unit: { x: L + 200, w: 40 },
-      qty: { x: L + 245, w: 35 },
-      base: { x: L + 290, w: 50 },
-      adj: { x: L + 345, w: 50 },
-      refs: { x: L + 400, w: 95 },
+    const COL = {
+      item: { x: L + 14, w: 185 },
+      cat:  { x: L + 204, w: 60 },
+      unit: { x: L + 268, w: 35 },
+      qty:  { x: L + 308, w: 32 },
+      base: { x: L + 345, w: 42 },
+      adj:  { x: L + 392, w: 42 },
+      refs: { x: L + 438, w: PW - 438 + L },
     };
 
-    y = tableHeader([
-      { label: "Millwork Item", ...C.item },
-      { label: "Unit", ...C.unit, align: "center" },
-      { label: "Qty", ...C.qty, align: "center" },
-      { label: "Base Hrs", ...C.base, align: "center" },
-      { label: "Adj Hrs", ...C.adj, align: "center" },
-      { label: "Drawing Refs", ...C.refs },
-    ], y);
+    function drawScopeTableHeader(yPos: number): number {
+      doc.rect(L, yPos, PW, 20).fill(ACCENT_BLUE);
+      doc.fontSize(6.5).fillColor("rgba(255,255,255,0.7)");
+      doc.text("Millwork Item", COL.item.x, yPos + 6, { width: COL.item.w });
+      doc.text("Category", COL.cat.x, yPos + 6, { width: COL.cat.w, align: "center" });
+      doc.text("Unit", COL.unit.x, yPos + 6, { width: COL.unit.w, align: "center" });
+      doc.text("Qty", COL.qty.x, yPos + 6, { width: COL.qty.w, align: "center" });
+      doc.text("Base", COL.base.x, yPos + 6, { width: COL.base.w, align: "center" });
+      doc.text("Adj Hrs", COL.adj.x, yPos + 6, { width: COL.adj.w, align: "center" });
+      doc.text("Dwg Refs", COL.refs.x, yPos + 6, { width: COL.refs.w });
+      return yPos + 20;
+    }
 
-    let dri = 0;
+    y = drawScopeTableHeader(y);
+    let rowIdx = 0;
+
     for (const lv of scope.levels || []) {
-      y = checkPage(24, y);
-      doc.rect(L, y, PW, 22).fill("#163855");
-      doc.fontSize(8.5).fillColor(WHITE).text(`▸  ${lv.level}`, L + 12, y + 6);
-      y += 22;
+      y = ensureSpace(26, y);
+      doc.rect(L, y, PW, 24).fill(NAVY);
+      doc.fontSize(8.5).fillColor(GOLD).text(`▸  ${lv.level}`, L + 14, y + 7);
+      y += 24;
 
       for (const rm of lv.rooms || []) {
-        y = checkPage(20, y);
-        doc.rect(L, y, PW, 18).fill(CREAM);
-        doc.fontSize(7.5).fillColor(NAVY).text(`    ${rm.room}`, L + 12, y + 5);
-        y += 18;
+        y = ensureSpace(22, y);
+        doc.rect(L, y, PW, 20).fill(CREAM);
+        doc.fontSize(7.5).fillColor(NAVY).text(`${rm.room}${rm.roomType ? ` (${rm.roomType})` : ""}`, L + 24, y + 6);
+        y += 20;
 
         for (const it of rm.items || []) {
-          y = checkPage(20, y);
           const adj = Math.round(it.baseHours * detailMult * awiMult * 10) / 10;
-          const bg = dri % 2 === 0 ? LGRAY : WHITE;
-          const refs = (it.drawingRefs || []).join(", ").slice(0, 30);
+          const refs = (it.drawingRefs || []).join(", ");
+          const itemText = it.item;
 
-          y = tableRow([
-            { text: it.item.slice(0, 40), ...C.item },
-            { text: it.unit, ...C.unit, align: "center", color: LIGHT_TEXT },
-            { text: String(it.qty), ...C.qty, align: "center" },
-            { text: String(it.baseHours), ...C.base, align: "center", color: LIGHT_TEXT },
-            { text: String(adj), ...C.adj, align: "center", color: NAVY },
-            { text: refs, ...C.refs, color: LIGHT_TEXT },
-          ], y, bg);
-          dri++;
+          const itemH = textHeight(itemText, 7.5, COL.item.w);
+          const refsH = refs ? textHeight(refs, 6.5, COL.refs.w) : 0;
+          const notesH = it.notes ? textHeight(it.notes, 6.5, COL.item.w + COL.cat.w) : 0;
+          const rowH = Math.max(20, itemH + 6, refsH + 6) + (notesH > 0 ? notesH + 2 : 0);
+
+          y = ensureSpace(rowH + 2, y);
+          if (y <= doc.page.margins.top + 12) {
+            y = drawScopeTableHeader(y);
+          }
+
+          const bg = rowIdx % 2 === 0 ? LGRAY : WHITE;
+          doc.rect(L, y, PW, rowH).fill(bg);
+
+          doc.fontSize(7.5).fillColor(DARK).text(itemText, COL.item.x, y + 5, { width: COL.item.w });
+          doc.fontSize(6.5).fillColor(LIGHT_TEXT).text(it.category || "—", COL.cat.x, y + 6, { width: COL.cat.w, align: "center" });
+          doc.fontSize(7.5).fillColor(MID).text(it.unit, COL.unit.x, y + 5, { width: COL.unit.w, align: "center" });
+          doc.fontSize(7.5).fillColor(DARK).text(String(it.qty), COL.qty.x, y + 5, { width: COL.qty.w, align: "center" });
+          doc.fontSize(7.5).fillColor(LIGHT_TEXT).text(String(it.baseHours), COL.base.x, y + 5, { width: COL.base.w, align: "center" });
+          doc.fontSize(7.5).fillColor(NAVY).text(String(adj), COL.adj.x, y + 5, { width: COL.adj.w, align: "center" });
+          if (refs) doc.fontSize(6.5).fillColor(LIGHT_TEXT).text(refs, COL.refs.x, y + 6, { width: COL.refs.w });
+
+          if (it.notes) {
+            const notesY = y + Math.max(20, itemH + 6) - 2;
+            doc.fontSize(6.5).fillColor(LIGHT_TEXT).text(`↳ ${it.notes}`, COL.item.x + 6, notesY, { width: COL.item.w + COL.cat.w });
+          }
+
+          y += rowH;
+          rowIdx++;
         }
       }
     }
 
-    y += 10;
-    y = sectionHeader("ESTIMATION SUMMARY", y);
+    // ─── ESTIMATION SUMMARY ──────────────────────────────────────────
+    y += 6;
+    y = sectionTitle("ESTIMATION SUMMARY", y);
 
     const summRows = [
-      ["Drawing hours (adjusted)", `${est.adjustedHours} hrs`],
-      ["Coordination overhead (15–20%)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
-      ["Total hours range", `${est.totalHoursLow}–${est.totalHoursHigh} hrs`],
-      ["Hourly rate range", `$${RATE_LOW}–$${RATE_HIGH}/hr`],
+      ["Drawing hours (adjusted for detail & AWI grade)", `${est.adjustedHours} hrs`],
+      ["Coordination overhead (kickoff, meetings, redlines, R&R)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
+      ["Total estimated hours range", `${est.totalHoursLow}–${est.totalHoursHigh} hrs`],
+      ["Hourly rate range", `$${RATE_LOW}–$${RATE_HIGH} / hr`],
     ];
 
-    y = tableHeader([
-      { label: "Description", x: L + 12, w: 300 },
-      { label: "Value", x: L + 340, w: 120, align: "right" },
-    ], y);
-
     for (let i = 0; i < summRows.length; i++) {
-      y = checkPage(20, y);
-      y = tableRow([
-        { text: summRows[i][0], x: L + 12, w: 300 },
-        { text: summRows[i][1], x: L + 340, w: 120, align: "right" },
-      ], y, i % 2 === 0 ? LGRAY : WHITE);
+      y = ensureSpace(24, y);
+      doc.rect(L, y, PW, 24).fill(i % 2 === 0 ? LGRAY : WHITE);
+      doc.fontSize(8.5).fillColor(DARK).text(summRows[i][0], L + 14, y + 7, { width: PW * 0.6 });
+      doc.fontSize(8.5).fillColor(NAVY).text(summRows[i][1], L + 14, y + 7, { width: PW - 28, align: "right" });
+      y += 24;
     }
 
-    doc.rect(L, y, PW, 26).fill(NAVY);
-    doc.fontSize(10).fillColor(GOLD).text("BALLPARK ESTIMATE", L + 12, y + 7);
+    doc.rect(L, y, PW, 28).fill(NAVY);
+    doc.fontSize(10).fillColor(WHITE).text("BALLPARK ESTIMATE", L + 14, y + 8);
     doc.fontSize(11).fillColor(GOLD).text(
       `$${est.priceLow.toLocaleString("en-US")} – $${est.priceHigh.toLocaleString("en-US")}`,
-      L + 340, y + 7, { width: 120, align: "right" } as any
+      L + 14, y + 8, { width: PW - 28, align: "right" } as any
     );
-    y += 34;
+    y += 36;
 
+    // ─── RFI LOG ─────────────────────────────────────────────────────
     if (scope.rfis && scope.rfis.length > 0) {
-      doc.addPage();
-      y = 50;
-      y = sectionHeader("REQUEST FOR INFORMATION (RFI LOG)", y);
-      y = tableHeader([
-        { label: "ID", x: L + 8, w: 50 },
-        { label: "Subject", x: L + 62, w: 160 },
-        { label: "Dwg Ref", x: L + 226, w: 50 },
-        { label: "Priority", x: L + 280, w: 55 },
-        { label: "Discipline", x: L + 340, w: 60 },
-        { label: "Description", x: L + 404, w: 90 },
-      ], y);
+      y = ensureSpace(100, y);
+      if (y > PAGE_BOTTOM - 200) y = newPage();
+      y = sectionTitle("REQUEST FOR INFORMATION (RFI LOG)", y);
+
       for (let i = 0; i < scope.rfis.length; i++) {
         const rfi = scope.rfis[i];
-        y = checkPage(22, y);
-        const bg = i % 2 === 0 ? LGRAY : WHITE;
-        const pColor = rfi.priority === "High" ? "#B8302A" : rfi.priority === "Medium" ? "#B87D2A" : MID;
-        y = tableRow([
-          { text: rfi.id, x: L + 8, w: 50, color: NAVY },
-          { text: rfi.subject.slice(0, 35), x: L + 62, w: 160 },
-          { text: rfi.drawingRef || "—", x: L + 226, w: 50, color: LIGHT_TEXT },
-          { text: rfi.priority, x: L + 280, w: 55, color: pColor },
-          { text: rfi.discipline, x: L + 340, w: 60, color: LIGHT_TEXT },
-          { text: rfi.description.slice(0, 22), x: L + 404, w: 90, color: LIGHT_TEXT },
-        ], y, bg);
-      }
-      y += 10;
-    }
+        const descH = textHeight(rfi.description, 7.5, PW - 32, 2);
+        const cardH = Math.max(descH + 38, 52);
+        y = ensureSpace(cardH + 6, y);
 
-    if (scope.riskAnalysis && scope.riskAnalysis.length > 0) {
-      y = checkPage(80, y);
-      if (y > 500) { doc.addPage(); y = 50; }
-      y = sectionHeader("RISK ANALYSIS REPORT", y);
-      for (const risk of scope.riskAnalysis) {
-        y = checkPage(60, y);
-        const sevColor = risk.severity === "Critical" ? "#B8302A" : risk.severity === "High" ? "#C96B2A" : risk.severity === "Medium" ? "#B87D2A" : MID;
-        doc.rect(L, y, 3, 50).fill(sevColor);
-        doc.rect(L + 3, y, PW - 3, 50).fill(LGRAY);
-        doc.fontSize(7).fillColor(sevColor).text(`${risk.id}  ·  ${risk.severity.toUpperCase()}  ·  ${risk.category}`, L + 14, y + 6, { characterSpacing: 0.5 });
-        doc.fontSize(8.5).fillColor(NAVY).text(risk.title, L + 14, y + 18, { width: PW - 28 });
-        doc.fontSize(7.5).fillColor(MID).text(`Mitigation: ${risk.mitigation.slice(0, 80)}`, L + 14, y + 32, { width: PW - 28 });
-        y += 56;
+        const pColor = rfi.priority === "High" ? "#B8302A" : rfi.priority === "Medium" ? "#C96B2A" : "#2D7A3F";
+        const pBg = rfi.priority === "High" ? "#FDF0EF" : rfi.priority === "Medium" ? "#FDF6EF" : "#F0FDF4";
+
+        doc.rect(L, y, 3, cardH).fill(pColor);
+        doc.rect(L + 3, y, PW - 3, cardH).fill(i % 2 === 0 ? LGRAY : WHITE);
+
+        doc.fontSize(7).fillColor(NAVY).text(rfi.id, L + 14, y + 8, { continued: true });
+        doc.fillColor(LIGHT_TEXT).text(`  ·  ${rfi.discipline}`, { continued: true });
+        doc.fillColor(LIGHT_TEXT).text(`  ·  Dwg: ${rfi.drawingRef || "—"}`);
+
+        doc.fontSize(8.5).fillColor(DARK).text(rfi.subject, L + 14, y + 22, { width: PW - 120 });
+
+        doc.roundedRect(R - 70, y + 6, 56, 16, 3).fill(pBg);
+        doc.fontSize(6.5).fillColor(pColor).text(rfi.priority.toUpperCase(), R - 68, y + 11, { width: 52, align: "center" });
+
+        doc.fontSize(7.5).fillColor(MID).text(rfi.description, L + 14, y + 36, { width: PW - 32, lineGap: 2 });
+
+        y += cardH + 4;
       }
       y += 4;
     }
 
+    // ─── RISK ANALYSIS ───────────────────────────────────────────────
+    if (scope.riskAnalysis && scope.riskAnalysis.length > 0) {
+      y = ensureSpace(100, y);
+      if (y > PAGE_BOTTOM - 200) y = newPage();
+      y = sectionTitle("RISK ANALYSIS REPORT", y);
+
+      for (let i = 0; i < scope.riskAnalysis.length; i++) {
+        const risk = scope.riskAnalysis[i];
+        const descH = textHeight(risk.description, 7.5, PW - 32, 2);
+        const mitH = textHeight(`Mitigation: ${risk.mitigation}`, 7, PW - 32, 2);
+        const cardH = Math.max(descH + mitH + 36, 56);
+
+        y = ensureSpace(cardH + 6, y);
+
+        const sevColor = risk.severity === "Critical" ? "#B8302A" : risk.severity === "High" ? "#C96B2A" : risk.severity === "Medium" ? "#B87D2A" : "#2D7A3F";
+        const sevBg = risk.severity === "Critical" ? "#FDF0EF" : risk.severity === "High" ? "#FDF3EF" : risk.severity === "Medium" ? "#FDF6EF" : "#F0FDF4";
+
+        doc.rect(L, y, 3, cardH).fill(sevColor);
+        doc.rect(L + 3, y, PW - 3, cardH).fill(i % 2 === 0 ? LGRAY : WHITE);
+
+        doc.fontSize(7).fillColor(NAVY).text(risk.id, L + 14, y + 8, { continued: true });
+        doc.fillColor(LIGHT_TEXT).text(`  ·  ${risk.category}`);
+
+        doc.roundedRect(R - 70, y + 5, 56, 16, 3).fill(sevBg);
+        doc.fontSize(6.5).fillColor(sevColor).text(risk.severity.toUpperCase(), R - 68, y + 10, { width: 52, align: "center" });
+
+        doc.fontSize(8.5).fillColor(DARK).text(risk.title, L + 14, y + 22, { width: PW - 90 });
+
+        const descStartY = y + 22 + textHeight(risk.title, 8.5, PW - 90) + 2;
+        doc.fontSize(7.5).fillColor(MID).text(risk.description, L + 14, descStartY, { width: PW - 32, lineGap: 2 });
+
+        const mitY = y + cardH - mitH - 4;
+        doc.fontSize(7).fillColor(ACCENT_BLUE).text(`✓ Mitigation: ${risk.mitigation}`, L + 14, mitY, { width: PW - 32, lineGap: 2 });
+
+        y += cardH + 4;
+      }
+      y += 4;
+    }
+
+    // ─── PROJECT REPORT ──────────────────────────────────────────────
     if (scope.projectReport) {
-      y = checkPage(100, y);
-      if (y > 500) { doc.addPage(); y = 50; }
-      y = sectionHeader("DETAILED PROJECT REPORT", y);
+      y = ensureSpace(80, y);
+      if (y > PAGE_BOTTOM - 200) y = newPage();
+      y = sectionTitle("PROJECT INTELLIGENCE REPORT", y);
 
       if (scope.projectReport.executiveSummary) {
-        doc.rect(L, y, 3, 44).fill(GOLD);
-        doc.rect(L + 3, y, PW - 3, 44).fill(CREAM);
-        doc.fontSize(7).fillColor(GOLD).text("EXECUTIVE SUMMARY", L + 14, y + 6, { characterSpacing: 1 });
-        doc.fontSize(8).fillColor(MID).text(scope.projectReport.executiveSummary, L + 14, y + 18, { width: PW - 28, lineGap: 2.5 });
-        y += 52;
+        const sumText = scope.projectReport.executiveSummary;
+        const sumH = textHeight(sumText, 8.5, PW - 32, 3);
+        const boxH = sumH + 24;
+        y = ensureSpace(boxH + 4, y);
+        doc.rect(L, y, 3, boxH).fill(GOLD);
+        doc.rect(L + 3, y, PW - 3, boxH).fill(CREAM);
+        doc.fontSize(6.5).fillColor(GOLD).text("EXECUTIVE SUMMARY", L + 16, y + 8, { characterSpacing: 1.2 });
+        doc.fontSize(8.5).fillColor(MID).text(sumText, L + 16, y + 22, { width: PW - 32, lineGap: 3 });
+        y += boxH + 8;
       }
 
       if (scope.projectReport.complexityRating) {
-        y = checkPage(26, y);
-        doc.rect(L, y, PW, 22).fill(LGRAY);
-        doc.fontSize(8).fillColor(NAVY).text("Complexity Rating:", L + 12, y + 6, { continued: true });
-        doc.fillColor(GOLD).text(`  ${scope.projectReport.complexityRating}`);
-        y += 26;
+        y = ensureSpace(28, y);
+        const crBg = scope.projectReport.complexityRating === "Very High" || scope.projectReport.complexityRating === "High" ? "#FDF3EF" : LGRAY;
+        const crColor = scope.projectReport.complexityRating === "Very High" ? "#B8302A" : scope.projectReport.complexityRating === "High" ? "#C96B2A" : NAVY;
+        doc.rect(L, y, PW, 26).fill(crBg);
+        doc.fontSize(8.5).fillColor(NAVY).text("Complexity Rating: ", L + 14, y + 7, { continued: true });
+        doc.fontSize(9).fillColor(crColor).text(scope.projectReport.complexityRating);
+        y += 30;
       }
 
-      if (scope.projectReport.drawingCoverage) {
-        y = checkPage(30, y);
-        y = tableHeader([
-          { label: "Drawing Type", x: L + 12, w: 250 },
-          { label: "Coverage", x: L + 300, w: 160, align: "right" },
-        ], y);
+      if (scope.projectReport.complexityFactors && scope.projectReport.complexityFactors.length > 0) {
+        y = ensureSpace(20, y);
+        doc.fontSize(6.5).fillColor(GOLD).text("COMPLEXITY FACTORS", L + 14, y, { characterSpacing: 1.2 });
+        y += 14;
+        for (const factor of scope.projectReport.complexityFactors) {
+          y = ensureSpace(16, y);
+          doc.fontSize(7.5).fillColor(MID).text(`•  ${factor}`, L + 14, y, { width: PW - 28 });
+          const fH = textHeight(`•  ${factor}`, 7.5, PW - 28);
+          y += Math.max(fH, 12) + 2;
+        }
+        y += 4;
+      }
+
+      if (scope.projectReport.drawingCoverage && Object.keys(scope.projectReport.drawingCoverage).length > 0) {
+        y = ensureSpace(40, y);
+        doc.fontSize(6.5).fillColor(GOLD).text("DRAWING COVERAGE", L + 14, y, { characterSpacing: 1.2 });
+        y += 14;
+
+        doc.rect(L, y, PW, 18).fill(ACCENT_BLUE);
+        doc.fontSize(6.5).fillColor("rgba(255,255,255,0.7)");
+        doc.text("Drawing Type", L + 14, y + 5, { width: 260 });
+        doc.text("Coverage", L + 300, y + 5, { width: PW - 300 + L - 14, align: "right" });
+        y += 18;
+
         let dci = 0;
         for (const [dtype, coverage] of Object.entries(scope.projectReport.drawingCoverage)) {
-          y = checkPage(20, y);
+          y = ensureSpace(20, y);
           const covColor = coverage === "Complete" ? "#2D7A3F" : coverage === "Partial" ? "#B87D2A" : "#B8302A";
-          y = tableRow([
-            { text: dtype, x: L + 12, w: 250 },
-            { text: coverage, x: L + 300, w: 160, align: "right", color: covColor },
-          ], y, dci % 2 === 0 ? LGRAY : WHITE);
+          doc.rect(L, y, PW, 20).fill(dci % 2 === 0 ? LGRAY : WHITE);
+          doc.fontSize(8).fillColor(DARK).text(dtype, L + 14, y + 5, { width: 260 });
+          doc.fontSize(8).fillColor(covColor).text(coverage, L + 300, y + 5, { width: PW - 300 + L - 14, align: "right" });
+          y += 20;
           dci++;
         }
         y += 8;
       }
 
       if (scope.projectReport.recommendations && scope.projectReport.recommendations.length > 0) {
-        y = checkPage(30, y);
-        doc.fontSize(7).fillColor(GOLD).text("RECOMMENDATIONS", L + 12, y, { characterSpacing: 1 });
+        y = ensureSpace(30, y);
+        doc.fontSize(6.5).fillColor(GOLD).text("RECOMMENDATIONS", L + 14, y, { characterSpacing: 1.2 });
         y += 14;
         for (const rec of scope.projectReport.recommendations) {
-          y = checkPage(20, y);
-          doc.fontSize(8).fillColor(MID).text(`▸  ${rec}`, L + 12, y, { width: PW - 24 });
-          y += 16;
+          const recH = textHeight(`▸  ${rec}`, 8, PW - 32);
+          y = ensureSpace(recH + 6, y);
+          doc.rect(L, y, PW, recH + 6).fill(LGRAY);
+          doc.fontSize(8).fillColor(MID).text(`▸  ${rec}`, L + 14, y + 3, { width: PW - 32, lineGap: 2 });
+          y += recH + 8;
         }
         y += 4;
       }
     }
 
+    // ─── FLAGS & COORDINATION NOTES ──────────────────────────────────
     if (scope.keyRisks && scope.keyRisks.length > 0) {
-      y = sectionHeader("FLAGS & COORDINATION NOTES", y);
+      y = ensureSpace(60, y);
+      y = sectionTitle("FLAGS & COORDINATION NOTES", y);
       for (const risk of scope.keyRisks) {
-        y = checkPage(28, y);
-        doc.rect(L, y, 3, 24).fill("#B8302A");
-        doc.rect(L + 3, y, PW - 3, 24).fill("#FDF0EF");
-        doc.fontSize(8).fillColor(MID).text(`⚑  ${risk}`, L + 14, y + 7, { width: PW - 28 });
-        y += 28;
+        const riskH = textHeight(`⚑  ${risk}`, 8, PW - 32);
+        const boxH = Math.max(riskH + 12, 28);
+        y = ensureSpace(boxH + 4, y);
+        doc.rect(L, y, 3, boxH).fill("#B8302A");
+        doc.rect(L + 3, y, PW - 3, boxH).fill("#FDF0EF");
+        doc.fontSize(8).fillColor(MID).text(`⚑  ${risk}`, L + 16, y + 6, { width: PW - 32, lineGap: 2 });
+        y += boxH + 4;
       }
       y += 4;
     }
 
-    y = checkPage(50, y);
-    doc.rect(L, y, 3, 44).fill(GOLD);
-    doc.rect(L + 3, y, PW - 3, 44).fill(CREAM);
-    doc.fontSize(7).fillColor(GOLD).text("DISCLAIMER", L + 14, y + 6, { characterSpacing: 1 });
-    doc.fontSize(7.5).fillColor(LIGHT_TEXT).text(
-      "This is a ballpark estimate generated from AI analysis of uploaded drawings. Actual pricing may vary after A2Z's manual file review. A binding revised proposal will be emailed within 24 business hours. Estimate valid for 30 days from date of issue.",
-      L + 14, y + 18, { width: PW - 28, lineGap: 2.5 }
-    );
-    y += 52;
+    // ─── DISCLAIMER ──────────────────────────────────────────────────
+    y = ensureSpace(60, y);
+    const discText = "This is a ballpark estimate generated from AI analysis of uploaded architectural drawings. Actual pricing may vary after A2Z Millwork's manual file review. A binding revised proposal will be emailed within 24 business hours. Estimate valid for 30 days from date of issue.";
+    const discH = textHeight(discText, 7, PW - 32, 2.5);
+    const discBoxH = discH + 22;
+    doc.rect(L, y, 3, discBoxH).fill(GOLD);
+    doc.rect(L + 3, y, PW - 3, discBoxH).fill(CREAM);
+    doc.fontSize(6.5).fillColor(GOLD).text("DISCLAIMER", L + 16, y + 6, { characterSpacing: 1.2 });
+    doc.fontSize(7).fillColor(LIGHT_TEXT).text(discText, L + 16, y + 18, { width: PW - 32, lineGap: 2.5 });
+    y += discBoxH + 8;
 
-    y = checkPage(40, y);
-    doc.rect(L, y, PW, 28).fill(NAVY);
-    doc.fontSize(7).fillColor("rgba(255,255,255,0.4)").text(
+    // ─── FINAL FOOTER BAR ────────────────────────────────────────────
+    y = ensureSpace(34, y);
+    doc.rect(L, y, PW, 30).fill(NAVY);
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text(
       `A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984  ·  Ref: ${refNum}`,
-      L + 12, y + 10, { width: PW - 24 }
+      L + 14, y + 10, { width: PW - 28 }
     );
+
+    // ─── ADD PAGE FOOTERS ────────────────────────────────────────────
+    const totalPages = doc.bufferedPageRange();
+    for (let i = 0; i < totalPages.count; i++) {
+      doc.switchToPage(i);
+      pageNum = i + 1;
+      drawPageFooter();
+    }
 
     doc.end();
   });
