@@ -119,10 +119,10 @@ export function Header() {
             </div>
             <div className="flex flex-col">
               <span className="font-display text-[17px] font-bold text-white leading-none tracking-wide">
-                Bidally <span className="text-secondary font-normal italic">AI</span>
+                Bid<span className="text-secondary">ally</span> <span className="text-secondary font-normal italic">AI</span>
               </span>
               <span className="text-[10px] tracking-[0.25em] text-white/60 font-mono mt-1.5 uppercase">
-                by A2Z Millwork Design LLC
+                Your Ally in Bidding
               </span>
             </div>
           </Link>

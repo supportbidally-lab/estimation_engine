@@ -70,7 +70,7 @@ export function Footer() {
               &copy; {new Date().getFullYear()} A2Z Millwork Design LLC. All rights reserved.
             </p>
             <p className="text-[11px] text-white/45 font-mono">
-              Bidally AI &middot; AI-Powered Project Intelligence
+              Bidally AI &middot; Your Ally in Bidding
             </p>
           </div>
         </div>

@@ -649,7 +649,7 @@ export default function Takeoff() {
             <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center">
               <span className="text-[#0D2B45] font-black text-[10px]">B</span>
             </div>
-            <span className="text-white font-bold text-sm tracking-wide">BIDALLY AI</span>
+            <span className="text-white font-bold text-sm tracking-wide">BID<span className="text-[#C9A84C]">ALLY</span> AI</span>
           </button>
           <div className="hidden sm:flex items-center gap-6">
             {[["Estimator", "/"], ["Takeoff", "/takeoff"], ["Learn", "/learn"]].map(([label, path]) => (

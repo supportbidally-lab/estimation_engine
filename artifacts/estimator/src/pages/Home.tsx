@@ -82,7 +82,7 @@ export default function Home() {
               <div className="container mx-auto px-4 relative z-10 text-center">
                 <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.06] border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-10 backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-gold-pulse" />
-                  AI-Powered Commercial Estimating Platform
+                  Your Ally in Bidding &mdash; AI-Powered Estimating
                 </div>
                 <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-bold text-white mb-8 leading-[1.1] max-w-5xl mx-auto">
                   Upload Drawings.<br className="hidden md:block" />
