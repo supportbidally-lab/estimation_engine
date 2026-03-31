@@ -35,7 +35,6 @@ Also produce: RFIs for missing/ambiguous info (id RFI-001 format, subject, descr
 RESPOND WITH VALID JSON ONLY:
 {"projectType":"","buildingLevels":0,"drawingTypesFound":[],"detailingLevel":"Standard","detailingReason":"","totalItems":0,"totalBaseHours":0,"scopeSummary":{"casework":{"count":0,"hours":0},"millwork":{"count":0,"hours":0},"trim":{"count":0,"hours":0},"countertop":{"count":0,"hours":0},"doors":{"count":0,"hours":0},"specialty":{"count":0,"hours":0}},"projectCrux":"","keyRisks":[],"rfis":[],"riskAnalysis":[],"projectReport":{"executiveSummary":"","complexityRating":"","complexityFactors":[],"drawingCoverage":{},"recommendations":[]},"levels":[{"level":"","rooms":[{"room":"","roomType":"","items":[{"item":"","category":"","unit":"","qty":0,"baseHours":0,"drawingRefs":[],"notes":""}]}]}]}`;
 
-const MERGE_PROMPT = `You are a senior millwork estimator. Merge these partial analysis results into one unified JSON analysis. Deduplicate items, combine RFIs (re-number RFI-001...) and risks (RISK-001...), recalculate totals, write one unified projectCrux and projectReport. Same JSON format. RESPOND WITH VALID JSON ONLY.`;
 
 interface PageChunk {
   b64: string;
@@ -187,17 +186,133 @@ async function analyseContentBatch(
   return raw;
 }
 
-async function mergeResults(client: Anthropic, partialResults: string[]): Promise<string> {
-  const mergeContent = partialResults.map((r, i) => `--- BATCH ${i + 1} ---\n${r}`).join("\n\n");
-  const response = await client.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 16000,
-    system: MERGE_PROMPT,
-    messages: [{ role: "user", content: `Merge these ${partialResults.length} partial results:\n\n${mergeContent}` }],
-  });
-  let raw = response.content[0].type === "text" ? response.content[0].text.trim() : "";
-  raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
-  return raw;
+function mergeResultsLocal(partialResults: string[]): any {
+  const parsed: any[] = [];
+  for (const raw of partialResults) {
+    try {
+      parsed.push(JSON.parse(repairJson(raw)));
+    } catch {
+      // skip unparseable batch
+    }
+  }
+
+  if (parsed.length === 0) return null;
+  if (parsed.length === 1) return parsed[0];
+
+  const merged: any = {
+    projectType: parsed.find(p => p.projectType)?.projectType || "",
+    buildingLevels: 0,
+    drawingTypesFound: [] as string[],
+    detailingLevel: "Standard",
+    detailingReason: "",
+    totalItems: 0,
+    totalBaseHours: 0,
+    scopeSummary: { casework: { count: 0, hours: 0 }, millwork: { count: 0, hours: 0 }, trim: { count: 0, hours: 0 }, countertop: { count: 0, hours: 0 }, doors: { count: 0, hours: 0 }, specialty: { count: 0, hours: 0 } },
+    projectCrux: "",
+    keyRisks: [] as any[],
+    rfis: [] as any[],
+    riskAnalysis: [] as any[],
+    projectReport: { executiveSummary: "", complexityRating: "", complexityFactors: [] as string[], drawingCoverage: {} as any, recommendations: [] as string[] },
+    levels: [] as any[],
+  };
+
+  const drawingTypesSet = new Set<string>();
+  const levelMap = new Map<string, any>();
+  const cruxParts: string[] = [];
+  const summaryParts: string[] = [];
+  const complexityFactorsSet = new Set<string>();
+  const recommendationsSet = new Set<string>();
+
+  for (const p of parsed) {
+    if (p.drawingTypesFound) for (const d of p.drawingTypesFound) drawingTypesSet.add(d);
+
+    if (p.detailingLevel && p.detailingLevel !== "Standard") {
+      merged.detailingLevel = p.detailingLevel;
+      merged.detailingReason = p.detailingReason || merged.detailingReason;
+    }
+
+    if (p.projectCrux) cruxParts.push(p.projectCrux);
+
+    if (p.keyRisks) merged.keyRisks.push(...p.keyRisks);
+
+    if (p.rfis) {
+      for (const rfi of p.rfis) {
+        merged.rfis.push(rfi);
+      }
+    }
+
+    if (p.riskAnalysis) {
+      for (const risk of p.riskAnalysis) {
+        merged.riskAnalysis.push(risk);
+      }
+    }
+
+    if (p.projectReport) {
+      if (p.projectReport.executiveSummary) summaryParts.push(p.projectReport.executiveSummary);
+      if (p.projectReport.complexityRating && p.projectReport.complexityRating !== "") {
+        const ratings = ["Low", "Medium", "High", "Very High"];
+        const curIdx = ratings.indexOf(merged.projectReport.complexityRating);
+        const newIdx = ratings.indexOf(p.projectReport.complexityRating);
+        if (newIdx > curIdx) merged.projectReport.complexityRating = p.projectReport.complexityRating;
+      }
+      if (p.projectReport.complexityFactors) for (const f of p.projectReport.complexityFactors) complexityFactorsSet.add(f);
+      if (p.projectReport.drawingCoverage) Object.assign(merged.projectReport.drawingCoverage, p.projectReport.drawingCoverage);
+      if (p.projectReport.recommendations) for (const r of p.projectReport.recommendations) recommendationsSet.add(r);
+    }
+
+    if (p.scopeSummary) {
+      for (const cat of Object.keys(merged.scopeSummary)) {
+        if (p.scopeSummary[cat]) {
+          merged.scopeSummary[cat].count += p.scopeSummary[cat].count || 0;
+          merged.scopeSummary[cat].hours += p.scopeSummary[cat].hours || 0;
+        }
+      }
+    }
+
+    if (p.levels) {
+      for (const level of p.levels) {
+        const key = level.level || "Unknown";
+        if (!levelMap.has(key)) {
+          levelMap.set(key, { level: key, rooms: [] });
+        }
+        const existing = levelMap.get(key);
+        if (level.rooms) {
+          for (const room of level.rooms) {
+            const existingRoom = existing.rooms.find((r: any) => r.room === room.room);
+            if (existingRoom && room.items) {
+              existingRoom.items.push(...room.items);
+            } else {
+              existing.rooms.push(room);
+            }
+          }
+        }
+      }
+    }
+
+    merged.totalItems += p.totalItems || 0;
+    merged.totalBaseHours += p.totalBaseHours || 0;
+  }
+
+  merged.drawingTypesFound = Array.from(drawingTypesSet);
+  merged.levels = Array.from(levelMap.values());
+  merged.buildingLevels = merged.levels.length;
+  merged.projectCrux = cruxParts.join(" ");
+  merged.projectReport.executiveSummary = summaryParts.join(" ");
+  merged.projectReport.complexityFactors = Array.from(complexityFactorsSet);
+  merged.projectReport.recommendations = Array.from(recommendationsSet);
+
+  let rfiIdx = 1;
+  for (const rfi of merged.rfis) {
+    rfi.id = `RFI-${String(rfiIdx).padStart(3, "0")}`;
+    rfiIdx++;
+  }
+  let riskIdx = 1;
+  for (const risk of merged.riskAnalysis) {
+    risk.id = `RISK-${String(riskIdx).padStart(3, "0")}`;
+    riskIdx++;
+  }
+
+  return merged;
 }
 
 router.get("/analyse/status/:jobId", (req, res): void => {
@@ -291,18 +406,11 @@ router.post("/analyse", async (req, res): Promise<void> => {
       });
       const partialResults = await Promise.all(batchPromises);
 
-      job.progress = 80;
+      job.progress = 85;
       job.status = "merging";
       job.message = "Merging results from all batches...";
 
-      const mergedRaw = await mergeResults(client, partialResults);
-      let scope: any;
-      try {
-        scope = JSON.parse(repairJson(mergedRaw));
-      } catch (parseErr) {
-        req.log.warn({ parseErr, rawLength: mergedRaw.length }, "Merge JSON parse failed after repair, using fallback");
-        scope = fallbackScope();
-      }
+      const scope = mergeResultsLocal(partialResults) || fallbackScope();
 
       job.status = "done";
       job.progress = 100;
