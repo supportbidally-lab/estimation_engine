@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Phone, Mail } from "lucide-react";
+import { Phone, Mail, BookOpen } from "lucide-react";
 
 export function Header() {
   return (
@@ -23,6 +23,11 @@ export function Header() {
           </Link>
 
           <div className="hidden md:flex items-center gap-6">
+            <Link href="/learn" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+              <BookOpen className="w-3.5 h-3.5" />
+              Learn
+            </Link>
+            <div className="h-4 w-px bg-white/15" />
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />
               (512) 547-6984
