@@ -83,7 +83,7 @@ async function analyseContentBatch(
   ];
 
   const response = await client.messages.create({
-    model: "claude-haiku-4-5-20250414",
+    model: "claude-sonnet-4-6",
     max_tokens: 5000,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
@@ -104,7 +104,7 @@ async function mergeResults(
     .join("\n\n");
 
   const response = await client.messages.create({
-    model: "claude-haiku-4-5-20250414",
+    model: "claude-sonnet-4-6",
     max_tokens: 5000,
     system: MERGE_PROMPT,
     messages: [
