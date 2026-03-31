@@ -39,7 +39,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
   useEffect(() => {
     if (scopeData && projectInfo) {
       generateMutation.mutate({
-        data: { scope: scopeData, projectInfo, params }
+        data: { scope: scopeData, projectInfo, params } as any
       }, {
         onSuccess: (res: any) => {
           if (res.ok && res.estimate) {
@@ -48,7 +48,16 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
             setExcelBase64(res.excel || null);
             setPdfUrl(res.pdfDownloadUrl || null);
             setExcelUrl(res.excelDownloadUrl || null);
-            toast({ title: "All reports generated successfully!" });
+            if (res.emailSent) {
+              setEmailSent(true);
+              toast({
+                title: "Reports generated & emailed!",
+                description: `Estimate package sent to ${projectInfo.email}`,
+                className: "bg-green-50 text-green-900 border-green-200"
+              });
+            } else {
+              toast({ title: "All reports generated successfully!" });
+            }
           } else {
             toast({ title: "Generation failed", description: res.error, variant: "destructive" });
           }

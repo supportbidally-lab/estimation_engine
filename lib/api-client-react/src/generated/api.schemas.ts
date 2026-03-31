@@ -145,6 +145,21 @@ export interface AnalyseResponse {
   error?: string;
 }
 
+export interface ProjectRecord {
+  id: number;
+  projectName: string;
+  clientEmail?: string;
+  clientCompany?: string;
+  totalItems?: number;
+  totalBaseHours?: number;
+  priceLow?: number;
+  priceHigh?: number;
+  emailSent?: boolean;
+  refNum?: string;
+  status?: string;
+  createdAt?: string;
+}
+
 export interface GenerateRequest {
   scope: ScopeData;
   projectInfo: ProjectInfo;
@@ -178,3 +193,60 @@ export interface EmailResponse {
   refNum?: string;
   error?: string;
 }
+
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
+export interface MobileTokenExchangeRequest {
+  /** @minLength 1 */
+  code: string;
+  /** @minLength 1 */
+  code_verifier: string;
+  /** @minLength 1 */
+  redirect_uri: string;
+  /** @minLength 1 */
+  state: string;
+  /** @minLength 1 */
+  nonce?: string;
+}
+
+export interface MobileTokenExchangeSuccess {
+  token: string;
+}
+
+export const LogoutSuccessValue = {
+  success: true,
+} as const;
+export type LogoutSuccess = typeof LogoutSuccessValue;
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
+/**
+ * Opaque session token — Bearer sid.
+ */
+export type AuthorizationSessionHeaderParameter = string;
+
+export type BeginBrowserLoginParams = {
+  returnTo?: string;
+};
+
+export type HandleBrowserLoginCallbackParams = {
+  code?: string;
+  state?: string;
+  iss?: string;
+};

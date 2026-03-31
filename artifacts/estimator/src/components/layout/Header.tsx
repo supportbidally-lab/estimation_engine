@@ -1,7 +1,10 @@
 import { Link } from "wouter";
-import { Phone, Mail, BookOpen } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
+import { Phone, Mail, BookOpen, User, LogOut, CreditCard, Loader2 } from "lucide-react";
 
 export function Header() {
+  const { user, isLoading, isAuthenticated, login, logout } = useAuth();
+
   return (
     <header className="sticky top-0 z-50 w-full navy-gradient">
       <div className="h-px w-full gold-gradient" />
@@ -27,6 +30,10 @@ export function Header() {
               <BookOpen className="w-3.5 h-3.5" />
               Learn
             </Link>
+            <Link href="/pricing" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+              <CreditCard className="w-3.5 h-3.5" />
+              Plans
+            </Link>
             <div className="h-4 w-px bg-white/15" />
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />
@@ -37,6 +44,37 @@ export function Header() {
               <Mail className="w-3.5 h-3.5" />
               estimate@a2zmillwork.com
             </a>
+            <div className="h-4 w-px bg-white/15" />
+
+            {isLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-white/40" />
+            ) : isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <Link href="/account" className="flex items-center gap-2 text-white/70 hover:text-secondary transition-colors text-xs">
+                  {user?.profileImageUrl ? (
+                    <img src={user.profileImageUrl} alt="" className="w-6 h-6 rounded-full" />
+                  ) : (
+                    <User className="w-4 h-4" />
+                  )}
+                  <span className="font-semibold">{user?.firstName || "Account"}</span>
+                </Link>
+                <button
+                  onClick={logout}
+                  className="flex items-center gap-1 text-white/40 hover:text-red-400 transition-colors text-xs"
+                  title="Log out"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={login}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-secondary/20 text-secondary hover:bg-secondary/30 transition-colors text-xs font-semibold"
+              >
+                <User className="w-3.5 h-3.5" />
+                Log In
+              </button>
+            )}
           </div>
         </div>
       </div>

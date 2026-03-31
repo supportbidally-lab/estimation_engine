@@ -58,9 +58,14 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing (100mb limit for base64 PDFs), routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`
-- Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`
-- Libraries: `src/lib/estimate.ts` (rate calculation + fallback scope), `src/lib/excel-builder.ts` (ExcelJS), `src/lib/pdf-builder.ts` (PDFKit)
-- Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `resend`, `@swc/helpers`
+- Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`, `download.ts`
+- Auth routes: `src/routes/auth.ts` — Replit OIDC login/logout/callback/user
+- Stripe routes: `src/routes/stripe.ts` — checkout, subscription management, products, webhook
+- Libraries: `src/lib/estimate.ts`, `src/lib/excel-builder.ts`, `src/lib/pdf-builder.ts`, `src/lib/storage.ts`, `src/lib/stripeClient.ts`, `src/lib/stripeService.ts`, `src/lib/auth.ts`
+- Middleware: `src/middlewares/authMiddleware.ts` — Replit Auth session validation, attaches `req.user` and `req.isAuthenticated()`
+- Webhook handlers: `src/lib/webhookHandlers.ts` — Stripe webhook event processing
+- Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `resend`, `@swc/helpers`, `stripe`, `stripe-replit-sync`, `openid-client`
+- esbuild externals: `pdfkit`, `fontkit`, `stripe-replit-sync`, `openid-client` (must stay external due to native modules/path traversal)
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
 
@@ -92,6 +97,8 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 **Pages:**
 - `/` — Home (landing + wizard)
 - `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
+- `/account` — Account management (project history, billing portal link)
+- `/pricing` — Pricing page with Free/Pro/Enterprise plan comparison and Stripe checkout
 
 - Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3); premium theme with navy-gradient, gold-gradient, glass-card utilities
 - Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
@@ -108,6 +115,29 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 - `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64) + server-side download URLs; PDF now includes RFI Log, Risk Analysis, and Detailed Project Report sections
 - `GET /api/download/:id` — Serves stored files (PDF/Excel) with proper content-type headers; files expire after 30 minutes
 - `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
+- `POST /api/generate` also auto-sends email if `projectInfo.email` is provided, and auto-saves project record to DB
+
+### API Endpoints (Auth)
+
+- `GET /api/auth/login` — Redirects to Replit OIDC login
+- `GET /api/auth/callback` — OIDC callback, creates session
+- `GET /api/auth/logout` — Destroys session
+- `GET /api/auth/user` — Returns current user info
+
+### API Endpoints (Stripe)
+
+- `GET /api/stripe/products` — Lists Stripe products with prices
+- `POST /api/stripe/checkout` — Creates Stripe checkout session
+- `POST /api/stripe/portal` — Creates Stripe customer portal session
+- `GET /api/stripe/subscription` — Returns current user's subscription
+- `POST /api/stripe/webhook` — Stripe webhook endpoint (raw body, before JSON middleware)
+
+### Database Schema
+
+- `users` — id, replitId, username, email, profileImage, stripeCustomerId, stripeSubscriptionId, timestamps
+- `sessions` — id, userId, expiresAt, timestamps
+- `projects` — id, userId (nullable), projectName, clientEmail, clientCompany, uploadedFiles (json), totalItems, totalBaseHours, priceLow, priceHigh, status, emailId, emailRefNum, timestamps
+- `stripe.*` — Stripe sync tables (accounts, products, prices, customers, subscriptions, etc.) managed by stripe-replit-sync
 
 ### AI Analysis Output Schema
 

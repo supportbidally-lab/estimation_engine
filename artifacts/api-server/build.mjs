@@ -31,6 +31,8 @@ async function buildAll() {
       "*.node",
       "pdfkit",
       "fontkit",
+      "stripe-replit-sync",
+      "openid-client",
       "sharp",
       "better-sqlite3",
       "sqlite3",

@@ -6,116 +6,132 @@ const router: IRouter = Router();
 const RATE_LOW = 38;
 const RATE_HIGH = 65;
 
-router.post("/email", async (req, res): Promise<void> => {
-  try {
-    const { scope, projectInfo, params, estimate, excel, pdf } = req.body;
+interface EmailInput {
+  scope: any;
+  projectInfo: any;
+  params: any;
+  estimate: any;
+  excel?: string;
+  pdf?: string;
+}
 
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      res.json({ ok: false, error: "RESEND_API_KEY not configured" });
-      return;
-    }
+export async function sendEstimateEmailInternal(input: EmailInput): Promise<{
+  ok: boolean;
+  emailId?: string;
+  refNum?: string;
+  error?: string;
+}> {
+  const { scope, projectInfo, params, estimate, excel, pdf } = input;
 
-    const resend = new Resend(apiKey);
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    return { ok: false, error: "RESEND_API_KEY not configured" };
+  }
 
-    const toEmail = projectInfo.email || "";
-    const firstName = projectInfo.firstName || "";
-    const projName = projectInfo.projectName || "Your Project";
-    const company = projectInfo.company || "";
-    const now = new Date();
-    const today = now.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-    const refNum = `A2Z-EST-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getMilliseconds()).padStart(4, "0")}`;
+  const resend = new Resend(apiKey);
 
-    const low = `$${estimate.priceLow.toLocaleString("en-US")}`;
-    const high = `$${estimate.priceHigh.toLocaleString("en-US")}`;
-    const hrsLow = estimate.totalHoursLow;
-    const hrsHigh = estimate.totalHoursHigh;
+  const toEmail = projectInfo.email || "";
+  if (!toEmail) {
+    return { ok: false, error: "No email address provided" };
+  }
 
-    const crux = scope.projectCrux || "";
-    const risks = scope.keyRisks || [];
-    const riskHtml = risks
-      .slice(0, 4)
-      .map((r: string) => `<li>${r}</li>`)
-      .join("");
+  const firstName = projectInfo.firstName || "";
+  const projName = projectInfo.projectName || "Your Project";
+  const company = projectInfo.company || "";
+  const now = new Date();
+  const today = now.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const refNum = `A2Z-EST-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getMilliseconds()).padStart(4, "0")}`;
 
-    const allItems: Array<{
-      item: string;
-      room: string;
-      unit: string;
-      qty: number;
-      adjHours: number;
-    }> = [];
-    for (const lv of scope.levels || []) {
-      for (const rm of lv.rooms || []) {
-        for (const it of rm.items || []) {
-          const adj =
-            Math.round(
-              it.baseHours *
-                Number(params.detailMult || 1.35) *
-                Number(params.awiMult || 1.0) *
-                10
-            ) / 10;
-          allItems.push({
-            ...it,
-            room: rm.room,
-            adjHours: adj,
-          });
-        }
+  const low = `$${estimate.priceLow.toLocaleString("en-US")}`;
+  const high = `$${estimate.priceHigh.toLocaleString("en-US")}`;
+  const hrsLow = estimate.totalHoursLow;
+  const hrsHigh = estimate.totalHoursHigh;
+
+  const crux = scope.projectCrux || "";
+  const risks = scope.keyRisks || [];
+  const riskHtml = risks
+    .slice(0, 4)
+    .map((r: string) => `<li>${r}</li>`)
+    .join("");
+
+  const allItems: Array<{
+    item: string;
+    room: string;
+    unit: string;
+    qty: number;
+    adjHours: number;
+  }> = [];
+  for (const lv of scope.levels || []) {
+    for (const rm of lv.rooms || []) {
+      for (const it of rm.items || []) {
+        const adj =
+          Math.round(
+            it.baseHours *
+              Number(params.detailMult || 1.35) *
+              Number(params.awiMult || 1.0) *
+              10
+          ) / 10;
+        allItems.push({
+          ...it,
+          room: rm.room,
+          adjHours: adj,
+        });
       }
     }
+  }
 
-    let scopeRows = "";
-    for (const it of allItems.slice(0, 20)) {
-      scopeRows += `<tr>
-        <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;">${it.item}</td>
-        <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;color:#8a8880;">${it.room}</td>
-        <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;">${it.unit}</td>
-        <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;">${it.qty}</td>
-        <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;font-weight:500;color:#0D2B45;">${it.adjHours}</td>
+  let scopeRows = "";
+  for (const it of allItems.slice(0, 20)) {
+    scopeRows += `<tr>
+      <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;">${it.item}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;color:#8a8880;">${it.room}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;">${it.unit}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;">${it.qty}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;font-weight:500;color:#0D2B45;">${it.adjHours}</td>
+    </tr>`;
+  }
+  if (allItems.length > 20) {
+    scopeRows += `<tr><td colspan="5" style="padding:8px 10px;font-size:12px;color:#8a8880;font-style:italic;">... and ${allItems.length - 20} more items. See attached Excel for full scope.</td></tr>`;
+  }
+
+  const scopeSummary = scope.scopeSummary || {};
+  const catLabels: Record<string, string> = {
+    casework: "Casework & Cabinetry",
+    millwork: "Architectural Millwork",
+    trim: "Trim & Moulding",
+    countertop: "Countertops",
+    doors: "Doors & Frames",
+    specialty: "Specialty Items",
+  };
+  let summaryRows = "";
+  for (const [cat, label] of Object.entries(catLabels)) {
+    const catData = scopeSummary[cat];
+    if (catData && catData.count > 0) {
+      summaryRows += `<tr>
+        <td style="padding:6px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;">${label}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;">${catData.count}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:right;font-family:monospace;">${catData.hours} hrs</td>
       </tr>`;
     }
-    if (allItems.length > 20) {
-      scopeRows += `<tr><td colspan="5" style="padding:8px 10px;font-size:12px;color:#8a8880;font-style:italic;">... and ${allItems.length - 20} more items. See attached Excel for full scope.</td></tr>`;
-    }
+  }
 
-    const scopeSummary = scope.scopeSummary || {};
-    const catLabels: Record<string, string> = {
-      casework: "Casework & Cabinetry",
-      millwork: "Architectural Millwork",
-      trim: "Trim & Moulding",
-      countertop: "Countertops",
-      doors: "Doors & Frames",
-      specialty: "Specialty Items",
-    };
-    let summaryRows = "";
-    for (const [cat, label] of Object.entries(catLabels)) {
-      const catData = scopeSummary[cat];
-      if (catData && catData.count > 0) {
-        summaryRows += `<tr>
-          <td style="padding:6px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;">${label}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:center;">${catData.count}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #e8e6e0;font-size:12px;text-align:right;font-family:monospace;">${catData.hours} hrs</td>
-        </tr>`;
-      }
-    }
+  const nextSteps = [
+    "Our estimating team reviews your uploaded drawings manually — Level → Room → Millwork Item.",
+    "Sample work is assessed to calibrate hours per item to your exact detailing expectations.",
+    "A binding, line-item revised proposal is emailed within 24 business hours. Includes coordination allowance (15–20%) for kickoff, meetings, redlines, and R&R.",
+  ];
+  const stepsHtml = nextSteps
+    .map(
+      (step, i) =>
+        `<div style="font-size:12px;color:#4a4a46;padding:6px 0;border-bottom:1px solid #e8e6e0;"><strong style="color:#0D2B45;margin-right:6px;">${i + 1}.</strong>${step}</div>`
+    )
+    .join("");
 
-    const nextSteps = [
-      "Our estimating team reviews your uploaded drawings manually — Level → Room → Millwork Item.",
-      "Sample work is assessed to calibrate hours per item to your exact detailing expectations.",
-      "A binding, line-item revised proposal is emailed within 24 business hours. Includes coordination allowance (15–20%) for kickoff, meetings, redlines, and R&R.",
-    ];
-    const stepsHtml = nextSteps
-      .map(
-        (step, i) =>
-          `<div style="font-size:12px;color:#4a4a46;padding:6px 0;border-bottom:1px solid #e8e6e0;"><strong style="color:#0D2B45;margin-right:6px;">${i + 1}.</strong>${step}</div>`
-      )
-      .join("");
-
-    const htmlBody = `<!DOCTYPE html>
+  const htmlBody = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"></head>
 <body style="margin:0;padding:0;background:#f4f3ef;font-family:'DM Sans',Arial,sans-serif;">
 <div style="max-width:680px;margin:0 auto;background:white;">
@@ -183,62 +199,59 @@ router.post("/email", async (req, res): Promise<void> => {
   </div>
 </div></body></html>`;
 
-    const attachments: Array<{
-      filename: string;
-      content: Buffer;
-    }> = [];
-    const safeName = projName.replace(/\s+/g, "_").slice(0, 40);
-    if (pdf) {
-      attachments.push({
-        filename: `${safeName}_Scope_of_Work.pdf`,
-        content: Buffer.from(pdf, "base64"),
-      });
-    }
-    if (excel) {
-      attachments.push({
-        filename: `${safeName}_Estimation_Workbook.xlsx`,
-        content: Buffer.from(excel, "base64"),
-      });
-    }
-
-    const emailParams: Parameters<typeof resend.emails.send>[0] = {
-      from: "A2Z Millwork Design LLC <onboarding@resend.dev>",
-      to: [toEmail],
-      bcc: ["amanpratap002@gmail.com"],
-      replyTo: "info@a2zmillwork.com",
-      subject: `Your Millwork Estimate — ${projName} [${refNum}]`,
-      html: htmlBody,
-      attachments: attachments.map((a) => ({
-        filename: a.filename,
-        content: a.content,
-      })),
-    };
-
-    req.log.info({ to: toEmail, attachmentCount: attachments.length, attachmentNames: attachments.map(a => a.filename) }, "Sending email via Resend");
-
-    const result = await resend.emails.send(emailParams);
-
-    req.log.info({ resendResult: JSON.stringify(result) }, "Resend response received");
-
-    const resendData = result as { data?: { id?: string } | null; error?: { message?: string; name?: string; statusCode?: number } | null };
-
-    if (resendData.error) {
-      req.log.error({ resendError: resendData.error }, "Resend returned an error");
-      res.json({
-        ok: false,
-        error: `Resend error: ${resendData.error.message || resendData.error.name || "Unknown error"}. Make sure the sending domain (a2zmillwork.com) is verified in your Resend dashboard, or use onboarding@resend.dev as the from address for testing.`,
-      });
-      return;
-    }
-
-    const emailId = resendData.data?.id || "";
-    req.log.info({ emailId, refNum }, "Email sent successfully");
-
-    res.json({
-      ok: true,
-      emailId,
-      refNum,
+  const attachments: Array<{ filename: string; content: Buffer }> = [];
+  const safeName = projName.replace(/\s+/g, "_").slice(0, 40);
+  if (pdf) {
+    attachments.push({
+      filename: `${safeName}_Scope_of_Work.pdf`,
+      content: Buffer.from(pdf, "base64"),
     });
+  }
+  if (excel) {
+    attachments.push({
+      filename: `${safeName}_Estimation_Workbook.xlsx`,
+      content: Buffer.from(excel, "base64"),
+    });
+  }
+
+  const emailParams: Parameters<typeof resend.emails.send>[0] = {
+    from: "A2Z Millwork Design LLC <onboarding@resend.dev>",
+    to: [toEmail],
+    bcc: ["amanpratap002@gmail.com"],
+    replyTo: "info@a2zmillwork.com",
+    subject: `Your Millwork Estimate — ${projName} [${refNum}]`,
+    html: htmlBody,
+    attachments: attachments.map((a) => ({
+      filename: a.filename,
+      content: a.content,
+    })),
+  };
+
+  const result = await resend.emails.send(emailParams);
+  const resendData = result as { data?: { id?: string } | null; error?: { message?: string; name?: string; statusCode?: number } | null };
+
+  if (resendData.error) {
+    return {
+      ok: false,
+      error: `Resend error: ${resendData.error.message || resendData.error.name || "Unknown error"}`,
+    };
+  }
+
+  const emailId = resendData.data?.id || "";
+  return { ok: true, emailId, refNum };
+}
+
+router.post("/email", async (req, res): Promise<void> => {
+  try {
+    const result = await sendEstimateEmailInternal(req.body);
+
+    if (result.ok) {
+      req.log.info({ emailId: result.emailId, refNum: result.refNum }, "Email sent successfully");
+    } else {
+      req.log.error({ error: result.error }, "Email sending failed");
+    }
+
+    res.json(result);
   } catch (e: unknown) {
     const errorMessage = e instanceof Error ? e.message : String(e);
     req.log.error({ err: e, stack: e instanceof Error ? e.stack : undefined }, "Email sending failed with exception");

@@ -3,12 +3,14 @@ import { calcEstimate } from "../../lib/estimate";
 import { buildExcel } from "../../lib/excel-builder";
 import { buildPdf } from "../../lib/pdf-builder";
 import { storeFile } from "../../lib/file-store";
+import { storage } from "../../lib/storage";
+import { sendEstimateEmailInternal } from "./email";
 
 const router: IRouter = Router();
 
 router.post("/generate", async (req, res): Promise<void> => {
   try {
-    const { scope, projectInfo, params } = req.body;
+    const { scope, projectInfo, params, uploadedFilesMeta } = req.body;
 
     const detailMult = Number(params.detailMult || 1.35);
     const awiMult = Number(params.awiMult || 1.0);
@@ -30,6 +32,52 @@ router.post("/generate", async (req, res): Promise<void> => {
       `${safeName}_Estimation_Workbook.xlsx`
     );
 
+    let projectId: number | undefined;
+    try {
+      const userId = req.isAuthenticated() ? req.user.id : undefined;
+      const project = await storage.createProject({
+        userId: userId || null,
+        projectName: projectInfo.projectName || "Untitled Project",
+        clientEmail: projectInfo.email || null,
+        clientCompany: projectInfo.company || null,
+        uploadedFiles: uploadedFilesMeta || [],
+        totalItems: scope.totalItems || 0,
+        totalBaseHours: scope.totalBaseHours || 0,
+        priceLow: estimate.priceLow || 0,
+        priceHigh: estimate.priceHigh || 0,
+        status: "completed",
+      });
+      projectId = project.id;
+      req.log.info({ projectId: project.id }, "Project record saved to database");
+    } catch (dbErr) {
+      req.log.error({ err: dbErr }, "Failed to save project record (non-fatal)");
+    }
+
+    let emailResult: { ok: boolean; emailId?: string; refNum?: string; error?: string } | null = null;
+    if (projectInfo.email) {
+      try {
+        emailResult = await sendEstimateEmailInternal({
+          scope,
+          projectInfo,
+          params,
+          estimate,
+          excel: excelB64,
+          pdf: pdfB64,
+        });
+
+        if (emailResult.ok && projectId && emailResult.emailId && emailResult.refNum) {
+          await storage.updateProjectEmail(projectId, emailResult.emailId, emailResult.refNum);
+        }
+
+        req.log.info(
+          { emailOk: emailResult.ok, emailId: emailResult.emailId, refNum: emailResult.refNum },
+          "Auto-email result"
+        );
+      } catch (emailErr) {
+        req.log.error({ err: emailErr }, "Auto-email failed (non-fatal)");
+      }
+    }
+
     res.json({
       ok: true,
       estimate,
@@ -37,6 +85,8 @@ router.post("/generate", async (req, res): Promise<void> => {
       pdf: pdfB64,
       pdfDownloadUrl: `/api/download/${pdfId}`,
       excelDownloadUrl: `/api/download/${excelId}`,
+      emailSent: emailResult?.ok || false,
+      emailRefNum: emailResult?.refNum || null,
     });
   } catch (e: unknown) {
     const errorMessage = e instanceof Error ? e.message : String(e);
