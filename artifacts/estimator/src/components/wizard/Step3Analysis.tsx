@@ -29,7 +29,15 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
   const [animStep, setAnimStep] = useState(0);
   const [scopeData, setScopeData] = useState<ScopeData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
+
+  const handleRetry = () => {
+    setError(null);
+    setScopeData(null);
+    setAnimStep(0);
+    setAttempt(prev => prev + 1);
+  };
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -108,7 +116,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const isComplete = scopeData !== null && animStep === steps.length - 1;
   const isError = error !== null;
@@ -190,7 +198,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
               <p className="text-white/60 max-w-md mx-auto">There was an error processing your drawings with the AI model. Please try again or contact support.</p>
               <div className="pt-4 flex justify-center gap-4">
                 <Button variant="outline" onClick={onBack} className="text-primary bg-white hover:bg-gray-100">Go Back</Button>
-                <Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>
+                <Button variant="secondary" onClick={handleRetry}>Retry</Button>
               </div>
             </div>
           ) : (
