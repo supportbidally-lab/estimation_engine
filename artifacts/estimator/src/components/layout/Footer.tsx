@@ -70,7 +70,7 @@ export function Footer() {
               &copy; {new Date().getFullYear()} A2Z Millwork Design LLC. All rights reserved.
             </p>
             <p className="text-[11px] text-white/45 font-mono">
-              Smart Estimator v2.0 &middot; AI-Powered Project Intelligence
+              Bid2Win AI &middot; AI-Powered Project Intelligence
             </p>
           </div>
         </div>

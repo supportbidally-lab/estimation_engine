@@ -647,9 +647,9 @@ export default function Takeoff() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <button onClick={() => navigate("/")} className="flex items-center gap-2.5">
             <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center">
-              <span className="text-[#0D2B45] font-black text-xs">A2</span>
+              <span className="text-[#0D2B45] font-black text-xs">B2W</span>
             </div>
-            <span className="text-white font-bold text-sm tracking-wide">A2Z MILLWORK</span>
+            <span className="text-white font-bold text-sm tracking-wide">BID2WIN AI</span>
           </button>
           <div className="hidden sm:flex items-center gap-6">
             {[["Estimator", "/"], ["Takeoff", "/takeoff"], ["Learn", "/learn"]].map(([label, path]) => (
