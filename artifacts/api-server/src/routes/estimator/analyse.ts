@@ -6,7 +6,7 @@ import crypto from "crypto";
 
 const router: IRouter = Router();
 
-const MAX_BATCH_BYTES = 4_000_000;
+const MAX_BATCH_BYTES = 3_800_000;
 
 const activeJobs = new Map<string, {
   status: string;
@@ -47,7 +47,7 @@ async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
   const srcDoc = await PDFDocument.load(pdfBytes);
   const totalPages = srcDoc.getPageCount();
   const chunks: PageChunk[] = [];
-  const PAGES_PER_CHUNK = 5;
+  const PAGES_PER_CHUNK = 10;
 
   for (let start = 0; start < totalPages; start += PAGES_PER_CHUNK) {
     const end = Math.min(start + PAGES_PER_CHUNK, totalPages);
@@ -133,7 +133,7 @@ async function analyseContentBatch(
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 16000,
+    max_tokens: 12000,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
@@ -147,7 +147,7 @@ async function mergeResults(client: Anthropic, partialResults: string[]): Promis
   const mergeContent = partialResults.map((r, i) => `--- BATCH ${i + 1} ---\n${r}`).join("\n\n");
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 16000,
+    max_tokens: 12000,
     system: MERGE_PROMPT,
     messages: [{ role: "user", content: `Merge these ${partialResults.length} partial results:\n\n${mergeContent}` }],
   });
