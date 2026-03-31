@@ -31,6 +31,8 @@ async function buildAll() {
       "*.node",
       "pdfkit",
       "fontkit",
+      "exceljs",
+      "multer",
       "stripe-replit-sync",
       "openid-client",
       "sharp",

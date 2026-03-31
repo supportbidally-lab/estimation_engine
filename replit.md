@@ -59,13 +59,15 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing (100mb limit for base64 PDFs), routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`
 - Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`, `download.ts`
+- Takeoff route: `src/routes/takeoff.ts` — standalone QTO tool with multer file upload, polling-based AI analysis, PDF/Excel download
+- Takeoff services: `src/services/takeoffTypes.ts`, `src/services/takeoffPdf.ts`, `src/services/takeoffExcel.ts`
 - Auth routes: `src/routes/auth.ts` — Replit OIDC login/logout/callback/user
 - Stripe routes: `src/routes/stripe.ts` — checkout, subscription management, products, webhook
 - Libraries: `src/lib/estimate.ts`, `src/lib/excel-builder.ts`, `src/lib/pdf-builder.ts`, `src/lib/storage.ts`, `src/lib/stripeClient.ts`, `src/lib/stripeService.ts`, `src/lib/auth.ts`
 - Middleware: `src/middlewares/authMiddleware.ts` — Replit Auth session validation, attaches `req.user` and `req.isAuthenticated()`
 - Webhook handlers: `src/lib/webhookHandlers.ts` — Stripe webhook event processing
-- Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `resend`, `@swc/helpers`, `stripe`, `stripe-replit-sync`, `openid-client`
-- esbuild externals: `pdfkit`, `fontkit`, `stripe-replit-sync`, `openid-client` (must stay external due to native modules/path traversal)
+- Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `multer`, `resend`, `@swc/helpers`, `stripe`, `stripe-replit-sync`, `openid-client`
+- esbuild externals: `pdfkit`, `fontkit`, `exceljs`, `multer`, `stripe-replit-sync`, `openid-client` (must stay external due to native modules/path traversal)
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
 
@@ -96,6 +98,7 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 
 **Pages:**
 - `/` — Home (landing + wizard)
+- `/takeoff` — Standalone Takeoff tool (4-step wizard: Project Info → Upload → AI Analysis → Results with PDF/Excel download)
 - `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
 - `/account` — Account management (project history, billing portal link)
 - `/pricing` — Pricing page with Free/Pro/Enterprise plan comparison and Stripe checkout
@@ -116,6 +119,13 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 - `GET /api/download/:id` — Serves stored files (PDF/Excel) with proper content-type headers; files expire after 30 minutes
 - `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
 - `POST /api/generate` also auto-sends email if `projectInfo.email` is provided, and auto-saves project record to DB
+
+### API Endpoints (Takeoff)
+
+- `POST /api/takeoff/analyse` — Multipart form upload (multer) of architectural PDFs; returns `{jobId}` and runs background AI analysis
+- `GET /api/takeoff/status/:jobId` — Poll for takeoff analysis progress; returns items/meta when complete
+- `POST /api/takeoff/download-pdf` — Generates landscape PDF takeoff report with category summaries and detailed BOM
+- `POST /api/takeoff/download-excel` — Generates multi-sheet Excel workbook (Summary + Full BOM + per-category sheets)
 
 ### API Endpoints (Auth)
 

@@ -1,0 +1,715 @@
+import { useState, useCallback, useRef } from "react";
+import { useLocation } from "wouter";
+import {
+  Upload, FileText, Cpu, Download, ChevronRight,
+  ChevronLeft, CheckCircle2, AlertCircle, Loader2,
+  BarChart3, Layers, Package, FileSpreadsheet, X,
+  Building2, User, Tag, StickyNote, Zap, ArrowRight
+} from "lucide-react";
+
+interface TakeoffItem {
+  item_name: string;
+  category: string;
+  location: string;
+  width_inches: number;
+  height_inches: number;
+  depth_inches: number;
+  quantity: number;
+  unit: string;
+  material: string;
+  finish: string;
+  notes: string;
+  sheet_ref: string;
+  complexity: "Simple" | "Medium" | "Complex";
+}
+
+interface TakeoffMeta {
+  project_name: string;
+  drawing_type: string;
+  scale: string;
+  general_notes: string;
+  drawing_confidence: "High" | "Medium" | "Low";
+}
+
+interface ProjectInfo {
+  client_name: string;
+  project_name: string;
+  awi_grade: string;
+  notes: string;
+}
+
+interface WizardState {
+  step: 1 | 2 | 3 | 4;
+  projectInfo: ProjectInfo;
+  files: File[];
+  jobId: string;
+  items: TakeoffItem[];
+  meta: TakeoffMeta;
+  progress: number;
+  currentStep: string;
+  error: string;
+}
+
+const INITIAL_STATE: WizardState = {
+  step: 1,
+  projectInfo: { client_name: "", project_name: "", awi_grade: "Premium", notes: "" },
+  files: [],
+  jobId: "",
+  items: [],
+  meta: { project_name: "", drawing_type: "Mixed", scale: "Unknown", general_notes: "", drawing_confidence: "Medium" },
+  progress: 0,
+  currentStep: "",
+  error: "",
+};
+
+const AWI_GRADES = ["Custom", "Premium", "Economy"];
+const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+function groupByCategory(items: TakeoffItem[]) {
+  const grouped: Record<string, TakeoffItem[]> = {};
+  for (const item of items) {
+    const cat = item.category || "Other";
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(item);
+  }
+  return grouped;
+}
+
+function totalQty(items: TakeoffItem[]) {
+  return items.reduce((s, i) => s + (i.quantity || 1), 0);
+}
+
+function dimStr(item: TakeoffItem) {
+  const parts = [];
+  if (item.width_inches) parts.push(`W${item.width_inches}"`);
+  if (item.height_inches) parts.push(`H${item.height_inches}"`);
+  if (item.depth_inches) parts.push(`D${item.depth_inches}"`);
+  return parts.join(" × ") || "—";
+}
+
+const complexityColor: Record<string, string> = {
+  Simple: "text-emerald-600 bg-emerald-50",
+  Medium: "text-orange-500 bg-orange-50",
+  Complex: "text-red-600 bg-red-50",
+};
+
+function StepIndicator({ step, current }: { step: number; current: number }) {
+  const done = current > step;
+  const active = current === step;
+  const labels = ["Project Info", "Upload Drawings", "AI Analysis", "Results"];
+  const icons = [User, Upload, Cpu, BarChart3];
+  const Icon = icons[step - 1];
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all
+        ${done ? "bg-[#C9A84C] border-[#C9A84C] text-white" :
+          active ? "bg-[#0D2B45] border-[#C9A84C] text-white" :
+          "bg-white border-gray-300 text-gray-400"}`}>
+        {done ? <CheckCircle2 size={18} /> : <Icon size={18} />}
+      </div>
+      <span className={`text-xs font-medium hidden sm:block ${active ? "text-[#0D2B45]" : done ? "text-[#C9A84C]" : "text-gray-400"}`}>
+        {labels[step - 1]}
+      </span>
+    </div>
+  );
+}
+
+function StepBar({ current }: { current: number }) {
+  return (
+    <div className="flex items-center justify-center gap-0 mb-8 px-4">
+      {[1, 2, 3, 4].map((s, i) => (
+        <div key={s} className="flex items-center">
+          <StepIndicator step={s} current={current} />
+          {i < 3 && (
+            <div className={`w-12 sm:w-20 h-0.5 mx-1 transition-all
+              ${current > s ? "bg-[#C9A84C]" : "bg-gray-200"}`} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Step1Info({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
+  const { projectInfo } = state;
+  const set = (field: keyof ProjectInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setState(s => ({ ...s, projectInfo: { ...s.projectInfo, [field]: e.target.value } }));
+
+  const canContinue = projectInfo.project_name.trim().length > 0;
+
+  return (
+    <div className="max-w-xl mx-auto">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+          <Building2 size={26} className="text-[#C9A84C]" />
+        </div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Project Information</h2>
+        <p className="text-gray-500 mt-1 text-sm">Tell us about the project for your takeoff report</p>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+            Project Name <span className="text-red-500">*</span>
+          </label>
+          <input
+            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent"
+            placeholder="e.g. Westbrook Corporate Office — Suite 400"
+            value={projectInfo.project_name}
+            onChange={set("project_name")}
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+            Client / Company Name
+          </label>
+          <input
+            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C]"
+            placeholder="e.g. Hanson Group TX"
+            value={projectInfo.client_name}
+            onChange={set("client_name")}
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+            AWI Grade
+          </label>
+          <select
+            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white"
+            value={projectInfo.awi_grade}
+            onChange={set("awi_grade")}
+          >
+            {AWI_GRADES.map(g => <option key={g}>{g}</option>)}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+            Additional Notes
+          </label>
+          <textarea
+            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] resize-none"
+            rows={3}
+            placeholder="Any special requirements, exclusions, or notes for the estimator…"
+            value={projectInfo.notes}
+            onChange={set("notes")}
+          />
+        </div>
+      </div>
+
+      <div className="mt-8 flex justify-end">
+        <button
+          disabled={!canContinue}
+          onClick={() => setState(s => ({ ...s, step: 2 }))}
+          className="flex items-center gap-2 px-8 py-3 bg-[#0D2B45] text-white rounded-lg font-semibold text-sm
+            hover:bg-[#0D2B45]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        >
+          Continue <ChevronRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Step2Upload({ state, setState, onAnalyse }: {
+  state: WizardState;
+  setState: React.Dispatch<React.SetStateAction<WizardState>>;
+  onAnalyse: () => void;
+}) {
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = (newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(f => f.type === "application/pdf");
+    setState(s => {
+      const existing = new Set(s.files.map(f => f.name));
+      const toAdd = pdfs.filter(f => !existing.has(f.name));
+      return { ...s, files: [...s.files, ...toAdd] };
+    });
+  };
+
+  const removeFile = (name: string) =>
+    setState(s => ({ ...s, files: s.files.filter(f => f.name !== name) }));
+
+  const onDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    addFiles(e.dataTransfer.files);
+  }, []);
+
+  const totalSize = state.files.reduce((s, f) => s + f.size, 0);
+  const canContinue = state.files.length > 0;
+
+  return (
+    <div className="max-w-xl mx-auto">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+          <Upload size={26} className="text-[#C9A84C]" />
+        </div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Architectural Drawings</h2>
+        <p className="text-gray-500 mt-1 text-sm">Upload PDF floor plans, elevations, and details</p>
+      </div>
+
+      <div
+        onDragOver={e => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        onClick={() => inputRef.current?.click()}
+        className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all
+          ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0D2B45]/40 hover:bg-gray-50"}`}
+      >
+        <input ref={inputRef} type="file" accept=".pdf" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
+        <div className="flex flex-col items-center gap-3">
+          <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all
+            ${dragging ? "bg-[#C9A84C]/20" : "bg-gray-100"}`}>
+            <Upload size={22} className={dragging ? "text-[#C9A84C]" : "text-gray-400"} />
+          </div>
+          <div>
+            <p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p>
+            <p className="text-gray-400 text-xs mt-0.5">or click to browse — multiple files supported</p>
+          </div>
+          <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">
+            Select Files
+          </span>
+        </div>
+      </div>
+
+      {state.files.length > 0 && (
+        <div className="mt-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">
+              {state.files.length} file{state.files.length > 1 ? "s" : ""} selected
+            </p>
+            <p className="text-xs text-gray-400">{(totalSize / 1024 / 1024).toFixed(1)} MB total</p>
+          </div>
+          {state.files.map(f => (
+            <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
+              <div className="flex items-center gap-3">
+                <FileText size={16} className="text-[#C9A84C]" />
+                <span className="text-sm text-[#0D2B45] font-medium truncate max-w-[280px]">{f.name}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-gray-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
+                <button onClick={e => { e.stopPropagation(); removeFile(f.name); }}
+                  className="text-gray-300 hover:text-red-400 transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4 bg-blue-50 border border-blue-100 rounded-lg p-4 flex gap-3">
+        <Zap size={16} className="text-blue-500 mt-0.5 shrink-0" />
+        <p className="text-xs text-blue-700">
+          The AI reads floor plans, elevations, sections, and detail sheets. Upload all relevant drawing sheets for the most complete takeoff. Multi-page PDFs are fully supported.
+        </p>
+      </div>
+
+      <div className="mt-8 flex justify-between">
+        <button onClick={() => setState(s => ({ ...s, step: 1 }))}
+          className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium transition-colors">
+          <ChevronLeft size={16} /> Back
+        </button>
+        <button disabled={!canContinue} onClick={onAnalyse}
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm
+            hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+          <Cpu size={16} /> Start AI Analysis
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Step3Analysis({ state }: { state: WizardState }) {
+  const statusMessages = [
+    "Uploading drawing files…",
+    "Converting pages to visual data…",
+    "Identifying millwork elements…",
+    "Extracting dimensions and specs…",
+    "Categorizing items…",
+    "Finalizing takeoff…",
+  ];
+
+  const msgIdx = Math.floor((state.progress / 100) * statusMessages.length);
+  const displayMsg = state.currentStep || statusMessages[Math.min(msgIdx, statusMessages.length - 1)];
+
+  if (state.error) {
+    return (
+      <div className="max-w-md mx-auto text-center">
+        <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+          <AlertCircle size={30} className="text-red-500" />
+        </div>
+        <h2 className="text-xl font-bold text-[#0D2B45] mb-2">Analysis Failed</h2>
+        <p className="text-gray-500 text-sm mb-6">{state.error}</p>
+        <p className="text-xs text-gray-400">Please go back and try again, or contact A2Z support.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-md mx-auto text-center">
+      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0D2B45] mb-6 relative">
+        <Cpu size={36} className="text-[#C9A84C]" />
+        <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/30 animate-ping" />
+      </div>
+      <h2 className="text-2xl font-bold text-[#0D2B45] mb-2">AI Analyzing Drawings</h2>
+      <p className="text-gray-500 text-sm mb-8">Claude Vision is reading your architectural drawings and extracting every millwork item.</p>
+
+      <div className="w-full bg-gray-100 rounded-full h-3 mb-3 overflow-hidden">
+        <div
+          className="bg-gradient-to-r from-[#0D2B45] to-[#C9A84C] h-3 rounded-full transition-all duration-700"
+          style={{ width: `${state.progress}%` }}
+        />
+      </div>
+      <div className="flex justify-between items-center mb-6">
+        <p className="text-xs text-gray-500 text-left">{displayMsg}</p>
+        <p className="text-xs font-bold text-[#0D2B45]">{state.progress}%</p>
+      </div>
+
+      {state.items.length > 0 && (
+        <div className="bg-emerald-50 border border-emerald-100 rounded-lg px-6 py-3 inline-flex items-center gap-2">
+          <CheckCircle2 size={14} className="text-emerald-500" />
+          <span className="text-sm text-emerald-700 font-medium">{state.items.length} items extracted so far</span>
+        </div>
+      )}
+
+      <div className="mt-8 flex justify-center gap-2">
+        <Loader2 size={14} className="animate-spin text-[#C9A84C]" />
+        <span className="text-xs text-gray-400">This typically takes 15–60 seconds per file</span>
+      </div>
+    </div>
+  );
+}
+
+function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloading }: {
+  state: WizardState;
+  setState: React.Dispatch<React.SetStateAction<WizardState>>;
+  onDownloadPDF: () => void;
+  onDownloadExcel: () => void;
+  downloading: { pdf: boolean; excel: boolean };
+}) {
+  const [activeTab, setActiveTab] = useState<"summary" | "detail">("summary");
+  const [expandedCat, setExpandedCat] = useState<string | null>(null);
+  const grouped = groupByCategory(state.items);
+  const totalQ = totalQty(state.items);
+  const catCount = Object.keys(grouped).length;
+
+  const confColor = { High: "text-emerald-600 bg-emerald-50", Medium: "text-orange-500 bg-orange-50", Low: "text-red-500 bg-red-50" };
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500 mb-4">
+          <CheckCircle2 size={26} className="text-white" />
+        </div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Takeoff Complete</h2>
+        <p className="text-gray-500 mt-1 text-sm">{state.projectInfo.project_name || state.meta.project_name}</p>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        {[
+          { label: "Line Items", value: state.items.length, icon: Package },
+          { label: "Total Qty", value: totalQ.toLocaleString(), icon: Layers },
+          { label: "Categories", value: catCount, icon: Tag },
+          { label: "Confidence", value: state.meta.drawing_confidence,
+            icon: CheckCircle2, extra: confColor[state.meta.drawing_confidence] },
+        ].map(({ label, value, icon: Icon, extra }) => (
+          <div key={label} className="bg-white border border-gray-100 rounded-xl p-4 text-center shadow-sm">
+            <Icon size={18} className="text-[#C9A84C] mx-auto mb-1" />
+            <p className={`text-xl font-bold ${extra || "text-[#0D2B45]"}`}>{value}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <button onClick={onDownloadPDF} disabled={downloading.pdf}
+          className="flex-1 flex items-center justify-center gap-3 py-4 bg-[#0D2B45] text-white rounded-xl font-semibold
+            hover:bg-[#0D2B45]/90 disabled:opacity-60 transition-all shadow-sm">
+          {downloading.pdf ? <Loader2 size={18} className="animate-spin" /> : <FileText size={18} />}
+          {downloading.pdf ? "Generating PDF…" : "Download PDF Report"}
+        </button>
+        <button onClick={onDownloadExcel} disabled={downloading.excel}
+          className="flex-1 flex items-center justify-center gap-3 py-4 bg-[#C9A84C] text-[#0D2B45] rounded-xl font-semibold
+            hover:bg-[#C9A84C]/90 disabled:opacity-60 transition-all shadow-sm">
+          {downloading.excel ? <Loader2 size={18} className="animate-spin" /> : <FileSpreadsheet size={18} />}
+          {downloading.excel ? "Generating Excel…" : "Download Excel BOM"}
+        </button>
+      </div>
+
+      <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden">
+        <div className="flex border-b border-gray-100">
+          {(["summary", "detail"] as const).map(tab => (
+            <button key={tab} onClick={() => setActiveTab(tab)}
+              className={`flex-1 py-3 text-sm font-semibold capitalize transition-all
+                ${activeTab === tab ? "text-[#0D2B45] border-b-2 border-[#C9A84C]" : "text-gray-400 hover:text-gray-600"}`}>
+              {tab === "summary" ? "Category Summary" : "Item Detail"}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === "summary" ? (
+          <div className="p-4">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[#0D2B45] text-white">
+                  <th className="text-left px-4 py-2.5 rounded-tl-lg text-xs font-semibold">Category</th>
+                  <th className="text-center px-4 py-2.5 text-xs font-semibold">Items</th>
+                  <th className="text-center px-4 py-2.5 text-xs font-semibold">Total Qty</th>
+                  <th className="text-center px-4 py-2.5 rounded-tr-lg text-xs font-semibold">% of Scope</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(grouped).map(([cat, citems], i) => {
+                  const qty = totalQty(citems);
+                  const pct = totalQ ? ((qty / totalQ) * 100).toFixed(1) : "0";
+                  return (
+                    <tr key={cat} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                      <td className="px-4 py-2.5 text-[#0D2B45] font-medium">{cat}</td>
+                      <td className="px-4 py-2.5 text-center text-gray-600">{citems.length}</td>
+                      <td className="px-4 py-2.5 text-center text-gray-600">{qty}</td>
+                      <td className="px-4 py-2.5 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-16 bg-gray-100 rounded-full h-1.5">
+                            <div className="bg-[#C9A84C] h-1.5 rounded-full" style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="text-xs text-gray-500">{pct}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="bg-[#C9A84C]/10 font-bold border-t-2 border-[#C9A84C]">
+                  <td className="px-4 py-2.5 text-[#0D2B45]">TOTAL</td>
+                  <td className="px-4 py-2.5 text-center text-[#0D2B45]">{state.items.length}</td>
+                  <td className="px-4 py-2.5 text-center text-[#0D2B45]">{totalQ}</td>
+                  <td className="px-4 py-2.5 text-center text-[#0D2B45]">100%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {Object.entries(grouped).map(([cat, citems]) => (
+              <div key={cat}>
+                <button
+                  onClick={() => setExpandedCat(expandedCat === cat ? null : cat)}
+                  className="w-full flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-[#0D2B45] text-sm">{cat}</span>
+                    <span className="text-xs bg-[#0D2B45]/10 text-[#0D2B45] px-2 py-0.5 rounded-full font-medium">
+                      {citems.length} items
+                    </span>
+                  </div>
+                  <ChevronRight size={14} className={`text-gray-400 transition-transform ${expandedCat === cat ? "rotate-90" : ""}`} />
+                </button>
+
+                {expandedCat === cat && (
+                  <div className="overflow-x-auto bg-gray-50">
+                    <table className="w-full text-xs min-w-[700px]">
+                      <thead>
+                        <tr className="bg-[#C9A84C]/20 text-[#0D2B45]">
+                          {["Item", "Location", "Dimensions", "Qty", "Unit", "Material", "Complexity", "Sheet"].map(h => (
+                            <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {citems.map((item, i) => (
+                          <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}>
+                            <td className="px-3 py-2 font-medium text-[#0D2B45]">{item.item_name}</td>
+                            <td className="px-3 py-2 text-gray-500">{item.location}</td>
+                            <td className="px-3 py-2 text-gray-500 font-mono">{dimStr(item)}</td>
+                            <td className="px-3 py-2 text-center font-bold text-[#0D2B45]">{item.quantity}</td>
+                            <td className="px-3 py-2 text-center text-gray-500">{item.unit}</td>
+                            <td className="px-3 py-2 text-gray-500">{item.material}</td>
+                            <td className="px-3 py-2">
+                              <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${complexityColor[item.complexity] || ""}`}>
+                                {item.complexity}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-gray-400">{item.sheet_ref || "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-6 text-center">
+        <button onClick={() => setState({ ...INITIAL_STATE })}
+          className="text-sm text-gray-400 hover:text-[#0D2B45] transition-colors underline underline-offset-2">
+          Start a new takeoff
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Takeoff() {
+  const [, navigate] = useLocation();
+  const [state, setState] = useState<WizardState>(INITIAL_STATE);
+  const [downloading, setDownloading] = useState({ pdf: false, excel: false });
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopPolling = () => {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+  };
+
+  const handleAnalyse = async () => {
+    setState(s => ({ ...s, step: 3, progress: 2, currentStep: "Uploading drawings…", error: "" }));
+
+    try {
+      const fd = new FormData();
+      fd.append("client_name", state.projectInfo.client_name);
+      fd.append("project_name", state.projectInfo.project_name);
+      fd.append("awi_grade", state.projectInfo.awi_grade);
+      fd.append("notes", state.projectInfo.notes);
+      state.files.forEach(f => fd.append("files", f));
+
+      const res = await fetch(`${BASE_URL}/api/takeoff/analyse`, { method: "POST", body: fd });
+      const { jobId, error } = await res.json();
+      if (!res.ok || error) throw new Error(error || "Failed to start analysis");
+
+      setState(s => ({ ...s, jobId, progress: 5, currentStep: "Job queued, AI warming up…" }));
+
+      pollRef.current = setInterval(async () => {
+        try {
+          const r = await fetch(`${BASE_URL}/api/takeoff/status/${jobId}`);
+          const data = await r.json();
+
+          setState(s => ({
+            ...s,
+            progress: data.progress || s.progress,
+            currentStep: data.currentStep || s.currentStep,
+            items: data.items || s.items,
+          }));
+
+          if (data.status === "complete") {
+            stopPolling();
+            setState(s => ({
+              ...s,
+              step: 4,
+              items: data.items || [],
+              meta: data.meta || s.meta,
+              progress: 100,
+            }));
+          } else if (data.status === "error") {
+            stopPolling();
+            setState(s => ({ ...s, error: data.error || "Analysis failed" }));
+          }
+        } catch { /* network blip, keep polling */ }
+      }, 2500);
+
+    } catch (err: any) {
+      setState(s => ({ ...s, error: err.message || "Upload failed" }));
+    }
+  };
+
+  const handleDownload = async (type: "pdf" | "excel") => {
+    setDownloading(d => ({ ...d, [type]: true }));
+    try {
+      const endpoint = type === "pdf" ? "download-pdf" : "download-excel";
+      const res = await fetch(`${BASE_URL}/api/takeoff/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: state.items, meta: state.meta, projectInfo: state.projectInfo }),
+      });
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const name = (state.projectInfo.project_name || "Takeoff").replace(/[^a-zA-Z0-9]/g, "_");
+      a.download = `A2Z_Takeoff_${name}.${type === "pdf" ? "pdf" : "xlsx"}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`Download failed: ${err.message}`);
+    } finally {
+      setDownloading(d => ({ ...d, [type]: false }));
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAFAF8]">
+      <nav className="bg-[#0D2B45] border-b border-[#C9A84C]/20 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+          <button onClick={() => navigate("/")} className="flex items-center gap-2.5">
+            <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center">
+              <span className="text-[#0D2B45] font-black text-xs">A2</span>
+            </div>
+            <span className="text-white font-bold text-sm tracking-wide">A2Z MILLWORK</span>
+          </button>
+          <div className="hidden sm:flex items-center gap-6">
+            {[["Estimator", "/"], ["Takeoff", "/takeoff"], ["Learn", "/learn"], ["Pricing", "/pricing"]].map(([label, path]) => (
+              <button key={label} onClick={() => navigate(path)}
+                className={`text-xs font-semibold uppercase tracking-widest transition-colors
+                  ${path === "/takeoff" ? "text-[#C9A84C]" : "text-gray-400 hover:text-white"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => navigate("/account")}
+            className="text-xs text-gray-400 hover:text-white transition-colors font-medium">
+            Account
+          </button>
+        </div>
+      </nav>
+
+      {state.step === 1 && (
+        <div className="bg-[#0D2B45] py-14 px-4">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 bg-[#C9A84C]/15 border border-[#C9A84C]/30 rounded-full px-4 py-1.5 mb-5">
+              <Zap size={13} className="text-[#C9A84C]" />
+              <span className="text-[#C9A84C] text-xs font-semibold uppercase tracking-wider">Free Tool — AI-Powered</span>
+            </div>
+            <h1 className="text-4xl sm:text-5xl font-black text-white mb-4 leading-tight">
+              Millwork Quantity<br />
+              <span className="text-[#C9A84C]">Takeoff Generator</span>
+            </h1>
+            <p className="text-gray-300 text-lg mb-8 max-w-xl mx-auto leading-relaxed">
+              Upload architectural PDFs and get a complete millwork takeoff — every cabinet, countertop, trim piece, and hardware item extracted automatically.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 mb-2">
+              {["PDF Takeoff Report", "Excel BOM Spreadsheet", "14 AWI Categories", "Dimensions & Specs"].map(b => (
+                <span key={b} className="flex items-center gap-1.5 bg-white/10 text-white text-xs px-3 py-1.5 rounded-full font-medium">
+                  <CheckCircle2 size={12} className="text-[#C9A84C]" /> {b}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="max-w-5xl mx-auto px-4 py-10">
+        {state.step !== 3 && <StepBar current={state.step} />}
+
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          {state.step === 1 && <Step1Info state={state} setState={setState} />}
+          {state.step === 2 && <Step2Upload state={state} setState={setState} onAnalyse={handleAnalyse} />}
+          {state.step === 3 && <Step3Analysis state={state} />}
+          {state.step === 4 && (
+            <Step4Results
+              state={state}
+              setState={setState}
+              onDownloadPDF={() => handleDownload("pdf")}
+              onDownloadExcel={() => handleDownload("excel")}
+              downloading={downloading}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
