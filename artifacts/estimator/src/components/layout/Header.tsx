@@ -14,7 +14,7 @@ const services = [
     desc: "AI-powered quantity extraction from architectural drawings",
     color: "text-blue-400",
     bg: "bg-blue-500/10",
-    href: "/#services",
+    href: "/takeoff",
   },
   {
     icon: <ClipboardList className="w-5 h-5" />,
@@ -22,7 +22,7 @@ const services = [
     desc: "Structured Level → Room → Item breakdown with quantities",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
-    href: "/#services",
+    href: "/scope-of-work",
   },
   {
     icon: <MessageSquareWarning className="w-5 h-5" />,
@@ -30,7 +30,7 @@ const services = [
     desc: "Auto-identify missing info, ambiguities & coordination gaps",
     color: "text-violet-400",
     bg: "bg-violet-500/10",
-    href: "/#services",
+    href: "/rfi-log",
   },
   {
     icon: <BarChart3 className="w-5 h-5" />,
@@ -38,7 +38,7 @@ const services = [
     desc: "Executive summary, complexity rating & drawing coverage",
     color: "text-amber-400",
     bg: "bg-amber-500/10",
-    href: "/#services",
+    href: "/project-report",
   },
   {
     icon: <Calculator className="w-5 h-5" />,
@@ -46,7 +46,7 @@ const services = [
     desc: "Ballpark cost range with adjustable multipliers — PDF + Excel",
     color: "text-rose-400",
     bg: "bg-rose-500/10",
-    href: "/#services",
+    href: "/estimation",
   },
   {
     icon: <ShieldAlert className="w-5 h-5" />,
@@ -54,7 +54,7 @@ const services = [
     desc: "Coordination issues, material risks & constructability flags",
     color: "text-cyan-400",
     bg: "bg-cyan-500/10",
-    href: "/#services",
+    href: "/risk-analysis",
   },
 ];
 

@@ -58,12 +58,12 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing (100mb limit for base64 PDFs), routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`
-- Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`, `download.ts`
+- Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`, `download.ts`, `deliverable.ts`
 - Takeoff route: `src/routes/takeoff.ts` — standalone QTO tool with multer file upload, polling-based AI analysis, PDF/Excel download
 - Takeoff services: `src/services/takeoffTypes.ts`, `src/services/takeoffPdf.ts`, `src/services/takeoffExcel.ts`
 - Auth routes: `src/routes/auth.ts` — Replit OIDC login/logout/callback/user
 - Stripe routes: `src/routes/stripe.ts` — checkout, subscription management, products, webhook
-- Libraries: `src/lib/estimate.ts`, `src/lib/excel-builder.ts`, `src/lib/pdf-builder.ts`, `src/lib/storage.ts`, `src/lib/stripeClient.ts`, `src/lib/stripeService.ts`, `src/lib/auth.ts`
+- Libraries: `src/lib/estimate.ts`, `src/lib/excel-builder.ts`, `src/lib/pdf-builder.ts`, `src/lib/pdf-deliverable.ts`, `src/lib/storage.ts`, `src/lib/stripeClient.ts`, `src/lib/stripeService.ts`, `src/lib/auth.ts`
 - Middleware: `src/middlewares/authMiddleware.ts` — Replit Auth session validation, attaches `req.user` and `req.isAuthenticated()`
 - Webhook handlers: `src/lib/webhookHandlers.ts` — Stripe webhook event processing
 - Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `multer`, `resend`, `@swc/helpers`, `stripe`, `stripe-replit-sync`, `openid-client`
@@ -88,7 +88,7 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 2. **Step 2 (Upload)**: Drag-drop file upload for architectural PDFs + optional sample shop drawings; 3 sample projects available
 3. **Step 3 (AI Analysis)**: Animated analysis with lifestyle scenes, calls `POST /api/analyse` → Claude AI extracts full project intelligence
 4. **Step 4 (Parameters)**: Detailing level, urgency, AWI grade, software selection
-5. **Step 5 (Reports)**: Tabbed results view (Overview/RFIs/Risks/Downloads) with estimate range, 6 deliverable status badges, PDF/Excel download, email
+5. **Step 5 (Reports)**: Tabbed results view (Overview/RFIs/Risks/Downloads) with estimate range, 6 deliverable status badges, combined PDF/Excel download, 6 individual deliverable PDF downloads, email package
 
 **Landing Page Sections:**
 - Hero with deliverable pills and "Start Your Project Analysis" CTA
@@ -99,6 +99,11 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 **Pages:**
 - `/` — Home (landing + wizard)
 - `/takeoff` — Standalone Takeoff tool (4-step wizard: Project Info → Upload → AI Analysis → Results with PDF/Excel download)
+- `/scope-of-work` — Dedicated Scope of Work service page with focused hero + full wizard
+- `/rfi-log` — Dedicated RFI Generation service page with focused hero + full wizard
+- `/project-report` — Dedicated Project Report service page with focused hero + full wizard
+- `/estimation` — Dedicated Online Estimation service page with focused hero + full wizard
+- `/risk-analysis` — Dedicated Risk Analysis service page with focused hero + full wizard
 - `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
 - `/account` — Account management (project history, billing portal link)
 
@@ -115,6 +120,7 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 
 - `POST /api/analyse` — Send base64 arch/sample files to Claude AI, returns structured scope JSON with Level→Room→Item + RFIs + Risk Analysis + Project Report
 - `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64) + server-side download URLs; PDF now includes RFI Log, Risk Analysis, and Detailed Project Report sections
+- `POST /api/generate-deliverable` — Generates individual PDF for a single deliverable type (takeoff, scope, rfi, project-report, estimation, risk-analysis); returns download URL
 - `GET /api/download/:id` — Serves stored files (PDF/Excel) with proper content-type headers; files expire after 30 minutes
 - `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
 - `POST /api/generate` also auto-sends email if `projectInfo.email` is provided, and auto-saves project record to DB

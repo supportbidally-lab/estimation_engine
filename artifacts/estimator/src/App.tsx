@@ -6,6 +6,7 @@ import Home from "@/pages/Home";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
 import Takeoff from "@/pages/Takeoff";
+import ServicePage from "@/pages/ServicePage";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -24,6 +25,11 @@ function Router() {
       <Route path="/learn" component={Learn} />
       <Route path="/account" component={Account} />
       <Route path="/takeoff" component={Takeoff} />
+      <Route path="/scope-of-work">{() => <ServicePage serviceType="scope" />}</Route>
+      <Route path="/rfi-log">{() => <ServicePage serviceType="rfi" />}</Route>
+      <Route path="/project-report">{() => <ServicePage serviceType="project-report" />}</Route>
+      <Route path="/estimation">{() => <ServicePage serviceType="estimation" />}</Route>
+      <Route path="/risk-analysis">{() => <ServicePage serviceType="risk-analysis" />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

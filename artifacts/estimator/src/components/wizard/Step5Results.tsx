@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowLeft, Download, Mail, Loader2, CheckCircle, FileText, Table, Send, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, AlertTriangle, Info } from "lucide-react";
 import { WaitingAnimation } from "./WaitingAnimation";
@@ -14,6 +14,8 @@ import {
   type RiskItem,
   type ProjectReport
 } from "@workspace/api-client-react";
+
+type DeliverableType = "takeoff" | "scope" | "rfi" | "project-report" | "estimation" | "risk-analysis";
 
 interface Step5ResultsProps {
   scopeData: ScopeData | null;
@@ -35,6 +37,30 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
   const [excelUrl, setExcelUrl] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("overview");
+  const [generatingDeliverable, setGeneratingDeliverable] = useState<Record<string, boolean>>({});
+
+  const handleDownloadDeliverable = useCallback(async (type: DeliverableType) => {
+    if (!scopeData || !projectInfo) return;
+    setGeneratingDeliverable(prev => ({ ...prev, [type]: true }));
+    try {
+      const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+      const res = await fetch(`${baseUrl}/api/generate-deliverable`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, scope: scopeData, projectInfo, params }),
+      });
+      const data = await res.json();
+      if (data.ok && data.downloadUrl) {
+        window.open(`${baseUrl}${data.downloadUrl}`, "_blank");
+      } else {
+        toast({ title: "Download failed", description: data.error || "Could not generate the report.", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Network error", description: "Failed to connect to server.", variant: "destructive" });
+    } finally {
+      setGeneratingDeliverable(prev => ({ ...prev, [type]: false }));
+    }
+  }, [scopeData, projectInfo, params, toast]);
 
   useEffect(() => {
     if (scopeData && projectInfo) {
@@ -396,59 +422,102 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
 
       {activeTab === "downloads" && (
         <div className="space-y-6 animate-fade-up">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <a href={pdfUrl || "#"} target="_blank" rel="noopener noreferrer" className={!pdfUrl ? "pointer-events-none" : ""}>
-              <Card className="card-hover cursor-pointer h-full border-border/60 overflow-hidden group">
-                <div className="h-0.5 w-full bg-red-400/40 group-hover:bg-red-500 transition-colors" />
-                <CardContent className="p-6 pt-6 text-center space-y-4">
-                  <div className="w-14 h-14 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
-                    <FileText className="w-7 h-7" />
+              <Card className="card-hover cursor-pointer h-full border-secondary/30 overflow-hidden group">
+                <div className="h-1 w-full gold-gradient" />
+                <CardContent className="p-5 pt-5 flex items-center gap-4">
+                  <div className="w-12 h-12 bg-red-50 text-red-500 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                    <FileText className="w-6 h-6" />
                   </div>
-                  <div>
-                    <h3 className="font-display font-bold text-lg text-primary">Complete Project PDF</h3>
-                    <p className="text-xs text-muted-foreground mt-1.5">Scope + RFIs + Risks + Report</p>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-display font-bold text-primary">Complete Project PDF</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">All 6 deliverables in one document</p>
                   </div>
-                  <Button variant="outline" className="w-full" disabled={!pdfUrl}>
-                    <Download className="w-4 h-4 mr-2" /> Download PDF
+                  <Button variant="outline" size="sm" disabled={!pdfUrl}>
+                    <Download className="w-3.5 h-3.5 mr-1.5" /> PDF
                   </Button>
                 </CardContent>
               </Card>
             </a>
 
             <a href={excelUrl || "#"} target="_blank" rel="noopener noreferrer" className={!excelUrl ? "pointer-events-none" : ""}>
-              <Card className="card-hover cursor-pointer h-full border-border/60 overflow-hidden group">
-                <div className="h-0.5 w-full bg-green-400/40 group-hover:bg-green-500 transition-colors" />
-                <CardContent className="p-6 pt-6 text-center space-y-4">
-                  <div className="w-14 h-14 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
-                    <Table className="w-7 h-7" />
+              <Card className="card-hover cursor-pointer h-full border-secondary/30 overflow-hidden group">
+                <div className="h-1 w-full gold-gradient" />
+                <CardContent className="p-5 pt-5 flex items-center gap-4">
+                  <div className="w-12 h-12 bg-green-50 text-green-600 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                    <Table className="w-6 h-6" />
                   </div>
-                  <div>
-                    <h3 className="font-display font-bold text-lg text-primary">Estimation Workbook</h3>
-                    <p className="text-xs text-muted-foreground mt-1.5">Takeoff + hours breakdown</p>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-display font-bold text-primary">Estimation Workbook</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">Takeoff + hours breakdown spreadsheet</p>
                   </div>
-                  <Button variant="outline" className="w-full" disabled={!excelUrl}>
-                    <Download className="w-4 h-4 mr-2" /> Download Excel
+                  <Button variant="outline" size="sm" disabled={!excelUrl}>
+                    <Download className="w-3.5 h-3.5 mr-1.5" /> Excel
                   </Button>
                 </CardContent>
               </Card>
             </a>
-
-            <Card role="button" tabIndex={0} aria-label="Send formal estimate email" onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSendEmail(); } }} className="navy-gradient border-none shadow-xl text-white group cursor-pointer overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" onClick={handleSendEmail}>
-              <div className="h-0.5 w-full gold-gradient" />
-              <CardContent className="p-6 pt-6 text-center space-y-4">
-                <div className="w-14 h-14 gold-gradient text-primary rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-lg shadow-secondary/30">
-                  {emailSent ? <CheckCircle className="w-7 h-7" /> : <Send className="w-7 h-7" />}
-                </div>
-                <div>
-                  <h3 className="font-display font-bold text-lg text-white">Email Full Package</h3>
-                  <p className="text-xs text-white/50 mt-1.5">All reports delivered to your inbox</p>
-                </div>
-                <Button variant="secondary" className="w-full font-semibold" disabled={emailSent || emailMutation.isPending}>
-                  {emailMutation.isPending ? "Sending..." : emailSent ? "Sent!" : "Send Now"}
-                </Button>
-              </CardContent>
-            </Card>
           </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex-1 h-px bg-border" />
+            <span className="text-xs font-mono text-gold-dim tracking-wider uppercase font-medium px-3">Download Individual Reports</span>
+            <div className="flex-1 h-px bg-border" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {([
+              { type: "takeoff" as DeliverableType, icon: <Ruler className="w-5 h-5" />, label: "Online Takeoff", desc: "Item-by-item millwork takeoff with quantities, dimensions & drawing refs", color: "text-blue-600 bg-blue-50", accentBar: "bg-blue-400/40 group-hover:bg-blue-400" },
+              { type: "scope" as DeliverableType, icon: <ClipboardList className="w-5 h-5" />, label: "Scope of Work", desc: "Categorized scope overview with project summary & room breakdown", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
+              { type: "rfi" as DeliverableType, icon: <MessageSquareWarning className="w-5 h-5" />, label: "RFI Log", desc: "Requests for information with priority levels & drawing references", color: "text-violet-600 bg-violet-50", accentBar: "bg-violet-400/40 group-hover:bg-violet-400" },
+              { type: "project-report" as DeliverableType, icon: <BarChart3 className="w-5 h-5" />, label: "Project Report", desc: "Executive summary, complexity analysis & recommendations", color: "text-amber-600 bg-amber-50", accentBar: "bg-amber-400/40 group-hover:bg-amber-400" },
+              { type: "estimation" as DeliverableType, icon: <Calculator className="w-5 h-5" />, label: "Cost Estimation", desc: "Detailed hours breakdown, multipliers & ballpark pricing", color: "text-rose-600 bg-rose-50", accentBar: "bg-rose-400/40 group-hover:bg-rose-400" },
+              { type: "risk-analysis" as DeliverableType, icon: <ShieldAlert className="w-5 h-5" />, label: "Risk Analysis", desc: "Risk severity ratings, categories & mitigation strategies", color: "text-cyan-600 bg-cyan-50", accentBar: "bg-cyan-400/40 group-hover:bg-cyan-400" },
+            ]).map((d) => (
+              <Card key={d.type} className="card-hover border-border/60 overflow-hidden group">
+                <div className={`h-0.5 w-full ${d.accentBar} transition-colors`} />
+                <CardContent className="p-5 pt-5 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-xl ${d.color} flex items-center justify-center shrink-0`}>
+                      {d.icon}
+                    </div>
+                    <h3 className="font-display font-bold text-sm text-primary">{d.label}</h3>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{d.desc}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={generatingDeliverable[d.type]}
+                    onClick={() => handleDownloadDeliverable(d.type)}
+                  >
+                    {generatingDeliverable[d.type] ? (
+                      <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Generating...</>
+                    ) : (
+                      <><Download className="w-3.5 h-3.5 mr-1.5" /> Download PDF</>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card role="button" tabIndex={0} aria-label="Send formal estimate email" onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSendEmail(); } }} className="navy-gradient border-none shadow-xl text-white group cursor-pointer overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" onClick={handleSendEmail}>
+            <div className="h-0.5 w-full gold-gradient" />
+            <CardContent className="p-6 pt-6 flex items-center gap-5">
+              <div className="w-14 h-14 gold-gradient text-primary rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-lg shadow-secondary/30">
+                {emailSent ? <CheckCircle className="w-7 h-7" /> : <Send className="w-7 h-7" />}
+              </div>
+              <div className="flex-1">
+                <h3 className="font-display font-bold text-lg text-white">Email Complete Package</h3>
+                <p className="text-xs text-white/50 mt-1">All reports + PDF + Excel delivered to your inbox</p>
+              </div>
+              <Button variant="secondary" className="font-semibold shrink-0" disabled={emailSent || emailMutation.isPending}>
+                {emailMutation.isPending ? "Sending..." : emailSent ? "Sent!" : "Send Now"}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       )}
 
