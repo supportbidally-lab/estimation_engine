@@ -288,14 +288,35 @@ function parseMeta(data: any): TakeoffMeta {
   };
 }
 
+function buildProjectContext(projectInfo: ProjectInfo): string {
+  const parts: string[] = [];
+  if (projectInfo.project_name) parts.push(`Project: ${projectInfo.project_name}`);
+  if (projectInfo.client_name) parts.push(`Client: ${projectInfo.client_name}`);
+  if (projectInfo.project_type) parts.push(`Project Type: ${projectInfo.project_type}`);
+  if (projectInfo.building_type) parts.push(`Building Type: ${projectInfo.building_type}`);
+  if (projectInfo.awi_grade) parts.push(`AWI Grade: ${projectInfo.awi_grade}`);
+  if (projectInfo.architect_name) parts.push(`Architect: ${projectInfo.architect_name}`);
+  if (projectInfo.general_contractor) parts.push(`GC: ${projectInfo.general_contractor}`);
+  if (projectInfo.square_footage) parts.push(`Building Size: ${projectInfo.square_footage} SF`);
+  if (projectInfo.num_floors) parts.push(`Floors: ${projectInfo.num_floors}`);
+  if (projectInfo.drawing_scale) parts.push(`Known Drawing Scale: ${projectInfo.drawing_scale}`);
+  if (projectInfo.scope_inclusions?.length) parts.push(`Scope Includes: ${projectInfo.scope_inclusions.join(", ")}`);
+  if (projectInfo.scope_exclusions) parts.push(`Scope Excludes: ${projectInfo.scope_exclusions}`);
+  if (projectInfo.notes) parts.push(`Special Notes: ${projectInfo.notes}`);
+  return parts.join("\n");
+}
+
 async function extractItemsFromPDFBuffer(
   pdfBuffer: Buffer,
   client: Anthropic,
+  projectInfo: ProjectInfo,
   onProgress: (pct: number, step: string) => void
 ): Promise<{ items: TakeoffItem[]; meta: TakeoffMeta }> {
   onProgress(10, "Sending drawings to AI engine…");
 
   const base64PDF = pdfBuffer.toString("base64");
+  const contextBlock = buildProjectContext(projectInfo);
+  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""} Return only valid JSON.`;
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
@@ -315,7 +336,7 @@ async function extractItemsFromPDFBuffer(
           } as any,
           {
             type: "text",
-            text: "Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log. Return only valid JSON.",
+            text: userPrompt,
           },
         ],
       },
@@ -386,11 +407,29 @@ takeoffRouter.post(
         return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
       }
 
+      let scopeInclusions: string[] = [];
+      try {
+        const parsed = req.body.scope_inclusions ? JSON.parse(req.body.scope_inclusions) : [];
+        scopeInclusions = Array.isArray(parsed) ? parsed.filter((x: unknown) => typeof x === "string").slice(0, 20) : [];
+      } catch { scopeInclusions = []; }
+
       const projectInfo: ProjectInfo = {
         client_name: req.body.client_name || "",
         project_name: req.body.project_name || "",
         awi_grade: req.body.awi_grade || "Premium",
         notes: req.body.notes || "",
+        project_type: req.body.project_type || "",
+        building_type: req.body.building_type || "",
+        scope_inclusions: scopeInclusions,
+        scope_exclusions: req.body.scope_exclusions || "",
+        architect_name: req.body.architect_name || "",
+        general_contractor: req.body.general_contractor || "",
+        bid_date: req.body.bid_date || "",
+        project_address: req.body.project_address || "",
+        square_footage: req.body.square_footage || "",
+        num_floors: req.body.num_floors || "",
+        drawing_scale: req.body.drawing_scale || "",
+        linked_project_id: req.body.linked_project_id ? parseInt(req.body.linked_project_id, 10) : null,
       };
 
       const jobId = makeJobId();
@@ -429,6 +468,7 @@ takeoffRouter.post(
             const { items, meta } = await extractItemsFromPDFBuffer(
               pdfBuffer,
               client,
+              job.projectInfo,
               (pct, step) => {
                 job.progress = 5 + filePct + Math.round((pct / 100) * (70 / files.length));
                 job.currentStep = step;

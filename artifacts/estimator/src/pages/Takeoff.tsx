@@ -1,11 +1,12 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import {
   Upload, FileText, Cpu, Download, ChevronRight,
   ChevronLeft, CheckCircle2, AlertCircle, Loader2,
   BarChart3, Layers, Package, FileSpreadsheet, X,
   Building2, User, Tag, StickyNote, Zap, ArrowRight,
-  Shield, AlertTriangle, Info, Wrench, FileDown
+  Shield, AlertTriangle, Info, Wrench, FileDown,
+  Search, CalendarDays, MapPin, Ruler, Hash
 } from "lucide-react";
 
 interface TakeoffItem {
@@ -76,6 +77,28 @@ interface ProjectInfo {
   project_name: string;
   awi_grade: string;
   notes: string;
+  project_type: string;
+  building_type: string;
+  scope_inclusions: string[];
+  scope_exclusions: string;
+  architect_name: string;
+  general_contractor: string;
+  bid_date: string;
+  project_address: string;
+  square_footage: string;
+  num_floors: string;
+  drawing_scale: string;
+  linked_project_id: number | null;
+}
+
+interface ExistingProject {
+  id: number;
+  projectName: string;
+  clientCompany: string;
+  clientEmail: string;
+  status: string;
+  refNum: string;
+  projectInfoData?: Record<string, any>;
 }
 
 interface WizardState {
@@ -103,9 +126,17 @@ const emptyMeta: TakeoffMeta = {
   hardware_schedule: [],
 };
 
+const INITIAL_PROJECT_INFO: ProjectInfo = {
+  client_name: "", project_name: "", awi_grade: "Premium", notes: "",
+  project_type: "", building_type: "", scope_inclusions: [],
+  scope_exclusions: "", architect_name: "", general_contractor: "",
+  bid_date: "", project_address: "", square_footage: "", num_floors: "",
+  drawing_scale: "", linked_project_id: null,
+};
+
 const INITIAL_STATE: WizardState = {
   step: 1,
-  projectInfo: { client_name: "", project_name: "", awi_grade: "Premium", notes: "" },
+  projectInfo: { ...INITIAL_PROJECT_INFO },
   files: [],
   jobId: "",
   items: [],
@@ -116,6 +147,16 @@ const INITIAL_STATE: WizardState = {
 };
 
 const AWI_GRADES = ["Custom", "Premium", "Economy"];
+const PROJECT_TYPES = ["New Construction", "Renovation", "Tenant Improvement", "Addition", "Remodel"];
+const BUILDING_TYPES = [
+  "Commercial Office", "Healthcare", "Hospitality", "Education",
+  "Residential", "Retail", "Restaurant", "Mixed-Use", "Government", "Religious", "Other"
+];
+const SCOPE_OPTIONS = [
+  "Casework", "Countertops", "Trim / Moulding", "Doors & Frames",
+  "Wall Paneling", "Shelving", "Reception Desk", "Custom Millwork",
+  "Hardware", "Specialty Items"
+];
 const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 function groupByCategory(items: TakeoffItem[]) {
@@ -214,88 +255,267 @@ function StepBar({ current }: { current: number }) {
   );
 }
 
+function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
+  return (
+    <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+      {children}{required && <span className="text-red-500 ml-0.5">*</span>}
+    </label>
+  );
+}
+
+const inputCls = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent bg-white";
+
+function SectionDivider({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-4">
+      <div className="h-px flex-1 bg-gray-200" />
+      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">{title}</span>
+      <div className="h-px flex-1 bg-gray-200" />
+    </div>
+  );
+}
+
 function Step1Info({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
   const { projectInfo } = state;
+  const [projects, setProjects] = useState<ExistingProject[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
+
+  useEffect(() => {
+    setLoadingProjects(true);
+    fetch(`${BASE_URL}/api/projects`, { credentials: "include" })
+      .then(r => r.ok ? r.json() : { data: [] })
+      .then(d => setProjects(d.data || []))
+      .catch(() => {})
+      .finally(() => setLoadingProjects(false));
+  }, []);
+
   const set = (field: keyof ProjectInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setState(s => ({ ...s, projectInfo: { ...s.projectInfo, [field]: e.target.value } }));
+
+  const toggleScope = (scope: string) => {
+    setState(s => {
+      const current = s.projectInfo.scope_inclusions || [];
+      const next = current.includes(scope) ? current.filter(x => x !== scope) : [...current, scope];
+      return { ...s, projectInfo: { ...s.projectInfo, scope_inclusions: next } };
+    });
+  };
+
+  const handleProjectSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const id = parseInt(e.target.value, 10);
+    if (!id) {
+      setState(s => ({ ...s, projectInfo: { ...INITIAL_PROJECT_INFO } }));
+      return;
+    }
+    const proj = projects.find(p => p.id === id);
+    if (!proj) return;
+    const info = proj.projectInfoData || {};
+    setState(s => ({
+      ...s,
+      projectInfo: {
+        ...INITIAL_PROJECT_INFO,
+        project_name: proj.projectName || "",
+        client_name: proj.clientCompany || "",
+        linked_project_id: proj.id,
+        project_type: info.project_type || "",
+        building_type: info.building_type || "",
+        awi_grade: info.awi_grade || "Premium",
+        architect_name: info.architect_name || "",
+        general_contractor: info.general_contractor || "",
+        project_address: info.project_address || "",
+        square_footage: info.square_footage || "",
+        num_floors: info.num_floors || "",
+        drawing_scale: info.drawing_scale || "",
+        scope_inclusions: Array.isArray(info.scope_inclusions) ? info.scope_inclusions : [],
+        scope_exclusions: info.scope_exclusions || "",
+        notes: info.notes || "",
+        bid_date: info.bid_date || "",
+      },
+    }));
+  };
 
   const canContinue = projectInfo.project_name.trim().length > 0;
 
   return (
-    <div className="max-w-xl mx-auto">
+    <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
           <Building2 size={26} className="text-[#C9A84C]" />
         </div>
         <h2 className="text-2xl font-bold text-[#0D2B45]">Project Information</h2>
-        <p className="text-gray-500 mt-1 text-sm">Tell us about the project for your takeoff report</p>
+        <p className="text-gray-500 mt-1 text-sm">Provide project details to get the most accurate AI takeoff</p>
       </div>
 
-      <div className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
-            Project Name <span className="text-red-500">*</span>
-          </label>
-          <input
-            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent"
-            placeholder="e.g. Westbrook Corporate Office — Suite 400"
-            value={projectInfo.project_name}
-            onChange={set("project_name")}
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
-            Client / Company Name
-          </label>
-          <input
-            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C]"
-            placeholder="e.g. Hanson Group TX"
-            value={projectInfo.client_name}
-            onChange={set("client_name")}
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
-            AWI Grade
-          </label>
+      {projects.length > 0 && (
+        <div className="mb-6 bg-[#0D2B45]/5 border border-[#0D2B45]/10 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Search size={14} className="text-[#C9A84C]" />
+            <span className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">Load from Existing Project</span>
+          </div>
           <select
-            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white"
-            value={projectInfo.awi_grade}
-            onChange={set("awi_grade")}
+            className={inputCls}
+            value={projectInfo.linked_project_id ?? ""}
+            onChange={handleProjectSelect}
           >
-            {AWI_GRADES.map(g => <option key={g}>{g}</option>)}
+            <option value="">Start fresh — enter details below</option>
+            {projects.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.projectName}{p.clientCompany ? ` — ${p.clientCompany}` : ""}{p.refNum ? ` (${p.refNum})` : ""}
+              </option>
+            ))}
           </select>
+          {loadingProjects && <p className="text-xs text-gray-400 mt-1">Loading projects...</p>}
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <SectionDivider title="Essential Details" />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <FieldLabel required>Project Name</FieldLabel>
+            <input className={inputCls} placeholder="e.g. Westbrook Corporate Office — Suite 400"
+              value={projectInfo.project_name} onChange={set("project_name")} />
+          </div>
+
+          <div>
+            <FieldLabel>Client / Company</FieldLabel>
+            <input className={inputCls} placeholder="e.g. Hanson Group TX"
+              value={projectInfo.client_name} onChange={set("client_name")} />
+          </div>
+
+          <div>
+            <FieldLabel>AWI Grade</FieldLabel>
+            <select className={inputCls} value={projectInfo.awi_grade} onChange={set("awi_grade")}>
+              {AWI_GRADES.map(g => <option key={g}>{g}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <FieldLabel>Project Type</FieldLabel>
+            <select className={inputCls} value={projectInfo.project_type} onChange={set("project_type")}>
+              <option value="">Select type...</option>
+              {PROJECT_TYPES.map(t => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <FieldLabel>Building Type</FieldLabel>
+            <select className={inputCls} value={projectInfo.building_type} onChange={set("building_type")}>
+              <option value="">Select type...</option>
+              {BUILDING_TYPES.map(t => <option key={t}>{t}</option>)}
+            </select>
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
-            Additional Notes
-          </label>
-          <textarea
-            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] resize-none"
-            rows={3}
-            placeholder="Any special requirements, exclusions, or notes for the estimator…"
-            value={projectInfo.notes}
-            onChange={set("notes")}
-          />
+          <FieldLabel>Scope of Work — What to Include</FieldLabel>
+          <p className="text-xs text-gray-400 mb-2">Select the millwork categories relevant to this project</p>
+          <div className="flex flex-wrap gap-2">
+            {SCOPE_OPTIONS.map(scope => {
+              const selected = (projectInfo.scope_inclusions || []).includes(scope);
+              return (
+                <button key={scope} type="button" onClick={() => toggleScope(scope)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all
+                    ${selected
+                      ? "bg-[#0D2B45] text-white border-[#0D2B45]"
+                      : "bg-white text-gray-600 border-gray-200 hover:border-[#C9A84C]"}`}>
+                  {selected && <span className="mr-1">&#10003;</span>}{scope}
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        <div>
+          <FieldLabel>Scope Exclusions</FieldLabel>
+          <input className={inputCls} placeholder="e.g. Bathroom accessories, kitchen appliances..."
+            value={projectInfo.scope_exclusions} onChange={set("scope_exclusions")} />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowOptional(!showOptional)}
+          className="flex items-center gap-2 text-xs font-semibold text-[#C9A84C] hover:text-[#0D2B45] transition-colors pt-1"
+        >
+          <ChevronRight size={14} className={`transition-transform ${showOptional ? "rotate-90" : ""}`} />
+          {showOptional ? "Hide" : "Show"} Optional Details
+        </button>
+
+        {showOptional && (
+          <>
+            <SectionDivider title="Project Details" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <FieldLabel>Architect</FieldLabel>
+                <input className={inputCls} placeholder="e.g. Gensler"
+                  value={projectInfo.architect_name} onChange={set("architect_name")} />
+              </div>
+              <div>
+                <FieldLabel>General Contractor</FieldLabel>
+                <input className={inputCls} placeholder="e.g. Turner Construction"
+                  value={projectInfo.general_contractor} onChange={set("general_contractor")} />
+              </div>
+              <div>
+                <FieldLabel>Bid Date</FieldLabel>
+                <input type="date" className={inputCls}
+                  value={projectInfo.bid_date} onChange={set("bid_date")} />
+              </div>
+              <div>
+                <FieldLabel>Project Address</FieldLabel>
+                <input className={inputCls} placeholder="City, State"
+                  value={projectInfo.project_address} onChange={set("project_address")} />
+              </div>
+              <div>
+                <FieldLabel>Square Footage</FieldLabel>
+                <input className={inputCls} placeholder="e.g. 25,000" inputMode="numeric"
+                  value={projectInfo.square_footage} onChange={set("square_footage")} />
+              </div>
+              <div>
+                <FieldLabel>Number of Floors</FieldLabel>
+                <input className={inputCls} placeholder="e.g. 3" inputMode="numeric"
+                  value={projectInfo.num_floors} onChange={set("num_floors")} />
+              </div>
+              <div>
+                <FieldLabel>Drawing Scale (if known)</FieldLabel>
+                <input className={inputCls} placeholder="e.g. 1/4 inch = 1 foot"
+                  value={projectInfo.drawing_scale} onChange={set("drawing_scale")} />
+              </div>
+            </div>
+
+            <SectionDivider title="Notes" />
+            <div>
+              <FieldLabel>Additional Notes / Special Requirements</FieldLabel>
+              <textarea className={`${inputCls} resize-none`} rows={3}
+                placeholder="Any special requirements, exclusions, or notes for the estimator..."
+                value={projectInfo.notes} onChange={set("notes")} />
+            </div>
+          </>
+        )}
       </div>
 
       <div className="mt-8 flex justify-end">
-        <button
-          disabled={!canContinue}
-          onClick={() => setState(s => ({ ...s, step: 2 }))}
+        <button disabled={!canContinue} onClick={() => setState(s => ({ ...s, step: 2 }))}
           className="flex items-center gap-2 px-8 py-3 bg-[#0D2B45] text-white rounded-lg font-semibold text-sm
-            hover:bg-[#0D2B45]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-        >
+            hover:bg-[#0D2B45]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
           Continue <ChevronRight size={16} />
         </button>
       </div>
     </div>
   );
 }
+
+const ESSENTIAL_FILE_TYPES = [
+  { label: "Architectural Floor Plans", desc: "Primary floor plan sheets showing layout and dimensions" },
+  { label: "Interior Elevations", desc: "Wall elevations showing millwork heights and details" },
+];
+const OPTIONAL_FILE_TYPES = [
+  { label: "Millwork Detail Sheets", desc: "Section details, edge profiles, joinery" },
+  { label: "Finish Schedule", desc: "Material and finish specifications" },
+  { label: "Door Schedule", desc: "Door types, sizes, and hardware sets" },
+  { label: "Specifications (Div 6/12)", desc: "Written specifications for woodwork and furnishings" },
+  { label: "Reflected Ceiling Plans", desc: "Ceiling-mounted millwork, soffits, etc." },
+];
 
 function Step2Upload({ state, setState, onAnalyse }: {
   state: WizardState;
@@ -327,13 +547,59 @@ function Step2Upload({ state, setState, onAnalyse }: {
   const canContinue = state.files.length > 0;
 
   return (
-    <div className="max-w-xl mx-auto">
+    <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
           <Upload size={26} className="text-[#C9A84C]" />
         </div>
         <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Architectural Drawings</h2>
-        <p className="text-gray-500 mt-1 text-sm">Upload PDF floor plans, elevations, and details</p>
+        <p className="text-gray-500 mt-1 text-sm">
+          Upload PDF drawings for your takeoff.{" "}
+          {state.projectInfo.project_name && (
+            <span className="text-[#0D2B45] font-medium">Project: {state.projectInfo.project_name}</span>
+          )}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center">
+              <span className="text-white text-[9px] font-black">!</span>
+            </div>
+            <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Essential Drawings</span>
+          </div>
+          <ul className="space-y-2">
+            {ESSENTIAL_FILE_TYPES.map(ft => (
+              <li key={ft.label} className="flex items-start gap-2">
+                <CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p>
+                  <p className="text-[10px] text-gray-400">{ft.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center">
+              <span className="text-white text-[9px] font-black">+</span>
+            </div>
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Recommended (Optional)</span>
+          </div>
+          <ul className="space-y-2">
+            {OPTIONAL_FILE_TYPES.map(ft => (
+              <li key={ft.label} className="flex items-start gap-2">
+                <div className="w-3 h-3 rounded-full border border-gray-300 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-medium text-gray-600">{ft.label}</p>
+                  <p className="text-[10px] text-gray-400">{ft.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       <div
@@ -845,6 +1111,20 @@ export default function Takeoff() {
       fd.append("project_name", state.projectInfo.project_name);
       fd.append("awi_grade", state.projectInfo.awi_grade);
       fd.append("notes", state.projectInfo.notes);
+      fd.append("project_type", state.projectInfo.project_type);
+      fd.append("building_type", state.projectInfo.building_type);
+      fd.append("scope_inclusions", JSON.stringify(state.projectInfo.scope_inclusions));
+      fd.append("scope_exclusions", state.projectInfo.scope_exclusions);
+      fd.append("architect_name", state.projectInfo.architect_name);
+      fd.append("general_contractor", state.projectInfo.general_contractor);
+      fd.append("bid_date", state.projectInfo.bid_date);
+      fd.append("project_address", state.projectInfo.project_address);
+      fd.append("square_footage", state.projectInfo.square_footage);
+      fd.append("num_floors", state.projectInfo.num_floors);
+      fd.append("drawing_scale", state.projectInfo.drawing_scale);
+      if (state.projectInfo.linked_project_id) {
+        fd.append("linked_project_id", String(state.projectInfo.linked_project_id));
+      }
       state.files.forEach(f => fd.append("files", f));
 
       const res = await fetch(`${BASE_URL}/api/takeoff/analyse`, { method: "POST", body: fd });

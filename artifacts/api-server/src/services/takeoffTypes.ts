@@ -92,6 +92,18 @@ export interface ProjectInfo {
   project_name: string;
   awi_grade: string;
   notes: string;
+  project_type: string;
+  building_type: string;
+  scope_inclusions: string[];
+  scope_exclusions: string;
+  architect_name: string;
+  general_contractor: string;
+  bid_date: string;
+  project_address: string;
+  square_footage: string;
+  num_floors: string;
+  drawing_scale: string;
+  linked_project_id: number | null;
 }
 
 export function groupByCategory(
