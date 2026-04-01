@@ -57,24 +57,16 @@ const services = [
     bg: "bg-cyan-500/10",
     href: "/risk-analysis",
   },
-  {
-    icon: <DollarSign className="w-5 h-5" />,
-    title: "Bid Creator",
-    desc: "AI scope extraction, pricing engine & professional bid package",
-    color: "text-yellow-400",
-    bg: "bg-yellow-500/10",
-    href: "/bid-creator",
-  },
 ];
 
 const tools = [
   {
-    icon: <Layers className="w-5 h-5" />,
-    title: "Online AI Estimator",
-    desc: "Upload drawings → get all 6 deliverables in one go",
+    icon: <DollarSign className="w-5 h-5" />,
+    title: "Online Bid Creator",
+    desc: "AI scope extraction, pricing engine & professional bid package",
     color: "text-secondary",
     bg: "bg-secondary/10",
-    href: "/",
+    href: "/bid-creator",
   },
   {
     icon: <BarChart3 className="w-5 h-5" />,
