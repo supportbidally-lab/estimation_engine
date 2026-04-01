@@ -1,0 +1,229 @@
+Great timing — this is essentially the product spec for Bidally.ai. Let me lay out a comprehensive feature map:
+
+---
+
+## 🏗️ Bidally.ai — Full Feature Architecture
+
+---
+
+### CORE ENGINE (What happens under the hood)
+
+**PDF Intelligence Layer**
+- Multi-page PDF ingestion (floor plans, elevations, sections, details simultaneously)
+- Auto-detection of drawing type per page (plan vs elevation vs section vs detail)
+- Scale detection and calibration from title blocks
+- North arrow and orientation detection
+- Sheet number and revision tracking
+- Title block extraction (project name, architect, date, scale)
+
+**Measurement Engine**
+- Linear feet calculation (trim, moulding, base, crown, rails)
+- Item count (doors, cabinets, windows, hardware units)
+- Area calculation in SF (paneling, wainscoting, countertops, flooring)
+- Perimeter calculation (room perimeter for base, crown)
+- Opening detection (doors, windows — width × height)
+- Cabinet run length measurement
+- Elevation wall area calculation
+
+**AI Vision Analysis**
+- Reads dimensions shown on drawings
+- Estimates from scale when dimensions not called out
+- Cross-references plan vs elevation for same item verification
+- Detects and flags conflicts between drawings
+- Identifies spec callouts and keynotes
+
+---
+
+### TAKEOFF OUTPUT FEATURES
+
+**Quantity Categories**
+- Linear items — LF (base, crown, chair rail, casing, trim)
+- Count items — EA (cabinets, doors, hardware, fixtures)
+- Area items — SF (paneling, countertops, glass, cladding)
+- Perimeter items — LF (room-by-room breakdown)
+- Volume items — CF (blocking, solid wood components)
+
+**Room-by-Room Breakdown**
+- Every item tagged to its room/space
+- Room schedule auto-generated
+- Floor-by-floor summary for multi-storey projects
+- Zone grouping (public vs back-of-house, wet vs dry areas)
+
+**Item Detail per Line**
+- Item name and description
+- Location (room, wall, elevation reference)
+- Dimensions (W × H × D where applicable)
+- Quantity with unit
+- Material specification (if called out)
+- Finish (if called out)
+- Complexity rating (Simple / Medium / Complex)
+- Drawing reference (sheet + detail number)
+- Revision flag (if item appears on revised sheet)
+
+---
+
+### PRODUCT RESEARCH LAYER
+*(This is what separates Bidally from basic takeoff tools)*
+
+**Auto Spec Matching**
+- Identifies likely product category from drawing context
+- Suggests standard product types (cabinet line, hardware series, countertop material)
+- Flags items needing custom fabrication vs off-the-shelf
+- AWI grade compatibility tagging (Economy / Premium / Custom)
+
+**Material Intelligence**
+- Common material defaults by item type
+- Thickness standards by application
+- Substrate recommendations (MDF vs plywood vs particle board)
+- Finish system suggestions by location (wet area, high traffic, etc.)
+
+**Hardware Scheduling**
+- Auto-generates hardware schedule from cabinet count
+- Hinge quantity calculation (per door height/weight)
+- Drawer slide count (per drawer stack)
+- Pull/knob count per door and drawer
+- Soft-close and specialty hardware flagging
+
+---
+
+### VERIFICATION & QA LAYER
+
+**Plan vs Elevation Cross-Check**
+- Flags items visible on plan but missing from elevation
+- Flags items on elevation not accounted for on plan
+- Dimension conflict detection (plan says 36", elevation says 42")
+- Quantity reconciliation across sheets
+
+**Confidence Scoring per Item**
+- High — dimension explicitly shown, item clearly identified
+- Medium — estimated from scale, item type inferred
+- Low — item partially visible, dimension not shown
+- Flags all Low confidence items for manual review
+
+**Missing Information Alerts**
+- No scale found on sheet
+- Dimension string incomplete
+- Material not specified
+- Finish not called out
+- Sheet reference missing
+
+---
+
+### REPORTING & OUTPUT
+
+**PDF Takeoff Report**
+- Branded cover page (your client's project)
+- Executive summary (total counts by category)
+- Room-by-room detail sheets
+- Hardware schedule
+- Flagged items requiring clarification
+- Assumptions log (what the AI estimated vs what was explicit)
+- Confidence summary
+
+**Excel BOM**
+- Summary tab
+- Full BOM tab
+- Per-room tabs
+- Hardware schedule tab
+- Formulas-live (quantities update if you change inputs)
+- Cost column (blank — ready for pricing team to fill)
+- Color coded by confidence level
+
+**CSV Export**
+- For import into Cabinet Vision, Microvellum, or any estimating software
+
+**Comparison Report**
+- Compare two versions of drawings (Rev 0 vs Rev 1)
+- Highlights what was added, removed, or changed
+- Quantity delta report
+
+---
+
+### USER EXPERIENCE FEATURES
+
+**Wizard Flow** *(like your existing estimator)*
+1. Project setup (name, client, AWI grade, scale override)
+2. Upload drawings (drag and drop, multi-file)
+3. Drawing classification (confirm AI's sheet type detection)
+4. Analysis with live progress
+5. Review and edit (user can correct AI mistakes)
+6. Generate outputs
+
+**Manual Override Panel**
+- User can correct any AI-detected item
+- Add items AI missed
+- Delete false positives
+- Adjust quantities
+- All manual changes tracked separately from AI output
+
+**Annotation View**
+- Shows original PDF with AI detections highlighted
+- Click any highlight to see what was captured
+- Visual confidence indicator per detected item
+- Side-by-side plan and takeoff list
+
+**Revision Management**
+- Upload updated drawings
+- System detects changes automatically
+- Generates change order quantity report
+- Tracks revision history
+
+---
+
+### BUSINESS / PLATFORM FEATURES
+
+**Client Portal**
+- Share takeoff link with GC or millwork sub
+- They can view but not edit
+- Download access controlled by you
+- Watermarked outputs with client name
+
+**Project Dashboard**
+- All projects in one view
+- Status tracking (uploaded / analysed / delivered)
+- Storage of past takeoffs for reference
+
+**Team Access**
+- Multiple users per account
+- Role-based (Admin / Estimator / Viewer)
+- Activity log
+
+**API Access** *(premium tier)*
+- Send PDF programmatically, receive takeoff JSON
+- Webhook on completion
+- Integrate with your own systems
+
+---
+
+### MILLWORK-SPECIFIC INTELLIGENCE
+*(Your competitive moat — no generic tool has this)*
+
+- Understands cabinet nomenclature (B21, W3042, T84, OHD, etc.)
+- Reads elevation keynote schedules
+- Interprets typical details (understands "TYP" means multiply)
+- Recognizes AWI standard item types
+- Distinguishes casework from architectural millwork from furniture
+- Understands grain direction callouts
+- Reads finish schedule references and cross-links them
+
+---
+
+## Priority Build Order
+
+If you're building in phases:
+
+**Phase 1 — MVP**
+Count + LF + SF + PDF report + Excel BOM
+
+**Phase 2 — Intelligence**
+Plan vs elevation cross-check + confidence scoring + manual override
+
+**Phase 3 — Product Research**
+Hardware scheduling + material suggestions + AWI grade tagging
+
+**Phase 4 — Platform**
+Client portal + revision management + API
+
+---
+
+This is your full product spec for Bidally.ai. Want me to turn any of these sections into actual technical requirements for your Replit Agent to build?
