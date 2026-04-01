@@ -323,15 +323,38 @@ scopeRouter.post(
         awi_grade: req.body.awi_grade || "",
         project_type: req.body.project_type || "",
         building_type: req.body.building_type || "",
+        architect_name: req.body.architect_name || "",
+        general_contractor: req.body.general_contractor || "",
+        bid_date: req.body.bid_date || "",
+        project_address: req.body.project_address || "",
+        square_footage: req.body.square_footage || "",
+        num_floors: req.body.num_floors || "",
+        drawing_scale: req.body.drawing_scale || "",
+        scope_exclusions: req.body.scope_exclusions || "",
         notes: req.body.notes || "",
       };
+
+      let scopeInclusions: string[] = [];
+      try {
+        const raw = req.body.scope_inclusions;
+        if (raw) scopeInclusions = JSON.parse(raw);
+      } catch {}
 
       const contextParts: string[] = [];
       if (projectInfo.project_name) contextParts.push(`Project: ${projectInfo.project_name}`);
       if (projectInfo.client_name) contextParts.push(`Client: ${projectInfo.client_name}`);
       if (projectInfo.project_type) contextParts.push(`Project Type: ${projectInfo.project_type}`);
       if (projectInfo.building_type) contextParts.push(`Building Type: ${projectInfo.building_type}`);
-      if (projectInfo.awi_grade) contextParts.push(`AWI Grade: ${projectInfo.awi_grade}`);
+      if (projectInfo.awi_grade && projectInfo.awi_grade !== "None") contextParts.push(`AWI Grade: ${projectInfo.awi_grade}`);
+      if (projectInfo.architect_name) contextParts.push(`Architect: ${projectInfo.architect_name}`);
+      if (projectInfo.general_contractor) contextParts.push(`General Contractor: ${projectInfo.general_contractor}`);
+      if (projectInfo.bid_date) contextParts.push(`Bid Date: ${projectInfo.bid_date}`);
+      if (projectInfo.project_address) contextParts.push(`Project Address: ${projectInfo.project_address}`);
+      if (projectInfo.square_footage) contextParts.push(`Square Footage: ${projectInfo.square_footage}`);
+      if (projectInfo.num_floors) contextParts.push(`Number of Floors: ${projectInfo.num_floors}`);
+      if (projectInfo.drawing_scale) contextParts.push(`Drawing Scale: ${projectInfo.drawing_scale}`);
+      if (scopeInclusions.length > 0) contextParts.push(`Scope Inclusions: ${scopeInclusions.join(", ")}`);
+      if (projectInfo.scope_exclusions) contextParts.push(`Scope Exclusions: ${projectInfo.scope_exclusions}`);
       if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
       const projectContext = contextParts.join("\n");
 

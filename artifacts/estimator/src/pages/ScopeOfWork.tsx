@@ -3,9 +3,10 @@ import { useLocation } from "wouter";
 import {
   Upload, FileText, Cpu, Download, ChevronRight,
   ChevronLeft, CheckCircle2, AlertCircle, Loader2,
-  BarChart3, Layers, X, Building2, User, Zap,
-  Shield, AlertTriangle, Info, FileDown, Eye, EyeOff,
-  Search, HelpCircle, FileSpreadsheet, Palette
+  BarChart3, X, Building2, User,
+  AlertTriangle, FileDown,
+  Search, HelpCircle, FileSpreadsheet, Palette,
+  CalendarDays, MapPin, Ruler, Hash, Zap, Link2
 } from "lucide-react";
 
 interface ScopeItem {
@@ -71,13 +72,35 @@ interface ProjectInfo {
   awi_grade: string;
   project_type: string;
   building_type: string;
+  scope_inclusions: string[];
+  scope_exclusions: string;
+  architect_name: string;
+  general_contractor: string;
+  bid_date: string;
+  project_address: string;
+  square_footage: string;
+  num_floors: string;
+  drawing_scale: string;
   notes: string;
+  linked_project_id: number | null;
+}
+
+interface ExistingProject {
+  id: number;
+  projectName: string;
+  clientCompany: string;
+  clientEmail: string;
+  status: string;
+  refNum: string;
+  uploadedFiles?: { name: string; type: string; size?: number }[];
+  projectInfoData?: Record<string, any>;
 }
 
 interface WizardState {
   step: 1 | 2 | 3 | 4;
   projectInfo: ProjectInfo;
   files: File[];
+  linkedFiles: { name: string; type: string; size?: number }[];
   jobId: string;
   items: ScopeItem[];
   meta: ScopeMeta;
@@ -92,16 +115,32 @@ const emptyMeta: ScopeMeta = {
   sheets: [], conflicts: [], clarifications: [],
 };
 
+const INITIAL_PROJECT_INFO: ProjectInfo = {
+  project_name: "", client_name: "", awi_grade: "Premium",
+  project_type: "", building_type: "", scope_inclusions: [],
+  scope_exclusions: "", architect_name: "", general_contractor: "",
+  bid_date: "", project_address: "", square_footage: "", num_floors: "",
+  drawing_scale: "", notes: "", linked_project_id: null,
+};
+
 const INITIAL: WizardState = {
   step: 1,
-  projectInfo: { project_name: "", client_name: "", awi_grade: "Premium", project_type: "", building_type: "", notes: "" },
-  files: [], jobId: "", items: [], meta: emptyMeta,
+  projectInfo: { ...INITIAL_PROJECT_INFO },
+  files: [], linkedFiles: [], jobId: "", items: [], meta: emptyMeta,
   progress: 0, currentStep: "", error: "",
 };
 
 const AWI_GRADES = ["None", "Custom", "Premium", "Economy"];
 const PROJECT_TYPES = ["New Construction", "Renovation", "Tenant Improvement", "Addition", "Remodel"];
-const BUILDING_TYPES = ["Commercial Office", "Healthcare", "Hospitality", "Education", "Residential", "Retail", "Restaurant", "Mixed-Use", "Government", "Religious", "Other"];
+const BUILDING_TYPES = [
+  "Commercial Office", "Healthcare", "Hospitality", "Education",
+  "Residential", "Retail", "Restaurant", "Mixed-Use", "Government", "Religious", "Other"
+];
+const SCOPE_OPTIONS = [
+  "Casework", "Countertops", "Trim / Moulding", "Doors & Frames",
+  "Wall Paneling", "Shelving", "Reception Desk", "Custom Millwork",
+  "Hardware", "Specialty Items"
+];
 
 const CATEGORY_COLORS: Record<string, { hex: string; label: string }> = {
   "Base Cabinets": { hex: "#2563EB", label: "Blue" },
@@ -126,8 +165,25 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
 };
 
 const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
-
 const inputCls = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent bg-white";
+
+function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
+  return (
+    <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+      {children}{required && <span className="text-red-500 ml-0.5">*</span>}
+    </label>
+  );
+}
+
+function SectionDivider({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-4">
+      <div className="h-px flex-1 bg-gray-200" />
+      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">{title}</span>
+      <div className="h-px flex-1 bg-gray-200" />
+    </div>
+  );
+}
 
 function StepIndicator({ step, current }: { step: number; current: number }) {
   const done = current > step;
@@ -165,8 +221,64 @@ function StepBar({ current }: { current: number }) {
 
 function Step1Info({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
   const { projectInfo } = state;
+  const [projects, setProjects] = useState<ExistingProject[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
+
+  useEffect(() => {
+    setLoadingProjects(true);
+    fetch(`${BASE_URL}/api/projects`, { credentials: "include" })
+      .then(r => r.ok ? r.json() : { data: [] })
+      .then(d => setProjects(d.data || []))
+      .catch(() => {})
+      .finally(() => setLoadingProjects(false));
+  }, []);
+
   const set = (field: keyof ProjectInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setState(s => ({ ...s, projectInfo: { ...s.projectInfo, [field]: e.target.value } }));
+
+  const toggleScope = (scope: string) => {
+    setState(s => {
+      const current = s.projectInfo.scope_inclusions || [];
+      const next = current.includes(scope) ? current.filter(x => x !== scope) : [...current, scope];
+      return { ...s, projectInfo: { ...s.projectInfo, scope_inclusions: next } };
+    });
+  };
+
+  const handleProjectSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const id = parseInt(e.target.value, 10);
+    if (!id) {
+      setState(s => ({ ...s, projectInfo: { ...INITIAL_PROJECT_INFO }, linkedFiles: [] }));
+      return;
+    }
+    const proj = projects.find(p => p.id === id);
+    if (!proj) return;
+    const info = proj.projectInfoData || {};
+    const linked = Array.isArray(proj.uploadedFiles) ? proj.uploadedFiles : [];
+    setState(s => ({
+      ...s,
+      linkedFiles: linked,
+      projectInfo: {
+        ...INITIAL_PROJECT_INFO,
+        project_name: proj.projectName || "",
+        client_name: proj.clientCompany || "",
+        linked_project_id: proj.id,
+        project_type: info.project_type || "",
+        building_type: info.building_type || "",
+        awi_grade: info.awi_grade || "Premium",
+        architect_name: info.architect_name || "",
+        general_contractor: info.general_contractor || "",
+        project_address: info.project_address || "",
+        square_footage: info.square_footage || "",
+        num_floors: info.num_floors || "",
+        drawing_scale: info.drawing_scale || "",
+        scope_inclusions: Array.isArray(info.scope_inclusions) ? info.scope_inclusions : [],
+        scope_exclusions: info.scope_exclusions || "",
+        notes: info.notes || "",
+        bid_date: info.bid_date || "",
+      },
+    }));
+  };
 
   const canContinue = projectInfo.project_name.trim().length > 0;
 
@@ -177,38 +289,78 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
           <Building2 size={26} className="text-[#C9A84C]" />
         </div>
         <h2 className="text-2xl font-bold text-[#0D2B45]">Project Information</h2>
-        <p className="text-gray-500 mt-1 text-sm">Tell us about the project for scope analysis</p>
+        <p className="text-gray-500 mt-1 text-sm">Provide project details for the most accurate scope of work analysis</p>
       </div>
 
-      <div className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
-            Project Name <span className="text-red-500">*</span>
-          </label>
-          <input className={inputCls} placeholder="e.g. Westbrook Corporate Office — Suite 400"
-            value={projectInfo.project_name} onChange={set("project_name")} />
+      {projects.length > 0 && (
+        <div className="mb-6 bg-[#0D2B45]/5 border border-[#0D2B45]/10 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Search size={14} className="text-[#C9A84C]" />
+            <span className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">Load from Existing Project</span>
+          </div>
+          <select className={inputCls} value={projectInfo.linked_project_id ?? ""} onChange={handleProjectSelect}>
+            <option value="">Start fresh — enter details below</option>
+            {projects.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.projectName}{p.clientCompany ? ` — ${p.clientCompany}` : ""}{p.refNum ? ` (${p.refNum})` : ""}
+              </option>
+            ))}
+          </select>
+          {loadingProjects && <p className="text-xs text-gray-400 mt-1">Loading projects...</p>}
+          {projectInfo.linked_project_id && state.linkedFiles.length > 0 && (
+            <div className="mt-3 bg-white rounded-lg border border-[#C9A84C]/30 p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <Link2 size={12} className="text-[#C9A84C]" />
+                <span className="text-[10px] font-bold text-[#0D2B45] uppercase tracking-wider">
+                  {state.linkedFiles.length} file{state.linkedFiles.length > 1 ? "s" : ""} from this project
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {state.linkedFiles.map(f => (
+                  <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-[#0D2B45]/5 text-[#0D2B45] rounded font-medium">
+                    <FileText size={10} className="text-[#C9A84C]" /> {f.name}
+                  </span>
+                ))}
+              </div>
+              <p className="text-[10px] text-gray-400 mt-1.5">These files will be available for scope analysis. You can also upload additional drawings in the next step.</p>
+            </div>
+          )}
         </div>
+      )}
+
+      <div className="space-y-4">
+        <SectionDivider title="Essential Details" />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">Client / Company</label>
-            <input className={inputCls} placeholder="e.g. Hanson Group TX" value={projectInfo.client_name} onChange={set("client_name")} />
+          <div className="sm:col-span-2">
+            <FieldLabel required>Project Name</FieldLabel>
+            <input className={inputCls} placeholder="e.g. Westbrook Corporate Office — Suite 400"
+              value={projectInfo.project_name} onChange={set("project_name")} />
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">AWI Grade</label>
+            <FieldLabel>Client / Company</FieldLabel>
+            <input className={inputCls} placeholder="e.g. Hanson Group TX"
+              value={projectInfo.client_name} onChange={set("client_name")} />
+          </div>
+
+          <div>
+            <FieldLabel>AWI Grade</FieldLabel>
             <select className={inputCls} value={projectInfo.awi_grade} onChange={set("awi_grade")}>
               {AWI_GRADES.map(g => <option key={g}>{g}</option>)}
             </select>
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">Project Type</label>
+            <FieldLabel>Project Type</FieldLabel>
             <select className={inputCls} value={projectInfo.project_type} onChange={set("project_type")}>
               <option value="">Select type...</option>
               {PROJECT_TYPES.map(t => <option key={t}>{t}</option>)}
             </select>
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">Building Type</label>
+            <FieldLabel>Building Type</FieldLabel>
             <select className={inputCls} value={projectInfo.building_type} onChange={set("building_type")}>
               <option value="">Select type...</option>
               {BUILDING_TYPES.map(t => <option key={t}>{t}</option>)}
@@ -216,12 +368,92 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
           </div>
         </div>
 
+        <SectionDivider title="Scope Definition" />
+
         <div>
-          <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">Notes / Special Instructions</label>
-          <textarea className={`${inputCls} resize-none`} rows={3}
-            placeholder="Any scope exclusions, special requirements, or notes..."
-            value={projectInfo.notes} onChange={set("notes")} />
+          <FieldLabel>Scope of Work — What to Include</FieldLabel>
+          <p className="text-xs text-gray-400 mb-2">Select the millwork categories relevant to this project</p>
+          <div className="flex flex-wrap gap-2">
+            {SCOPE_OPTIONS.map(scope => {
+              const selected = (projectInfo.scope_inclusions || []).includes(scope);
+              return (
+                <button key={scope} type="button" onClick={() => toggleScope(scope)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all
+                    ${selected
+                      ? "bg-[#0D2B45] text-white border-[#0D2B45]"
+                      : "bg-white text-gray-600 border-gray-200 hover:border-[#C9A84C]"}`}>
+                  {selected && <span className="mr-1">&#10003;</span>}{scope}
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        <div>
+          <FieldLabel>Scope Exclusions</FieldLabel>
+          <input className={inputCls} placeholder="e.g. Bathroom accessories, kitchen appliances, furniture..."
+            value={projectInfo.scope_exclusions} onChange={set("scope_exclusions")} />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowOptional(!showOptional)}
+          className="flex items-center gap-2 text-xs font-semibold text-[#C9A84C] hover:text-[#0D2B45] transition-colors pt-1"
+        >
+          <ChevronRight size={14} className={`transition-transform ${showOptional ? "rotate-90" : ""}`} />
+          {showOptional ? "Hide" : "Show"} Optional Details
+        </button>
+
+        {showOptional && (
+          <>
+            <SectionDivider title="Project Details" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <FieldLabel>Architect</FieldLabel>
+                <input className={inputCls} placeholder="e.g. Gensler"
+                  value={projectInfo.architect_name} onChange={set("architect_name")} />
+              </div>
+              <div>
+                <FieldLabel>General Contractor</FieldLabel>
+                <input className={inputCls} placeholder="e.g. Turner Construction"
+                  value={projectInfo.general_contractor} onChange={set("general_contractor")} />
+              </div>
+              <div>
+                <FieldLabel>Bid Date</FieldLabel>
+                <input type="date" className={inputCls}
+                  value={projectInfo.bid_date} onChange={set("bid_date")} />
+              </div>
+              <div>
+                <FieldLabel>Project Address</FieldLabel>
+                <input className={inputCls} placeholder="City, State"
+                  value={projectInfo.project_address} onChange={set("project_address")} />
+              </div>
+              <div>
+                <FieldLabel>Square Footage</FieldLabel>
+                <input className={inputCls} placeholder="e.g. 25,000" inputMode="numeric"
+                  value={projectInfo.square_footage} onChange={set("square_footage")} />
+              </div>
+              <div>
+                <FieldLabel>Number of Floors</FieldLabel>
+                <input className={inputCls} placeholder="e.g. 3" inputMode="numeric"
+                  value={projectInfo.num_floors} onChange={set("num_floors")} />
+              </div>
+              <div>
+                <FieldLabel>Drawing Scale (if known)</FieldLabel>
+                <input className={inputCls} placeholder='e.g. 1/4" = 1 foot'
+                  value={projectInfo.drawing_scale} onChange={set("drawing_scale")} />
+              </div>
+            </div>
+
+            <SectionDivider title="Notes" />
+            <div>
+              <FieldLabel>Additional Notes / Special Requirements</FieldLabel>
+              <textarea className={`${inputCls} resize-none`} rows={3}
+                placeholder="Any special scope conditions, site constraints, phasing notes..."
+                value={projectInfo.notes} onChange={set("notes")} />
+            </div>
+          </>
+        )}
       </div>
 
       <div className="mt-8 flex justify-end">
@@ -233,6 +465,20 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
     </div>
   );
 }
+
+const ESSENTIAL_FILE_TYPES = [
+  { label: "Architectural Floor Plans", desc: "Primary floor plan sheets showing room layout, dimensions, and millwork callouts" },
+  { label: "Interior Elevations", desc: "Wall elevations showing cabinet heights, panel details, and millwork dimensions" },
+];
+const RECOMMENDED_FILE_TYPES = [
+  { label: "Millwork Detail Sheets", desc: "Section details, edge profiles, joinery, and custom millwork construction" },
+  { label: "Finish Schedule", desc: "Material specifications, veneer, laminate, and hardware finish callouts" },
+  { label: "Door Schedule", desc: "Door types, sizes, frame specs, and hardware group assignments" },
+  { label: "Specifications (Div 6/12)", desc: "Written specs for architectural woodwork and furnishings" },
+  { label: "Reflected Ceiling Plans", desc: "Ceiling-mounted millwork, soffits, bulkheads, light troughs" },
+  { label: "Hardware Schedule", desc: "Hardware sets, hinge types, pulls, locks, and closing mechanisms" },
+  { label: "Keynote Legend / Abbreviations", desc: "Drawing keynotes and abbreviation references used on sheets" },
+];
 
 function Step2Upload({ state, setState, onAnalyse }: {
   state: WizardState;
@@ -258,7 +504,8 @@ function Step2Upload({ state, setState, onAnalyse }: {
   }, []);
 
   const totalSize = state.files.reduce((s, f) => s + f.size, 0);
-  const canContinue = state.files.length > 0;
+  const hasLinked = state.linkedFiles.length > 0;
+  const canContinue = state.files.length > 0 || hasLinked;
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -267,8 +514,32 @@ function Step2Upload({ state, setState, onAnalyse }: {
           <Upload size={26} className="text-[#C9A84C]" />
         </div>
         <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Architectural Drawings</h2>
-        <p className="text-gray-500 mt-1 text-sm">Upload PDF floor plans, elevations, and details for scope analysis</p>
+        <p className="text-gray-500 mt-1 text-sm">
+          Upload PDF drawings for scope analysis.{" "}
+          {state.projectInfo.project_name && (
+            <span className="text-[#0D2B45] font-medium">Project: {state.projectInfo.project_name}</span>
+          )}
+        </p>
       </div>
+
+      {hasLinked && (
+        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Link2 size={14} className="text-emerald-600" />
+            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+              Files from Linked Project ({state.linkedFiles.length})
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {state.linkedFiles.map(f => (
+              <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-white text-emerald-700 border border-emerald-200 rounded font-medium">
+                <FileText size={10} /> {f.name}
+              </span>
+            ))}
+          </div>
+          <p className="text-[10px] text-emerald-600">These files from your existing project will be included automatically. Upload additional drawings below if needed.</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
         <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
@@ -276,17 +547,18 @@ function Step2Upload({ state, setState, onAnalyse }: {
             <div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center">
               <span className="text-white text-[9px] font-black">!</span>
             </div>
-            <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Essential</span>
+            <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Essential Drawings</span>
           </div>
-          <ul className="space-y-2 text-xs">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 size={12} className="text-[#0D2B45] mt-0.5 shrink-0" />
-              <div><p className="font-semibold text-[#0D2B45]">Floor Plans</p><p className="text-[10px] text-gray-400">Layout with room names and dimensions</p></div>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 size={12} className="text-[#0D2B45] mt-0.5 shrink-0" />
-              <div><p className="font-semibold text-[#0D2B45]">Interior Elevations</p><p className="text-[10px] text-gray-400">Wall elevations showing millwork</p></div>
-            </li>
+          <ul className="space-y-2">
+            {ESSENTIAL_FILE_TYPES.map(ft => (
+              <li key={ft.label} className="flex items-start gap-2">
+                <CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p>
+                  <p className="text-[10px] text-gray-400">{ft.desc}</p>
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
         <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
@@ -294,13 +566,16 @@ function Step2Upload({ state, setState, onAnalyse }: {
             <div className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center">
               <span className="text-white text-[9px] font-black">+</span>
             </div>
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Recommended</span>
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Recommended (Optional)</span>
           </div>
-          <ul className="space-y-1.5 text-xs">
-            {["Finish Schedule", "Door Schedule", "Detail Sheets", "Specifications (Div 6/12)", "Hardware Schedule"].map(f => (
-              <li key={f} className="flex items-start gap-2">
+          <ul className="space-y-2">
+            {RECOMMENDED_FILE_TYPES.map(ft => (
+              <li key={ft.label} className="flex items-start gap-2">
                 <div className="w-3 h-3 rounded-full border border-gray-300 mt-0.5 shrink-0" />
-                <span className="text-gray-600">{f}</span>
+                <div>
+                  <p className="text-xs font-medium text-gray-600">{ft.label}</p>
+                  <p className="text-[10px] text-gray-400">{ft.desc}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -322,7 +597,7 @@ function Step2Upload({ state, setState, onAnalyse }: {
           </div>
           <div>
             <p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p>
-            <p className="text-gray-400 text-xs mt-0.5">or click to browse</p>
+            <p className="text-gray-400 text-xs mt-0.5">or click to browse — multiple files supported</p>
           </div>
           <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">Select Files</span>
         </div>
@@ -331,8 +606,10 @@ function Step2Upload({ state, setState, onAnalyse }: {
       {state.files.length > 0 && (
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">{state.files.length} file{state.files.length > 1 ? "s" : ""}</p>
-            <p className="text-xs text-gray-400">{(totalSize / 1024 / 1024).toFixed(1)} MB</p>
+            <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">
+              {state.files.length} new file{state.files.length > 1 ? "s" : ""} selected
+            </p>
+            <p className="text-xs text-gray-400">{(totalSize / 1024 / 1024).toFixed(1)} MB total</p>
           </div>
           {state.files.map(f => (
             <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
@@ -348,6 +625,13 @@ function Step2Upload({ state, setState, onAnalyse }: {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {!canContinue && (
+        <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-center gap-2">
+          <AlertTriangle size={14} className="text-amber-500 shrink-0" />
+          <p className="text-xs text-amber-700">Upload at least one PDF drawing to proceed with scope analysis.</p>
         </div>
       )}
 
@@ -437,7 +721,7 @@ function ColorLegend() {
   );
 }
 
-function ScopeSummaryCards({ items, meta }: { items: ScopeItem[]; meta: ScopeMeta }) {
+function ScopeSummaryCards({ meta }: { meta: ScopeMeta }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
       <div className="bg-white rounded-xl border border-gray-100 p-4 text-center">
@@ -523,11 +807,11 @@ function Step4Results({ state, setState, onDownload, downloading }: {
           <h2 className="text-2xl font-bold text-[#0D2B45]">Scope of Work Results</h2>
           <p className="text-gray-500 text-sm mt-1">{state.meta.project_name || state.projectInfo.project_name}</p>
         </div>
-        <button onClick={() => setState(s => ({ ...s, step: 1, items: [], meta: emptyMeta, files: [], jobId: "", progress: 0 }))}
+        <button onClick={() => setState(s => ({ ...s, step: 1, items: [], meta: emptyMeta, files: [], linkedFiles: [], jobId: "", progress: 0 }))}
           className="text-xs text-gray-400 hover:text-[#0D2B45] transition-colors">New Analysis</button>
       </div>
 
-      <ScopeSummaryCards items={state.items} meta={state.meta} />
+      <ScopeSummaryCards meta={state.meta} />
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-1 space-y-4">
@@ -664,7 +948,7 @@ function Step4Results({ state, setState, onDownload, downloading }: {
                       <td className="px-4 py-3 text-gray-600">{s.sheet_title}</td>
                       <td className="px-4 py-3 text-gray-600">{s.drawing_type}</td>
                       <td className="px-4 py-3 text-center">
-                        {s.has_millwork ? <CheckCircle2 size={14} className="text-emerald-500 mx-auto" /> : <span className="text-gray-300">—</span>}
+                        {s.has_millwork ? <CheckCircle2 size={14} className="text-emerald-500 mx-auto" /> : <span className="text-gray-300">-</span>}
                       </td>
                     </tr>
                   ))}
@@ -698,9 +982,25 @@ export default function ScopeOfWork() {
       fd.append("project_type", state.projectInfo.project_type);
       fd.append("building_type", state.projectInfo.building_type);
       fd.append("notes", state.projectInfo.notes);
+      fd.append("architect_name", state.projectInfo.architect_name);
+      fd.append("general_contractor", state.projectInfo.general_contractor);
+      fd.append("bid_date", state.projectInfo.bid_date);
+      fd.append("project_address", state.projectInfo.project_address);
+      fd.append("square_footage", state.projectInfo.square_footage);
+      fd.append("num_floors", state.projectInfo.num_floors);
+      fd.append("drawing_scale", state.projectInfo.drawing_scale);
+      if (state.projectInfo.scope_inclusions.length > 0) {
+        fd.append("scope_inclusions", JSON.stringify(state.projectInfo.scope_inclusions));
+      }
+      if (state.projectInfo.scope_exclusions) {
+        fd.append("scope_exclusions", state.projectInfo.scope_exclusions);
+      }
+      if (state.projectInfo.linked_project_id) {
+        fd.append("linked_project_id", String(state.projectInfo.linked_project_id));
+      }
       state.files.forEach(f => fd.append("files", f));
 
-      const res = await fetch(`${BASE_URL}/api/scope/analyse`, { method: "POST", body: fd });
+      const res = await fetch(`${BASE_URL}/api/scope/analyse`, { method: "POST", body: fd, credentials: "include" });
       const { jobId, error } = await res.json();
       if (!res.ok || error) throw new Error(error || "Failed to start");
 
@@ -708,7 +1008,7 @@ export default function ScopeOfWork() {
 
       pollRef.current = setInterval(async () => {
         try {
-          const r = await fetch(`${BASE_URL}/api/scope/status/${jobId}`);
+          const r = await fetch(`${BASE_URL}/api/scope/status/${jobId}`, { credentials: "include" });
           const data = await r.json();
           setState(s => ({ ...s, progress: data.progress || s.progress, currentStep: data.currentStep || s.currentStep }));
 
@@ -733,6 +1033,7 @@ export default function ScopeOfWork() {
       const res = await fetch(`${BASE_URL}/api/scope/${endpointMap[type]}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ items: state.items, meta: state.meta, projectInfo: state.projectInfo }),
       });
       if (!res.ok) throw new Error("Download failed");
