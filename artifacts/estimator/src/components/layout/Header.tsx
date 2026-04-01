@@ -59,24 +59,6 @@ const services = [
   },
 ];
 
-const tools = [
-  {
-    icon: <DollarSign className="w-5 h-5" />,
-    title: "Online Bid Creator",
-    desc: "AI scope extraction, pricing engine & professional bid package",
-    color: "text-secondary",
-    bg: "bg-secondary/10",
-    href: "/bid-creator",
-  },
-  {
-    icon: <BarChart3 className="w-5 h-5" />,
-    title: "Takeoff Generator",
-    desc: "Standalone millwork quantity takeoff with PDF & Excel export",
-    color: "text-secondary",
-    bg: "bg-secondary/10",
-    href: "/takeoff",
-  },
-];
 
 const upcomingProducts = [
   {
@@ -184,33 +166,6 @@ export function Header() {
                   <div className="p-5">
                     <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1">
                       AI-Powered Tools
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {tools.map((t) => (
-                        <Link
-                          key={t.title}
-                          href={t.href}
-                          className="flex items-start gap-3 rounded-lg px-3 py-3 hover:bg-white/5 transition-colors group/item"
-                        >
-                          <div className={`flex-shrink-0 w-9 h-9 rounded-lg ${t.bg} ${t.color} flex items-center justify-center group-hover/item:scale-110 transition-transform`}>
-                            {t.icon}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-semibold text-white group-hover/item:text-secondary transition-colors">
-                              {t.title}
-                            </div>
-                            <div className="text-[11px] text-white/40 leading-snug mt-0.5">
-                              {t.desc}
-                            </div>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="border-t border-white/5 p-5">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1">
-                      Six Deliverables — One Upload
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {services.map((s) => (
