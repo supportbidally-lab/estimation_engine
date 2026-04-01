@@ -61,7 +61,7 @@ const services = [
 const tools = [
   {
     icon: <Layers className="w-5 h-5" />,
-    title: "Bidally Estimator",
+    title: "Online AI Estimator",
     desc: "Upload drawings → get all 6 deliverables in one go",
     color: "text-secondary",
     bg: "bg-secondary/10",
