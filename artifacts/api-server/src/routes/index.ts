@@ -5,6 +5,7 @@ import estimatorRouter from "./estimator";
 import { takeoffRouter } from "./takeoff";
 import { projectsRouter } from "./projects";
 import { companyProfileRouter } from "./companyProfile";
+import { customParametersRouter } from "./customParameters";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(estimatorRouter);
 router.use("/takeoff", takeoffRouter);
 router.use(projectsRouter);
 router.use(companyProfileRouter);
+router.use(customParametersRouter);
 
 export default router;

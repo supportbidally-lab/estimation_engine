@@ -46,6 +46,7 @@ This React+Vite frontend powers the core platform, offering:
 -   **Learning Center**: A tutorial videos page with category filtering.
 -   **Account Management**: Users can view project history and details, with company profile status card showing setup progress.
 -   **Company Profile Setup (`/setup`)**: 6-step checkpoint wizard — Company Details, Millwork Specialties, Operations & Capabilities, Software & Tools, Pricing & Rates, Past Project History. Auto-detects experience level (established/growing/emerging/newbie). Requires minimum 5 past projects for full calibration. Progress saved per step.
+-   **Custom Parameters (`/custom-parameters`)**: Per-account custom parameter requests. Users can request missing parameters (with name, description, category, data type, unit), see suggestions, track status (requested→approved→active), and set values for approved parameters. Status-based server-side enforcement prevents value changes on pending/rejected params and deletion of active/approved params.
 -   **Deliverables**: Provides multiple download options for comprehensive PDF/Excel reports, including combined and individual deliverable files.
 
 ### API Server (`artifacts/api-server`)
@@ -56,13 +57,14 @@ The Express API server handles:
 -   **Takeoff Endpoints**: `POST /api/takeoff/analyse` (background AI takeoff), `GET /api/takeoff/status/:jobId` (poll takeoff status), `POST /api/takeoff/download-pdf`, `POST /api/takeoff/download-excel`.
 -   **Project Management**: `GET /api/projects` (user projects), `GET /api/projects/:id` (project details).
 -   **Company Profile**: `GET /api/company-profile` (get profile), `PUT /api/company-profile` (upsert with step-based field whitelisting).
+-   **Custom Parameters**: `GET /api/custom-parameters` (list user's params), `POST /api/custom-parameters` (request new), `PUT /api/custom-parameters/:id` (update value for approved/active), `DELETE /api/custom-parameters/:id` (remove requested/rejected only).
 -   **Authentication**: Replit OIDC login/logout/callback, user session management.
 -   **Health Check**: `GET /health` endpoint.
 
 ## System Design Choices
 
 -   **Monorepo Strategy**: Centralized dependency management and simplified cross-package imports.
--   **Database Schema**: `users`, `sessions`, `projects`, `company_profiles` tables. `projects` table stores `scopeData`, `estimateParams`, and `projectInfoData` as `jsonb`. `company_profiles` stores company info, millwork specialties, operations config, software stack, pricing/rates, and past project history with checkpoint-based completion tracking.
+-   **Database Schema**: `users`, `sessions`, `projects`, `company_profiles`, `custom_parameters` tables. `projects` table stores `scopeData`, `estimateParams`, and `projectInfoData` as `jsonb`. `company_profiles` stores company info, millwork specialties, operations config, software stack, pricing/rates, and past project history with checkpoint-based completion tracking.
 -   **AI Analysis Output**: Standardized JSON schema for AI results, encompassing project metadata, scope breakdown (levels, rooms, items), RFIs, risk analysis, and an executive project report.
 -   **Authentication**: Replit OIDC for secure user authentication and session management.
 -   **Environment Variables**: Managed via Replit for API keys and sensitive configuration.

@@ -6,6 +6,7 @@ import { Button, Card, CardContent } from "@/components/ui";
 import {
   User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
   ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -207,6 +208,22 @@ export default function Account() {
                     </Link>
                   </div>
                 )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-secondary" /> Custom Parameters
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Request parameters specific to your business that aren't in the standard setup.
+                </p>
+                <Link href="/custom-parameters">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <SlidersHorizontal className="w-3 h-3" /> Manage Parameters
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
           </div>

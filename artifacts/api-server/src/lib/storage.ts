@@ -1,5 +1,5 @@
-import { db, usersTable, projectsTable, companyProfilesTable, type InsertProject, type InsertCompanyProfile } from "@workspace/db";
-import { eq, sql, desc } from "drizzle-orm";
+import { db, usersTable, projectsTable, companyProfilesTable, customParametersTable, type InsertProject, type InsertCompanyProfile, type InsertCustomParameter } from "@workspace/db";
+import { eq, sql, desc, and } from "drizzle-orm";
 
 export class Storage {
   async getProduct(productId: string) {
@@ -140,6 +140,38 @@ export class Storage {
       .values({ userId, ...data })
       .returning();
     return created;
+  }
+
+  async getUserCustomParameters(userId: string) {
+    return db.select().from(customParametersTable)
+      .where(eq(customParametersTable.userId, userId))
+      .orderBy(desc(customParametersTable.createdAt));
+  }
+
+  async getCustomParameterById(id: number) {
+    const [param] = await db.select().from(customParametersTable)
+      .where(eq(customParametersTable.id, id));
+    return param || null;
+  }
+
+  async createCustomParameter(data: InsertCustomParameter) {
+    const [param] = await db.insert(customParametersTable).values(data).returning();
+    return param;
+  }
+
+  async updateCustomParameter(id: number, userId: string, data: Partial<Omit<InsertCustomParameter, "id" | "userId" | "createdAt" | "updatedAt">>) {
+    const [updated] = await db.update(customParametersTable)
+      .set(data)
+      .where(and(eq(customParametersTable.id, id), eq(customParametersTable.userId, userId)))
+      .returning();
+    return updated || null;
+  }
+
+  async deleteCustomParameter(id: number, userId: string) {
+    const [deleted] = await db.delete(customParametersTable)
+      .where(and(eq(customParametersTable.id, id), eq(customParametersTable.userId, userId)))
+      .returning();
+    return deleted || null;
   }
 
   async updateProjectEmail(projectId: number, emailId: string, refNum: string) {

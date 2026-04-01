@@ -108,9 +108,28 @@ export const companyProfilesTable = pgTable("company_profiles", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
+export const customParametersTable = pgTable("custom_parameters", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  parameterName: varchar("parameter_name").notNull(),
+  description: text("description"),
+  category: varchar("category").notNull(),
+  dataType: varchar("data_type").notNull().default("text"),
+  options: jsonb("options").$type<string[]>(),
+  defaultValue: text("default_value"),
+  currentValue: text("current_value"),
+  unit: varchar("unit"),
+  status: varchar("status").notNull().default("requested"),
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
 export type Project = typeof projectsTable.$inferSelect;
 export type InsertCompanyProfile = typeof companyProfilesTable.$inferInsert;
 export type CompanyProfile = typeof companyProfilesTable.$inferSelect;
+export type InsertCustomParameter = typeof customParametersTable.$inferInsert;
+export type CustomParameter = typeof customParametersTable.$inferSelect;
