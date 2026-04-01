@@ -54,7 +54,7 @@ This React+Vite frontend powers the core platform, offering:
 The Express API server handles:
 
 -   **Estimator Endpoints**: `POST /api/analyse` (AI analysis), `POST /api/generate` (estimate calculation, report generation, email), `POST /api/generate-deliverable` (individual deliverable PDFs), `GET /api/download/:id` (file serving), `POST /api/email` (email sending).
--   **Takeoff Endpoints**: `POST /api/takeoff/analyse` (background AI takeoff), `GET /api/takeoff/status/:jobId` (poll takeoff status), `POST /api/takeoff/download-pdf`, `POST /api/takeoff/download-excel`.
+-   **Takeoff Endpoints**: `POST /api/takeoff/analyse` (background AI takeoff with confidence scoring, hardware schedule, missing info alerts, assumptions log), `GET /api/takeoff/status/:jobId` (poll takeoff status), `POST /api/takeoff/download-pdf` (enhanced PDF with confidence summary, missing info alerts, assumptions log, hardware schedule pages), `POST /api/takeoff/download-excel` (enhanced Excel with confidence color coding, cost column, hardware schedule tab, assumptions tab), `POST /api/takeoff/download-csv` (CSV export compatible with Cabinet Vision/Microvellum).
 -   **Project Management**: `GET /api/projects` (user projects), `GET /api/projects/:id` (project details).
 -   **Company Profile**: `GET /api/company-profile` (get profile), `PUT /api/company-profile` (upsert with step-based field whitelisting).
 -   **Custom Parameters**: `GET /api/custom-parameters` (list user's params), `POST /api/custom-parameters` (request new), `PUT /api/custom-parameters/:id` (update value for approved/active), `DELETE /api/custom-parameters/:id` (remove requested/rejected only).
@@ -66,6 +66,7 @@ The Express API server handles:
 -   **Monorepo Strategy**: Centralized dependency management and simplified cross-package imports.
 -   **Database Schema**: `users`, `sessions`, `projects`, `company_profiles`, `custom_parameters` tables. `projects` table stores `scopeData`, `estimateParams`, and `projectInfoData` as `jsonb`. `company_profiles` stores company info, millwork specialties, operations config, software stack, pricing/rates, and past project history with checkpoint-based completion tracking.
 -   **AI Analysis Output**: Standardized JSON schema for AI results, encompassing project metadata, scope breakdown (levels, rooms, items), RFIs, risk analysis, and an executive project report.
+-   **Takeoff Types**: `TakeoffItem` includes confidence (High/Medium/Low), confidence_reason, fabrication_type (Custom/Off-the-Shelf/Modified Standard/Unknown), awi_grade_tag, revision_flag, and supports units EA/LF/SF/CF/SET. `TakeoffMeta` includes sheets_analyzed, title_block (project_name, architect, date, revision, sheet_numbers), missing_info_alerts (type, description, severity, sheet_ref), assumptions (item_ref, what_was_assumed, basis), and hardware_schedule (item_name, associated_cabinet, quantity, type, notes). 15 categories including "Blocking / Solid Components".
 -   **Authentication**: Replit OIDC for secure user authentication and session management.
 -   **Environment Variables**: Managed via Replit for API keys and sensitive configuration.
 

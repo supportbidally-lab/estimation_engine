@@ -12,10 +12,17 @@ export const TAKEOFF_CATEGORIES = [
   "Window Stools / Sills",
   "Specialty Millwork",
   "Hardware",
+  "Blocking / Solid Components",
   "Other",
 ] as const;
 
 export type TakeoffCategory = (typeof TAKEOFF_CATEGORIES)[number];
+
+export const VALID_UNITS = ["EA", "LF", "SF", "CF", "SET"] as const;
+export type TakeoffUnit = (typeof VALID_UNITS)[number];
+
+export type ConfidenceLevel = "High" | "Medium" | "Low";
+export type FabricationType = "Custom Fabrication" | "Off-the-Shelf" | "Modified Standard" | "Unknown";
 
 export interface TakeoffItem {
   item_name: string;
@@ -25,12 +32,46 @@ export interface TakeoffItem {
   height_inches: number;
   depth_inches: number;
   quantity: number;
-  unit: "EA" | "LF" | "SF" | "SET";
+  unit: TakeoffUnit | string;
   material: string;
   finish: string;
   notes: string;
   sheet_ref: string;
   complexity: "Simple" | "Medium" | "Complex";
+  confidence: ConfidenceLevel;
+  confidence_reason: string;
+  fabrication_type: FabricationType;
+  awi_grade_tag: string;
+  revision_flag: boolean;
+}
+
+export interface MissingInfoAlert {
+  type: string;
+  description: string;
+  severity: "Critical" | "Warning" | "Info";
+  sheet_ref: string;
+}
+
+export interface Assumption {
+  item_ref: string;
+  what_was_assumed: string;
+  basis: string;
+}
+
+export interface TitleBlock {
+  project_name: string;
+  architect: string;
+  date: string;
+  revision: string;
+  sheet_numbers: string[];
+}
+
+export interface HardwareScheduleItem {
+  item_name: string;
+  associated_cabinet: string;
+  quantity: number;
+  type: string;
+  notes: string;
 }
 
 export interface TakeoffMeta {
@@ -38,7 +79,12 @@ export interface TakeoffMeta {
   drawing_type: string;
   scale: string;
   general_notes: string;
-  drawing_confidence: "High" | "Medium" | "Low";
+  drawing_confidence: ConfidenceLevel;
+  sheets_analyzed: number;
+  title_block: TitleBlock;
+  missing_info_alerts: MissingInfoAlert[];
+  assumptions: Assumption[];
+  hardware_schedule: HardwareScheduleItem[];
 }
 
 export interface ProjectInfo {
@@ -70,4 +116,79 @@ export function dimStr(item: TakeoffItem): string {
 
 export function totalQty(items: TakeoffItem[]): number {
   return items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+}
+
+export function groupByRoom(items: TakeoffItem[]): Record<string, TakeoffItem[]> {
+  const grouped: Record<string, TakeoffItem[]> = {};
+  for (const item of items) {
+    const room = item.location || "Unspecified";
+    if (!grouped[room]) grouped[room] = [];
+    grouped[room].push(item);
+  }
+  return grouped;
+}
+
+export function confidenceStats(items: TakeoffItem[]): { high: number; medium: number; low: number } {
+  return items.reduce(
+    (acc, i) => {
+      const c = i.confidence || "Medium";
+      if (c === "High") acc.high++;
+      else if (c === "Medium") acc.medium++;
+      else acc.low++;
+      return acc;
+    },
+    { high: 0, medium: 0, low: 0 }
+  );
+}
+
+export function generateCSV(items: TakeoffItem[], meta: TakeoffMeta, projectInfo: ProjectInfo): string {
+  const headers = [
+    "Row #", "Category", "Item Description", "Location",
+    "Width (in)", "Height (in)", "Depth (in)", "Quantity", "Unit",
+    "Material", "Finish", "Complexity", "Confidence", "Confidence Reason",
+    "Fabrication Type", "AWI Grade", "Sheet Ref", "Revision Flag",
+    "Notes", "Cost (enter)",
+  ];
+
+  const escape = (val: string) => {
+    if (val.includes(",") || val.includes('"') || val.includes("\n")) {
+      return `"${val.replace(/"/g, '""')}"`;
+    }
+    return val;
+  };
+
+  const rows = items.map((item, i) => [
+    String(i + 1),
+    escape(item.category),
+    escape(item.item_name),
+    escape(item.location),
+    String(item.width_inches || ""),
+    String(item.height_inches || ""),
+    String(item.depth_inches || ""),
+    String(item.quantity),
+    item.unit,
+    escape(item.material),
+    escape(item.finish),
+    item.complexity,
+    item.confidence || "Medium",
+    escape(item.confidence_reason || ""),
+    escape(item.fabrication_type || "Unknown"),
+    escape(item.awi_grade_tag || ""),
+    escape(item.sheet_ref || ""),
+    item.revision_flag ? "YES" : "",
+    escape(item.notes || ""),
+    "",
+  ].join(","));
+
+  const metaLines = [
+    `# Project: ${projectInfo.project_name || meta.project_name || ""}`,
+    `# Client: ${projectInfo.client_name || ""}`,
+    `# AWI Grade: ${projectInfo.awi_grade || "Premium"}`,
+    `# Generated: ${new Date().toISOString()}`,
+    `# AI Confidence: ${meta.drawing_confidence}`,
+    `# Total Items: ${items.length}`,
+    "",
+  ];
+
+  return [...metaLines, headers.join(","), ...rows].join("\n");
 }

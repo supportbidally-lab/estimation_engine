@@ -4,7 +4,8 @@ import {
   Upload, FileText, Cpu, Download, ChevronRight,
   ChevronLeft, CheckCircle2, AlertCircle, Loader2,
   BarChart3, Layers, Package, FileSpreadsheet, X,
-  Building2, User, Tag, StickyNote, Zap, ArrowRight
+  Building2, User, Tag, StickyNote, Zap, ArrowRight,
+  Shield, AlertTriangle, Info, Wrench, FileDown
 } from "lucide-react";
 
 interface TakeoffItem {
@@ -21,6 +22,40 @@ interface TakeoffItem {
   notes: string;
   sheet_ref: string;
   complexity: "Simple" | "Medium" | "Complex";
+  confidence: "High" | "Medium" | "Low";
+  confidence_reason: string;
+  fabrication_type: string;
+  awi_grade_tag: string;
+  revision_flag: boolean;
+}
+
+interface MissingInfoAlert {
+  type: string;
+  description: string;
+  severity: "Critical" | "Warning" | "Info";
+  sheet_ref: string;
+}
+
+interface Assumption {
+  item_ref: string;
+  what_was_assumed: string;
+  basis: string;
+}
+
+interface HardwareScheduleItem {
+  item_name: string;
+  associated_cabinet: string;
+  quantity: number;
+  type: string;
+  notes: string;
+}
+
+interface TitleBlock {
+  project_name: string;
+  architect: string;
+  date: string;
+  revision: string;
+  sheet_numbers: string[];
 }
 
 interface TakeoffMeta {
@@ -29,6 +64,11 @@ interface TakeoffMeta {
   scale: string;
   general_notes: string;
   drawing_confidence: "High" | "Medium" | "Low";
+  sheets_analyzed: number;
+  title_block: TitleBlock;
+  missing_info_alerts: MissingInfoAlert[];
+  assumptions: Assumption[];
+  hardware_schedule: HardwareScheduleItem[];
 }
 
 interface ProjectInfo {
@@ -50,13 +90,26 @@ interface WizardState {
   error: string;
 }
 
+const emptyMeta: TakeoffMeta = {
+  project_name: "",
+  drawing_type: "Mixed",
+  scale: "Unknown",
+  general_notes: "",
+  drawing_confidence: "Medium",
+  sheets_analyzed: 0,
+  title_block: { project_name: "", architect: "", date: "", revision: "", sheet_numbers: [] },
+  missing_info_alerts: [],
+  assumptions: [],
+  hardware_schedule: [],
+};
+
 const INITIAL_STATE: WizardState = {
   step: 1,
   projectInfo: { client_name: "", project_name: "", awi_grade: "Premium", notes: "" },
   files: [],
   jobId: "",
   items: [],
-  meta: { project_name: "", drawing_type: "Mixed", scale: "Unknown", general_notes: "", drawing_confidence: "Medium" },
+  meta: emptyMeta,
   progress: 0,
   currentStep: "",
   error: "",
@@ -87,10 +140,41 @@ function dimStr(item: TakeoffItem) {
   return parts.join(" × ") || "—";
 }
 
+function confidenceStats(items: TakeoffItem[]) {
+  return items.reduce(
+    (acc, i) => {
+      const c = i.confidence || "Medium";
+      if (c === "High") acc.high++;
+      else if (c === "Medium") acc.medium++;
+      else acc.low++;
+      return acc;
+    },
+    { high: 0, medium: 0, low: 0 }
+  );
+}
+
 const complexityColor: Record<string, string> = {
   Simple: "text-emerald-600 bg-emerald-50",
   Medium: "text-orange-500 bg-orange-50",
   Complex: "text-red-600 bg-red-50",
+};
+
+const confidenceColor: Record<string, string> = {
+  High: "text-emerald-600 bg-emerald-50 border-emerald-200",
+  Medium: "text-orange-500 bg-orange-50 border-orange-200",
+  Low: "text-red-600 bg-red-50 border-red-200",
+};
+
+const severityIcon: Record<string, typeof AlertCircle> = {
+  Critical: AlertCircle,
+  Warning: AlertTriangle,
+  Info: Info,
+};
+
+const severityStyle: Record<string, string> = {
+  Critical: "text-red-600 bg-red-50 border-red-200",
+  Warning: "text-orange-500 bg-orange-50 border-orange-200",
+  Info: "text-blue-500 bg-blue-50 border-blue-200",
 };
 
 function StepIndicator({ step, current }: { step: number; current: number }) {
@@ -330,6 +414,9 @@ function Step3Analysis({ state }: { state: WizardState }) {
     "Converting pages to visual data…",
     "Identifying millwork elements…",
     "Extracting dimensions and specs…",
+    "Analyzing confidence levels…",
+    "Detecting missing information…",
+    "Generating hardware schedule…",
     "Categorizing items…",
     "Finalizing takeoff…",
   ];
@@ -357,7 +444,7 @@ function Step3Analysis({ state }: { state: WizardState }) {
         <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/30 animate-ping" />
       </div>
       <h2 className="text-2xl font-bold text-[#0D2B45] mb-2">AI Analyzing Drawings</h2>
-      <p className="text-gray-500 text-sm mb-8">Claude Vision is reading your architectural drawings and extracting every millwork item.</p>
+      <p className="text-gray-500 text-sm mb-8">Claude Vision is reading your architectural drawings and extracting every millwork item with confidence scoring.</p>
 
       <div className="w-full bg-gray-100 rounded-full h-3 mb-3 overflow-hidden">
         <div
@@ -385,18 +472,159 @@ function Step3Analysis({ state }: { state: WizardState }) {
   );
 }
 
-function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloading }: {
+function ConfidenceBadge({ level }: { level: string }) {
+  const cls = confidenceColor[level] || confidenceColor.Medium;
+  return (
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold border ${cls}`}>
+      {level === "High" && <Shield size={10} />}
+      {level === "Medium" && <AlertTriangle size={10} />}
+      {level === "Low" && <AlertCircle size={10} />}
+      {level}
+    </span>
+  );
+}
+
+function MissingInfoPanel({ alerts }: { alerts: MissingInfoAlert[] }) {
+  if (!alerts || alerts.length === 0) return null;
+
+  const critical = alerts.filter(a => a.severity === "Critical");
+  const warnings = alerts.filter(a => a.severity === "Warning");
+  const infos = alerts.filter(a => a.severity === "Info");
+  const sorted = [...critical, ...warnings, ...infos];
+
+  return (
+    <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden mb-6">
+      <div className="px-5 py-3 bg-red-50 border-b border-red-100 flex items-center gap-2">
+        <AlertCircle size={16} className="text-red-500" />
+        <span className="text-sm font-semibold text-red-700">Missing Information Alerts ({alerts.length})</span>
+        {critical.length > 0 && (
+          <span className="ml-auto text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-full">
+            {critical.length} Critical
+          </span>
+        )}
+      </div>
+      <div className="divide-y divide-gray-50 max-h-60 overflow-y-auto">
+        {sorted.map((alert, i) => {
+          const SevIcon = severityIcon[alert.severity] || Info;
+          const style = severityStyle[alert.severity] || severityStyle.Info;
+          return (
+            <div key={i} className="flex items-start gap-3 px-5 py-3">
+              <div className={`mt-0.5 p-1 rounded ${style}`}>
+                <SevIcon size={12} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-[#0D2B45]">{alert.type}</span>
+                  {alert.sheet_ref && (
+                    <span className="text-xs text-gray-400">Sheet: {alert.sheet_ref}</span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mt-0.5">{alert.description}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AssumptionsPanel({ assumptions }: { assumptions: Assumption[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!assumptions || assumptions.length === 0) return null;
+
+  const shown = expanded ? assumptions : assumptions.slice(0, 5);
+
+  return (
+    <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden mb-6">
+      <div className="px-5 py-3 bg-blue-50 border-b border-blue-100 flex items-center gap-2">
+        <Info size={16} className="text-blue-500" />
+        <span className="text-sm font-semibold text-blue-700">AI Assumptions ({assumptions.length})</span>
+        <span className="ml-auto text-xs text-blue-500">Verify against drawings</span>
+      </div>
+      <div className="divide-y divide-gray-50">
+        {shown.map((a, i) => (
+          <div key={i} className="px-5 py-2.5 flex gap-4">
+            <span className="text-xs font-mono text-gray-400 w-5 shrink-0">{i + 1}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-[#0D2B45]">{a.item_ref}</p>
+              <p className="text-xs text-gray-500">{a.what_was_assumed}</p>
+            </div>
+            <div className="text-xs text-gray-400 shrink-0 max-w-[200px] text-right">{a.basis}</div>
+          </div>
+        ))}
+      </div>
+      {assumptions.length > 5 && (
+        <button onClick={() => setExpanded(!expanded)}
+          className="w-full py-2 text-xs text-blue-500 hover:text-blue-700 font-medium border-t border-gray-100">
+          {expanded ? "Show fewer" : `Show all ${assumptions.length} assumptions`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function HardwarePanel({ schedule }: { schedule: HardwareScheduleItem[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!schedule || schedule.length === 0) return null;
+
+  const totalHw = schedule.reduce((s, h) => s + h.quantity, 0);
+
+  return (
+    <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden mb-6">
+      <div className="px-5 py-3 bg-[#C9A84C]/10 border-b border-[#C9A84C]/20 flex items-center gap-2">
+        <Wrench size={16} className="text-[#C9A84C]" />
+        <span className="text-sm font-semibold text-[#0D2B45]">Hardware Schedule ({totalHw} pcs)</span>
+        <span className="ml-auto text-xs text-gray-400">{schedule.length} line items</span>
+      </div>
+      {expanded && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-[#C9A84C]/20 text-[#0D2B45]">
+                {["Hardware Item", "Cabinet", "Qty", "Type", "Notes"].map(h => (
+                  <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {schedule.map((h, i) => (
+                <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}>
+                  <td className="px-3 py-2 font-medium text-[#0D2B45]">{h.item_name}</td>
+                  <td className="px-3 py-2 text-gray-500">{h.associated_cabinet}</td>
+                  <td className="px-3 py-2 text-center font-bold">{h.quantity}</td>
+                  <td className="px-3 py-2 text-gray-500">{h.type}</td>
+                  <td className="px-3 py-2 text-gray-400">{h.notes || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <button onClick={() => setExpanded(!expanded)}
+        className="w-full py-2 text-xs text-[#C9A84C] hover:text-[#0D2B45] font-medium border-t border-gray-100">
+        {expanded ? "Collapse" : "View hardware schedule"}
+      </button>
+    </div>
+  );
+}
+
+function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownloadCSV, downloading }: {
   state: WizardState;
   setState: React.Dispatch<React.SetStateAction<WizardState>>;
   onDownloadPDF: () => void;
   onDownloadExcel: () => void;
-  downloading: { pdf: boolean; excel: boolean };
+  onDownloadCSV: () => void;
+  downloading: { pdf: boolean; excel: boolean; csv: boolean };
 }) {
   const [activeTab, setActiveTab] = useState<"summary" | "detail">("summary");
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
   const grouped = groupByCategory(state.items);
   const totalQ = totalQty(state.items);
   const catCount = Object.keys(grouped).length;
+  const stats = confidenceStats(state.items);
 
   const confColor = { High: "text-emerald-600 bg-emerald-50", Medium: "text-orange-500 bg-orange-50", Low: "text-red-500 bg-red-50" };
 
@@ -408,15 +636,19 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
         </div>
         <h2 className="text-2xl font-bold text-[#0D2B45]">Takeoff Complete</h2>
         <p className="text-gray-500 mt-1 text-sm">{state.projectInfo.project_name || state.meta.project_name}</p>
+        {state.meta.title_block?.architect && (
+          <p className="text-xs text-gray-400 mt-1">Architect: {state.meta.title_block.architect} | Sheets: {state.meta.sheets_analyzed || "—"}</p>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
         {[
           { label: "Line Items", value: state.items.length, icon: Package },
           { label: "Total Qty", value: totalQ.toLocaleString(), icon: Layers },
           { label: "Categories", value: catCount, icon: Tag },
           { label: "Confidence", value: state.meta.drawing_confidence,
-            icon: CheckCircle2, extra: confColor[state.meta.drawing_confidence] },
+            icon: Shield, extra: confColor[state.meta.drawing_confidence] },
+          { label: "Sheets", value: state.meta.sheets_analyzed || "—", icon: FileText },
         ].map(({ label, value, icon: Icon, extra }) => (
           <div key={label} className="bg-white border border-gray-100 rounded-xl p-4 text-center shadow-sm">
             <Icon size={18} className="text-[#C9A84C] mx-auto mb-1" />
@@ -425,6 +657,25 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
           </div>
         ))}
       </div>
+
+      <div className="grid grid-cols-3 gap-2 mb-6">
+        <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-3 text-center">
+          <p className="text-lg font-bold text-emerald-600">{stats.high}</p>
+          <p className="text-xs text-emerald-600 font-medium">High Confidence</p>
+        </div>
+        <div className="bg-orange-50 border border-orange-100 rounded-lg p-3 text-center">
+          <p className="text-lg font-bold text-orange-500">{stats.medium}</p>
+          <p className="text-xs text-orange-500 font-medium">Medium Confidence</p>
+        </div>
+        <div className="bg-red-50 border border-red-100 rounded-lg p-3 text-center">
+          <p className="text-lg font-bold text-red-600">{stats.low}</p>
+          <p className="text-xs text-red-600 font-medium">Low — Verify</p>
+        </div>
+      </div>
+
+      <MissingInfoPanel alerts={state.meta.missing_info_alerts} />
+      <AssumptionsPanel assumptions={state.meta.assumptions} />
+      <HardwarePanel schedule={state.meta.hardware_schedule} />
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <button onClick={onDownloadPDF} disabled={downloading.pdf}
@@ -438,6 +689,12 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
             hover:bg-[#C9A84C]/90 disabled:opacity-60 transition-all shadow-sm">
           {downloading.excel ? <Loader2 size={18} className="animate-spin" /> : <FileSpreadsheet size={18} />}
           {downloading.excel ? "Generating Excel…" : "Download Excel BOM"}
+        </button>
+        <button onClick={onDownloadCSV} disabled={downloading.csv}
+          className="flex items-center justify-center gap-2 py-4 px-6 border-2 border-gray-200 text-gray-600 rounded-xl font-semibold
+            hover:border-[#0D2B45] hover:text-[#0D2B45] disabled:opacity-60 transition-all">
+          {downloading.csv ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}
+          {downloading.csv ? "Exporting…" : "CSV"}
         </button>
       </div>
 
@@ -460,13 +717,15 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
                   <th className="text-left px-4 py-2.5 rounded-tl-lg text-xs font-semibold">Category</th>
                   <th className="text-center px-4 py-2.5 text-xs font-semibold">Items</th>
                   <th className="text-center px-4 py-2.5 text-xs font-semibold">Total Qty</th>
-                  <th className="text-center px-4 py-2.5 rounded-tr-lg text-xs font-semibold">% of Scope</th>
+                  <th className="text-center px-4 py-2.5 text-xs font-semibold">% of Scope</th>
+                  <th className="text-center px-4 py-2.5 rounded-tr-lg text-xs font-semibold">High Conf.</th>
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(grouped).map(([cat, citems], i) => {
                   const qty = totalQty(citems);
                   const pct = totalQ ? ((qty / totalQ) * 100).toFixed(1) : "0";
+                  const highConf = citems.filter(it => (it.confidence || "Medium") === "High").length;
                   return (
                     <tr key={cat} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                       <td className="px-4 py-2.5 text-[#0D2B45] font-medium">{cat}</td>
@@ -480,6 +739,9 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
                           <span className="text-xs text-gray-500">{pct}%</span>
                         </div>
                       </td>
+                      <td className="px-4 py-2.5 text-center">
+                        <span className="text-xs font-bold text-emerald-600">{highConf}/{citems.length}</span>
+                      </td>
                     </tr>
                   );
                 })}
@@ -488,6 +750,7 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
                   <td className="px-4 py-2.5 text-center text-[#0D2B45]">{state.items.length}</td>
                   <td className="px-4 py-2.5 text-center text-[#0D2B45]">{totalQ}</td>
                   <td className="px-4 py-2.5 text-center text-[#0D2B45]">100%</td>
+                  <td className="px-4 py-2.5 text-center text-emerald-600">{stats.high}/{state.items.length}</td>
                 </tr>
               </tbody>
             </table>
@@ -511,18 +774,21 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
 
                 {expandedCat === cat && (
                   <div className="overflow-x-auto bg-gray-50">
-                    <table className="w-full text-xs min-w-[700px]">
+                    <table className="w-full text-xs min-w-[800px]">
                       <thead>
                         <tr className="bg-[#C9A84C]/20 text-[#0D2B45]">
-                          {["Item", "Location", "Dimensions", "Qty", "Unit", "Material", "Complexity", "Sheet"].map(h => (
+                          {["Item", "Location", "Dimensions", "Qty", "Unit", "Material", "Complexity", "Confidence", "Fab. Type", "Sheet"].map(h => (
                             <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
                         {citems.map((item, i) => (
-                          <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}>
-                            <td className="px-3 py-2 font-medium text-[#0D2B45]">{item.item_name}</td>
+                          <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"} ${item.revision_flag ? "border-l-2 border-l-orange-400" : ""}`}>
+                            <td className="px-3 py-2 font-medium text-[#0D2B45]">
+                              {item.item_name}
+                              {item.revision_flag && <span className="ml-1 text-orange-500 text-xs font-bold">REV</span>}
+                            </td>
                             <td className="px-3 py-2 text-gray-500">{item.location}</td>
                             <td className="px-3 py-2 text-gray-500 font-mono">{dimStr(item)}</td>
                             <td className="px-3 py-2 text-center font-bold text-[#0D2B45]">{item.quantity}</td>
@@ -533,6 +799,10 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
                                 {item.complexity}
                               </span>
                             </td>
+                            <td className="px-3 py-2">
+                              <ConfidenceBadge level={item.confidence || "Medium"} />
+                            </td>
+                            <td className="px-3 py-2 text-gray-400 text-xs">{item.fabrication_type || "—"}</td>
                             <td className="px-3 py-2 text-gray-400">{item.sheet_ref || "—"}</td>
                           </tr>
                         ))}
@@ -559,7 +829,7 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, downloa
 export default function Takeoff() {
   const [, navigate] = useLocation();
   const [state, setState] = useState<WizardState>(INITIAL_STATE);
-  const [downloading, setDownloading] = useState({ pdf: false, excel: false });
+  const [downloading, setDownloading] = useState({ pdf: false, excel: false, csv: false });
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPolling = () => {
@@ -616,10 +886,11 @@ export default function Takeoff() {
     }
   };
 
-  const handleDownload = async (type: "pdf" | "excel") => {
+  const handleDownload = async (type: "pdf" | "excel" | "csv") => {
     setDownloading(d => ({ ...d, [type]: true }));
     try {
-      const endpoint = type === "pdf" ? "download-pdf" : "download-excel";
+      const endpointMap = { pdf: "download-pdf", excel: "download-excel", csv: "download-csv" };
+      const endpoint = endpointMap[type];
       const res = await fetch(`${BASE_URL}/api/takeoff/${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -631,7 +902,8 @@ export default function Takeoff() {
       const a = document.createElement("a");
       a.href = url;
       const name = (state.projectInfo.project_name || "Takeoff").replace(/[^a-zA-Z0-9]/g, "_");
-      a.download = `A2Z_Takeoff_${name}.${type === "pdf" ? "pdf" : "xlsx"}`;
+      const extMap = { pdf: "pdf", excel: "xlsx", csv: "csv" };
+      a.download = `Bidally_Takeoff_${name}.${extMap[type]}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err: any) {
@@ -679,10 +951,10 @@ export default function Takeoff() {
               <span className="text-[#C9A84C]">Takeoff Generator</span>
             </h1>
             <p className="text-gray-300 text-lg mb-8 max-w-xl mx-auto leading-relaxed">
-              Upload architectural PDFs and get a complete millwork takeoff — every cabinet, countertop, trim piece, and hardware item extracted automatically.
+              Upload architectural PDFs and get a complete millwork takeoff — every cabinet, countertop, trim piece, and hardware item extracted with confidence scoring.
             </p>
             <div className="flex flex-wrap justify-center gap-3 mb-2">
-              {["PDF Takeoff Report", "Excel BOM Spreadsheet", "14 AWI Categories", "Dimensions & Specs"].map(b => (
+              {["PDF Takeoff Report", "Excel BOM + CSV", "Confidence Scoring", "Hardware Schedule", "Missing Info Alerts"].map(b => (
                 <span key={b} className="flex items-center gap-1.5 bg-white/10 text-white text-xs px-3 py-1.5 rounded-full font-medium">
                   <CheckCircle2 size={12} className="text-[#C9A84C]" /> {b}
                 </span>
@@ -705,6 +977,7 @@ export default function Takeoff() {
               setState={setState}
               onDownloadPDF={() => handleDownload("pdf")}
               onDownloadExcel={() => handleDownload("excel")}
+              onDownloadCSV={() => handleDownload("csv")}
               downloading={downloading}
             />
           )}

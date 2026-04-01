@@ -6,7 +6,7 @@ import {
   groupByCategory,
   dimStr,
   totalQty,
-  TAKEOFF_CATEGORIES,
+  confidenceStats,
 } from "./takeoffTypes";
 
 const NAVY = "#0D2B45";
@@ -15,6 +15,10 @@ const WHITE = "#FFFFFF";
 const LGRAY = "#F5F5F5";
 const DGRAY = "#333333";
 const MGRAY = "#888888";
+const GREEN = "#27AE60";
+const ORANGE = "#E67E22";
+const RED = "#C0392B";
+const BLUE = "#2980B9";
 
 const PAGE_W = 792;
 const PAGE_H = 612;
@@ -71,7 +75,6 @@ function text(
     bold?: boolean;
     align?: "left" | "center" | "right";
     width?: number;
-    maxLines?: number;
   } = {}
 ) {
   const {
@@ -80,13 +83,11 @@ function text(
     bold = false,
     align = "left",
     width,
-    maxLines,
   } = opts;
   fillColor(doc, color);
   doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(size);
   const textOpts: any = { align, lineBreak: true };
   if (width) textOpts.width = width;
-  if (maxLines) textOpts.ellipsis = true;
   doc.text(str, x, y, textOpts);
 }
 
@@ -96,7 +97,7 @@ function addPageNumber(doc: PDFKit.PDFDocument, pageNum: number) {
     .font("Helvetica")
     .fontSize(7)
     .text(
-      `Page ${pageNum} | A2Z Millwork Takeoff | CONFIDENTIAL`,
+      `Page ${pageNum} | Bidally AI Takeoff | CONFIDENTIAL`,
       MARGIN,
       PAGE_H - 20,
       { width: CONTENT_W, align: "right" }
@@ -111,10 +112,10 @@ function drawHeader(
   rect(doc, 0, 0, PAGE_W, 56, NAVY);
   fillColor(doc, WHITE);
   doc.font("Helvetica-Bold").fontSize(15);
-  doc.text("A2Z MILLWORK DESIGN LLC", MARGIN, 10);
+  doc.text("BIDALLY AI", MARGIN, 10);
   fillColor(doc, GOLD);
   doc.font("Helvetica").fontSize(8);
-  doc.text("AWI Gold Partner | Millwork Drafting & Design", MARGIN, 28);
+  doc.text("A2Z Millwork Design LLC | AWI Gold Partner", MARGIN, 28);
 
   fillColor(doc, WHITE);
   doc.font("Helvetica-Bold").fontSize(13);
@@ -125,9 +126,7 @@ function drawHeader(
   fillColor(doc, GOLD);
   doc.font("Helvetica").fontSize(8);
   doc.text(
-    projectInfo.project_name ||
-      meta.project_name ||
-      "Unnamed Project",
+    projectInfo.project_name || meta.project_name || "Unnamed Project",
     0,
     28,
     { width: PAGE_W, align: "center" }
@@ -148,6 +147,10 @@ function drawHeader(
     align: "right",
   });
   doc.text(`AWI Grade: ${projectInfo.awi_grade || "Premium"}`, PAGE_W - MARGIN - 160, 32, {
+    width: 160,
+    align: "right",
+  });
+  doc.text(`Sheets: ${meta.sheets_analyzed || "—"}`, PAGE_W - MARGIN - 160, 43, {
     width: 160,
     align: "right",
   });
@@ -229,16 +232,18 @@ function drawTableRow(
   cols.forEach((col, i) => {
     const val = vals[i] || "";
     let color = DGRAY;
-    if (val === "Simple") color = "#27AE60";
-    else if (val === "Medium") color = "#E67E22";
-    else if (val === "Complex") color = "#C0392B";
+    if (val === "Simple") color = GREEN;
+    else if (val === "Medium" && col.label === "Complexity") color = ORANGE;
+    else if (val === "Complex") color = RED;
+    else if (val === "High" && col.label === "Conf.") color = GREEN;
+    else if (val === "Medium" && col.label === "Conf.") color = ORANGE;
+    else if (val === "Low") color = RED;
+
+    const isBold = ["Simple", "Medium", "Complex", "High", "Low"].includes(val) &&
+      (col.label === "Complexity" || col.label === "Conf.");
 
     fillColor(doc, color);
-    doc
-      .font(val === "Simple" || val === "Medium" || val === "Complex"
-        ? "Helvetica-Bold"
-        : "Helvetica")
-      .fontSize(7);
+    doc.font(isBold ? "Helvetica-Bold" : "Helvetica").fontSize(7);
     doc.text(val, cx + 3, y + 4, {
       width: col.width - 6,
       align: col.align || "left",
@@ -250,11 +255,125 @@ function drawTableRow(
   return y + rowH;
 }
 
+function drawConfidenceSummary(doc: PDFKit.PDFDocument, items: TakeoffItem[], y: number): number {
+  const stats = confidenceStats(items);
+  const total = items.length;
+
+  rect(doc, MARGIN, y, CONTENT_W, 18, NAVY);
+  fillColor(doc, WHITE);
+  doc.font("Helvetica-Bold").fontSize(9);
+  doc.text("  CONFIDENCE SUMMARY", MARGIN, y + 4, { width: CONTENT_W });
+  y += 20;
+
+  const barW = 200;
+  const barH = 12;
+  const barX = MARGIN + 120;
+
+  const levels = [
+    { label: "High Confidence", count: stats.high, color: GREEN, desc: "Dimensions explicit, items labeled" },
+    { label: "Medium Confidence", count: stats.medium, color: ORANGE, desc: "Estimated from scale or context" },
+    { label: "Low Confidence", count: stats.low, color: RED, desc: "Needs manual verification" },
+  ];
+
+  for (const level of levels) {
+    const pct = total ? (level.count / total) * 100 : 0;
+
+    fillColor(doc, NAVY);
+    doc.font("Helvetica-Bold").fontSize(8);
+    doc.text(level.label, MARGIN, y + 2, { width: 115 });
+
+    rect(doc, barX, y + 1, barW, barH, LGRAY);
+    if (pct > 0) {
+      rect(doc, barX, y + 1, (barW * pct) / 100, barH, level.color);
+    }
+
+    fillColor(doc, DGRAY);
+    doc.font("Helvetica-Bold").fontSize(8);
+    doc.text(`${level.count}`, barX + barW + 8, y + 2, { width: 30 });
+
+    fillColor(doc, MGRAY);
+    doc.font("Helvetica").fontSize(7);
+    doc.text(`(${pct.toFixed(0)}%) — ${level.desc}`, barX + barW + 40, y + 3, { width: 250 });
+
+    y += 18;
+  }
+
+  return y + 6;
+}
+
+function drawMissingInfoAlerts(doc: PDFKit.PDFDocument, meta: TakeoffMeta, y: number, pageNum: number): { y: number; pageNum: number } {
+  const alerts = meta.missing_info_alerts || [];
+  if (alerts.length === 0) return { y, pageNum };
+
+  if (y > PAGE_H - 100) {
+    addPageNumber(doc, pageNum);
+    doc.addPage();
+    pageNum++;
+    drawHeader(doc, meta, {} as ProjectInfo);
+    y = 64;
+  }
+
+  rect(doc, MARGIN, y, CONTENT_W, 18, "#E74C3C");
+  fillColor(doc, WHITE);
+  doc.font("Helvetica-Bold").fontSize(9);
+  doc.text(`  MISSING INFORMATION ALERTS (${alerts.length})`, MARGIN, y + 4, { width: CONTENT_W });
+  y += 20;
+
+  const severityColor: Record<string, string> = { Critical: RED, Warning: ORANGE, Info: BLUE };
+
+  for (const alert of alerts) {
+    if (y > PAGE_H - 40) {
+      addPageNumber(doc, pageNum);
+      doc.addPage();
+      pageNum++;
+      y = 64;
+    }
+
+    const sColor = severityColor[alert.severity] || MGRAY;
+    rect(doc, MARGIN, y, 4, 14, sColor);
+
+    fillColor(doc, sColor);
+    doc.font("Helvetica-Bold").fontSize(7);
+    doc.text(alert.severity.toUpperCase(), MARGIN + 8, y + 1, { width: 50 });
+
+    fillColor(doc, NAVY);
+    doc.font("Helvetica-Bold").fontSize(7);
+    doc.text(alert.type, MARGIN + 62, y + 1, { width: 150 });
+
+    fillColor(doc, DGRAY);
+    doc.font("Helvetica").fontSize(7);
+    doc.text(alert.description, MARGIN + 220, y + 1, { width: CONTENT_W - 280, lineBreak: false, ellipsis: true });
+
+    if (alert.sheet_ref) {
+      fillColor(doc, MGRAY);
+      doc.font("Helvetica").fontSize(6);
+      doc.text(alert.sheet_ref, MARGIN + CONTENT_W - 50, y + 2, { width: 45, align: "right" });
+    }
+
+    y += 16;
+  }
+
+  return { y: y + 6, pageNum };
+}
+
 export async function generateTakeoffPDF(
   items: TakeoffItem[],
   meta: TakeoffMeta,
   projectInfo: ProjectInfo
 ): Promise<Buffer> {
+  const safeMeta: TakeoffMeta = {
+    project_name: meta?.project_name || "",
+    drawing_type: meta?.drawing_type || "Mixed",
+    scale: meta?.scale || "Unknown",
+    general_notes: meta?.general_notes || "",
+    drawing_confidence: meta?.drawing_confidence || "Medium",
+    sheets_analyzed: meta?.sheets_analyzed || 1,
+    title_block: meta?.title_block || { project_name: "", architect: "", date: "", revision: "", sheet_numbers: [] },
+    missing_info_alerts: meta?.missing_info_alerts || [],
+    assumptions: meta?.assumptions || [],
+    hardware_schedule: meta?.hardware_schedule || [],
+  };
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: [PAGE_W, PAGE_H],
@@ -273,9 +392,24 @@ export async function generateTakeoffPDF(
 
     doc.addPage();
     pageNum++;
-    drawHeader(doc, meta, projectInfo);
+    drawHeader(doc, safeMeta, projectInfo);
     let y = 64;
-    y = drawInfoStrip(doc, meta, projectInfo, items, y);
+    y = drawInfoStrip(doc, safeMeta, projectInfo, items, y);
+
+    if (safeMeta.title_block && (safeMeta.title_block.architect || safeMeta.title_block.revision)) {
+      rect(doc, MARGIN, y, CONTENT_W, 18, "#EBF5FB");
+      fillColor(doc, NAVY);
+      doc.font("Helvetica").fontSize(7);
+      const tbParts = [];
+      if (safeMeta.title_block.architect) tbParts.push(`Architect: ${safeMeta.title_block.architect}`);
+      if (safeMeta.title_block.revision) tbParts.push(`Rev: ${safeMeta.title_block.revision}`);
+      if (safeMeta.title_block.date) tbParts.push(`Date: ${safeMeta.title_block.date}`);
+      if (safeMeta.title_block.sheet_numbers.length) tbParts.push(`Sheets: ${safeMeta.title_block.sheet_numbers.join(", ")}`);
+      doc.text(`  ${tbParts.join("  |  ")}`, MARGIN, y + 5, { width: CONTENT_W });
+      y += 22;
+    }
+
+    y = drawConfidenceSummary(doc, items, y);
 
     rect(doc, MARGIN, y, CONTENT_W, 18, NAVY);
     fillColor(doc, WHITE);
@@ -286,10 +420,12 @@ export async function generateTakeoffPDF(
     y += 18;
 
     const sumCols: ColDef[] = [
-      { label: "Category", width: 220 },
-      { label: "Line Items", width: 80, align: "center" },
-      { label: "Total Qty", width: 80, align: "center" },
-      { label: "% of Scope", width: 80, align: "center" },
+      { label: "Category", width: 200 },
+      { label: "Line Items", width: 70, align: "center" },
+      { label: "Total Qty", width: 70, align: "center" },
+      { label: "% of Scope", width: 70, align: "center" },
+      { label: "High Conf.", width: 55, align: "center" },
+      { label: "Rev. Items", width: 55, align: "center" },
     ];
     y = drawTableHeader(doc, sumCols, MARGIN, y);
 
@@ -297,11 +433,13 @@ export async function generateTakeoffPDF(
     for (const [cat, citems] of Object.entries(grouped)) {
       const catQty = totalQty(citems);
       const pct = totalQ ? ((catQty / totalQ) * 100).toFixed(1) + "%" : "0%";
+      const highConf = citems.filter(i => (i.confidence || "Medium") === "High").length;
+      const revItems = citems.filter(i => i.revision_flag).length;
       const bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
       y = drawTableRow(
         doc,
         sumCols,
-        [cat, String(citems.length), String(catQty), pct],
+        [cat, String(citems.length), String(catQty), pct, String(highConf), revItems > 0 ? String(revItems) : "—"],
         MARGIN,
         y,
         bg
@@ -311,50 +449,51 @@ export async function generateTakeoffPDF(
         addPageNumber(doc, pageNum);
         doc.addPage();
         pageNum++;
-        drawHeader(doc, meta, projectInfo);
+        drawHeader(doc, safeMeta, projectInfo);
         y = 64;
         y = drawTableHeader(doc, sumCols, MARGIN, y);
       }
     }
 
-    rect(doc, MARGIN, y, 460, 16, GOLD);
+    const sumTotalW = sumCols.reduce((s, c) => s + c.width, 0);
+    rect(doc, MARGIN, y, sumTotalW, 16, GOLD);
     fillColor(doc, NAVY);
     doc.font("Helvetica-Bold").fontSize(8);
-    doc.text("TOTAL", MARGIN + 3, y + 4, { width: 214 });
-    doc.text(String(items.length), MARGIN + 220 + 3, y + 4, {
-      width: 74,
-      align: "center",
-    });
-    doc.text(String(totalQ), MARGIN + 300 + 3, y + 4, {
-      width: 74,
-      align: "center",
-    });
-    doc.text("100%", MARGIN + 380 + 3, y + 4, { width: 74, align: "center" });
+    doc.text("TOTAL", MARGIN + 3, y + 4, { width: 194 });
+    doc.text(String(items.length), MARGIN + 200 + 3, y + 4, { width: 64, align: "center" });
+    doc.text(String(totalQ), MARGIN + 270 + 3, y + 4, { width: 64, align: "center" });
+    doc.text("100%", MARGIN + 340 + 3, y + 4, { width: 64, align: "center" });
     y += 24;
 
-    if (meta.general_notes) {
+    if (safeMeta.general_notes) {
       fillColor(doc, MGRAY);
       doc.font("Helvetica").fontSize(7);
-      doc.text(`Notes: ${meta.general_notes}`, MARGIN, y, {
+      doc.text(`Notes: ${safeMeta.general_notes}`, MARGIN, y, {
         width: CONTENT_W,
         lineBreak: true,
       });
+      y += 16;
     }
+
+    const alertResult = drawMissingInfoAlerts(doc, safeMeta, y, pageNum);
+    y = alertResult.y;
+    pageNum = alertResult.pageNum;
 
     addPageNumber(doc, pageNum);
 
     const detailCols: ColDef[] = [
-      { label: "#", width: 24, align: "center" },
-      { label: "Item Description", width: 160 },
-      { label: "Location", width: 90 },
-      { label: "Dimensions", width: 90, align: "center" },
-      { label: "Qty", width: 30, align: "center" },
-      { label: "Unit", width: 30, align: "center" },
-      { label: "Material", width: 80 },
-      { label: "Finish", width: 70 },
-      { label: "Complexity", width: 60, align: "center" },
-      { label: "Sheet", width: 40, align: "center" },
-      { label: "Notes", width: 116 },
+      { label: "#", width: 22, align: "center" },
+      { label: "Item Description", width: 130 },
+      { label: "Location", width: 75 },
+      { label: "Dimensions", width: 78, align: "center" },
+      { label: "Qty", width: 28, align: "center" },
+      { label: "Unit", width: 26, align: "center" },
+      { label: "Material", width: 72 },
+      { label: "Finish", width: 60 },
+      { label: "Complexity", width: 52, align: "center" },
+      { label: "Conf.", width: 36, align: "center" },
+      { label: "Sheet", width: 36, align: "center" },
+      { label: "Notes", width: 105 },
     ];
 
     let rowGlobal = 1;
@@ -362,7 +501,7 @@ export async function generateTakeoffPDF(
     for (const [cat, citems] of Object.entries(grouped)) {
       doc.addPage();
       pageNum++;
-      drawHeader(doc, meta, projectInfo);
+      drawHeader(doc, safeMeta, projectInfo);
       y = 64;
 
       rect(doc, MARGIN, y, CONTENT_W, 18, NAVY);
@@ -379,7 +518,7 @@ export async function generateTakeoffPDF(
           addPageNumber(doc, pageNum);
           doc.addPage();
           pageNum++;
-          drawHeader(doc, meta, projectInfo);
+          drawHeader(doc, safeMeta, projectInfo);
           y = 64;
           rect(doc, MARGIN, y, CONTENT_W, 14, NAVY);
           fillColor(doc, GOLD);
@@ -392,7 +531,9 @@ export async function generateTakeoffPDF(
           rowIdx = 0;
         }
 
-        const bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
+        let bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
+        if (item.revision_flag) bg = "#FEF9E7";
+
         y = drawTableRow(
           doc,
           detailCols,
@@ -406,6 +547,7 @@ export async function generateTakeoffPDF(
             item.material,
             item.finish,
             item.complexity,
+            item.confidence || "Medium",
             item.sheet_ref || "—",
             item.notes || "",
           ],
@@ -428,6 +570,92 @@ export async function generateTakeoffPDF(
         { width: CONTENT_W - 6 }
       );
       y += 18;
+
+      addPageNumber(doc, pageNum);
+    }
+
+    const assumptions = safeMeta.assumptions || [];
+    if (assumptions.length > 0) {
+      doc.addPage();
+      pageNum++;
+      drawHeader(doc, safeMeta, projectInfo);
+      y = 64;
+
+      rect(doc, MARGIN, y, CONTENT_W, 18, BLUE);
+      fillColor(doc, WHITE);
+      doc.font("Helvetica-Bold").fontSize(9);
+      doc.text(`  ASSUMPTIONS LOG (${assumptions.length})`, MARGIN, y + 4, { width: CONTENT_W });
+      y += 20;
+
+      fillColor(doc, MGRAY);
+      doc.font("Helvetica").fontSize(7);
+      doc.text(
+        "Items below were estimated by the AI rather than read explicitly from the drawings. Verify these against the actual construction documents.",
+        MARGIN,
+        y,
+        { width: CONTENT_W }
+      );
+      y += 16;
+
+      const asmCols: ColDef[] = [
+        { label: "#", width: 24, align: "center" },
+        { label: "Item Reference", width: 180 },
+        { label: "What Was Assumed", width: 260 },
+        { label: "Basis", width: 256 },
+      ];
+      y = drawTableHeader(doc, asmCols, MARGIN, y);
+
+      assumptions.forEach((a, i) => {
+        if (y > PAGE_H - 40) {
+          addPageNumber(doc, pageNum);
+          doc.addPage();
+          pageNum++;
+          drawHeader(doc, safeMeta, projectInfo);
+          y = 64;
+          y = drawTableHeader(doc, asmCols, MARGIN, y);
+        }
+        const bg = i % 2 === 0 ? WHITE : LGRAY;
+        y = drawTableRow(doc, asmCols, [String(i + 1), a.item_ref, a.what_was_assumed, a.basis], MARGIN, y, bg);
+      });
+
+      addPageNumber(doc, pageNum);
+    }
+
+    const hwSchedule = safeMeta.hardware_schedule || [];
+    if (hwSchedule.length > 0) {
+      doc.addPage();
+      pageNum++;
+      drawHeader(doc, safeMeta, projectInfo);
+      y = 64;
+
+      rect(doc, MARGIN, y, CONTENT_W, 18, GOLD);
+      fillColor(doc, NAVY);
+      doc.font("Helvetica-Bold").fontSize(9);
+      doc.text(`  HARDWARE SCHEDULE (${hwSchedule.length} items)`, MARGIN, y + 4, { width: CONTENT_W });
+      y += 20;
+
+      const hwCols: ColDef[] = [
+        { label: "#", width: 24, align: "center" },
+        { label: "Hardware Item", width: 200 },
+        { label: "Associated Cabinet", width: 180 },
+        { label: "Qty", width: 40, align: "center" },
+        { label: "Type", width: 80, align: "center" },
+        { label: "Notes", width: 196 },
+      ];
+      y = drawTableHeader(doc, hwCols, MARGIN, y);
+
+      hwSchedule.forEach((h, i) => {
+        if (y > PAGE_H - 40) {
+          addPageNumber(doc, pageNum);
+          doc.addPage();
+          pageNum++;
+          drawHeader(doc, safeMeta, projectInfo);
+          y = 64;
+          y = drawTableHeader(doc, hwCols, MARGIN, y);
+        }
+        const bg = i % 2 === 0 ? WHITE : LGRAY;
+        y = drawTableRow(doc, hwCols, [String(i + 1), h.item_name, h.associated_cabinet, String(h.quantity), h.type, h.notes], MARGIN, y, bg);
+      });
 
       addPageNumber(doc, pageNum);
     }
