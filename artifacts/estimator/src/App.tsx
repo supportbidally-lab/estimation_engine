@@ -6,6 +6,7 @@ import Home from "@/pages/Home";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
 import Takeoff from "@/pages/Takeoff";
+import ScopeOfWork from "@/pages/ScopeOfWork";
 import ServicePage from "@/pages/ServicePage";
 import ProjectDetail from "@/pages/ProjectDetail";
 import CompanySetup from "@/pages/CompanySetup";
@@ -28,7 +29,7 @@ function Router() {
       <Route path="/learn" component={Learn} />
       <Route path="/account" component={Account} />
       <Route path="/takeoff" component={Takeoff} />
-      <Route path="/scope-of-work">{() => <ServicePage serviceType="scope" />}</Route>
+      <Route path="/scope-of-work">{() => <ScopeOfWork />}</Route>
       <Route path="/rfi-log">{() => <ServicePage serviceType="rfi" />}</Route>
       <Route path="/project-report">{() => <ServicePage serviceType="project-report" />}</Route>
       <Route path="/estimation">{() => <ServicePage serviceType="estimation" />}</Route>
