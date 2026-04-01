@@ -413,21 +413,34 @@ function Step2Upload({ state, setState, onAnalyse }: {
 }
 
 function Step3Analysis({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
-  const msgs = [
-    "Uploading drawing files...", "Reviewing drawing set completeness...",
-    "Reading Division 06 specifications...", "Walking through plans for millwork zones...",
-    "Pulling elevations for each zone...", "Cross-referencing sections and details...",
-    "Building scope of work...", "Running quantity takeoff...",
-    "Extracting hardware schedule...", "Identifying exclusions & alternates...",
-    "Generating clarification list...", "Finalizing scope extraction...",
+  const [elapsed, setElapsed] = useState(0);
+  const startRef = useRef(Date.now());
+
+  useEffect(() => {
+    startRef.current = Date.now();
+    const t = setInterval(() => setElapsed(Math.floor((Date.now() - startRef.current) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const phases = [
+    { key: "upload", label: "Uploading drawings to AI engine", min: 0, max: 15 },
+    { key: "specs", label: "Reading Division 06 specifications", min: 15, max: 30 },
+    { key: "zones", label: "Walking through plans for millwork zones", min: 30, max: 45 },
+    { key: "elevations", label: "Pulling elevations & cross-referencing details", min: 45, max: 55 },
+    { key: "scope", label: "Building scope of work tree", min: 55, max: 65 },
+    { key: "takeoff", label: "Running quantity takeoff", min: 65, max: 75 },
+    { key: "hardware", label: "Extracting hardware schedule", min: 75, max: 82 },
+    { key: "exclusions", label: "Identifying exclusions & alternates", min: 82, max: 88 },
+    { key: "parsing", label: "Parsing and validating scope data", min: 88, max: 95 },
+    { key: "finalizing", label: "Finalizing extraction", min: 95, max: 100 },
   ];
-  const idx = Math.floor((state.progress / 100) * msgs.length);
-  const msg = state.currentStep || msgs[Math.min(idx, msgs.length - 1)];
+
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
   if (state.error) {
     const isPdfError = state.error.toLowerCase().includes("could not process pdf") || state.error.toLowerCase().includes("pdf");
     return (
-      <div className="max-w-md mx-auto text-center">
+      <div className="max-w-lg mx-auto text-center">
         <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4"><AlertCircle size={30} className="text-red-500" /></div>
         <h2 className="text-xl font-bold text-[#0D2B45] mb-2">Analysis Failed</h2>
         <p className="text-gray-500 text-sm mb-4">{isPdfError
@@ -453,18 +466,56 @@ function Step3Analysis({ state, setState }: { state: WizardState; setState: Reac
   }
 
   return (
-    <div className="max-w-md mx-auto text-center">
-      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0D2B45] mb-6 relative">
-        <Hammer size={36} className="text-[#C9A84C]" />
-        <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/30 animate-ping" />
+    <div className="max-w-xl mx-auto">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0D2B45] mb-4 relative">
+          <Hammer size={36} className="text-[#C9A84C] animate-pulse" />
+          <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/20 animate-ping" style={{ animationDuration: "2s" }} />
+        </div>
+        <h2 className="text-2xl font-bold text-[#0D2B45] mb-1">AI Scope Extraction in Progress</h2>
+        <p className="text-gray-400 text-xs">Senior estimator walkthrough — every item identified, quantified, and priced</p>
       </div>
-      <h2 className="text-2xl font-bold text-[#0D2B45] mb-2">Extracting Scope & Takeoff</h2>
-      <p className="text-gray-500 text-sm mb-8">AI is performing a senior estimator's walkthrough — identifying every millwork item, quantifying, and pricing.</p>
-      <div className="w-full bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
-        <div className="h-full bg-gradient-to-r from-[#0D2B45] to-[#C9A84C] rounded-full transition-all duration-500" style={{ width: `${Math.max(state.progress, 3)}%` }} />
+
+      <div className="w-full bg-gray-100 rounded-full h-4 mb-2 overflow-hidden shadow-inner">
+        <div className="h-full bg-gradient-to-r from-[#0D2B45] via-[#1a4a6e] to-[#C9A84C] rounded-full transition-all duration-700 ease-out relative"
+          style={{ width: `${Math.max(state.progress, 2)}%` }}>
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-pulse" />
+        </div>
       </div>
-      <p className="text-sm font-medium text-[#0D2B45]">{msg}</p>
-      <p className="text-xs text-gray-400 mt-1">{state.progress}% complete</p>
+      <div className="flex justify-between items-center mb-6 px-1">
+        <span className="text-xs font-bold text-[#0D2B45]">{state.progress}%</span>
+        <span className="text-xs text-gray-400 font-mono">{formatTime(elapsed)} elapsed</span>
+      </div>
+
+      <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-1">
+        {phases.map((phase) => {
+          const done = state.progress >= phase.max;
+          const active = state.progress >= phase.min && state.progress < phase.max;
+          const pending = state.progress < phase.min;
+          return (
+            <div key={phase.key} className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-300
+              ${active ? "bg-[#0D2B45]/5 border border-[#C9A84C]/20" : ""}`}>
+              <div className="flex-shrink-0 w-5 h-5 flex items-center justify-center">
+                {done && <CheckCircle2 size={16} className="text-emerald-500" />}
+                {active && <div className="w-3 h-3 rounded-full bg-[#C9A84C] animate-pulse" />}
+                {pending && <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />}
+              </div>
+              <span className={`text-sm transition-colors duration-300
+                ${done ? "text-emerald-600 font-medium" : active ? "text-[#0D2B45] font-semibold" : "text-gray-400"}`}>
+                {phase.label}
+              </span>
+              {active && <div className="ml-auto"><div className="flex gap-0.5">{[0,1,2].map(i => (
+                <div key={i} className="w-1 h-3 bg-[#C9A84C] rounded-full animate-bounce" style={{ animationDelay: `${i * 150}ms` }} />
+              ))}</div></div>}
+              {done && <span className="ml-auto text-[10px] text-emerald-500 font-medium">Done</span>}
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="text-center text-[11px] text-gray-400 mt-4">
+        Typical analysis: 30–60 seconds depending on drawing complexity
+      </p>
     </div>
   );
 }
@@ -718,7 +769,7 @@ export default function BidCreator() {
             setState(s => ({ ...s, error: "Connection lost during analysis. Please try again." }));
           }
         }
-      }, 2500);
+      }, 1500);
     } catch (err: any) {
       setState(s => ({ ...s, error: err.message || "Upload failed" }));
     }

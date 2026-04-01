@@ -278,17 +278,46 @@ bidRouter.post(
           job.progress = 20;
           job.currentStep = "AI analyzing drawings for scope extraction...";
 
-          const response = await client.messages.create({
+          const streamSteps = [
+            { pct: 30, msg: "Reading Division 06 specifications..." },
+            { pct: 40, msg: "Walking through plans for millwork zones..." },
+            { pct: 50, msg: "Pulling elevations & cross-referencing details..." },
+            { pct: 60, msg: "Building scope of work tree..." },
+            { pct: 70, msg: "Running quantity takeoff..." },
+            { pct: 75, msg: "Extracting hardware schedule..." },
+            { pct: 80, msg: "Identifying exclusions & alternates..." },
+          ];
+
+          let rawText = "";
+          let streamStepIdx = 0;
+
+          const stream = client.messages.stream({
             model: "claude-sonnet-4-6",
             max_tokens: 16384,
             system: BID_SYSTEM_PROMPT,
             messages: [{ role: "user", content: contentBlocks }],
           });
 
+          stream.on("text", (text: string) => {
+            rawText += text;
+            const len = rawText.length;
+            if (streamStepIdx < streamSteps.length) {
+              const threshold = (streamStepIdx + 1) * 400;
+              if (len > threshold) {
+                const step = streamSteps[streamStepIdx];
+                job.progress = step.pct;
+                job.currentStep = step.msg;
+                streamStepIdx++;
+              }
+            }
+          });
+
+          await stream.finalMessage();
+
           job.progress = 85;
           job.currentStep = "Parsing scope data...";
 
-          const raw = response.content.filter(b => b.type === "text").map(b => (b as any).text).join("");
+          const raw = rawText;
           const data = repairJSON(raw);
 
           const extracted: AIExtractedScope = {
