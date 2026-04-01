@@ -10,6 +10,18 @@ export async function generateBidLetterPdf(
   projectInfo: BidProjectInfo,
   settings: BidSettings,
 ): Promise<Buffer> {
+  result = {
+    line_items: [], hardware_schedule: [], alternates: [], allowances: [],
+    exclusions: [], clarifications: [], drawing_refs: [], spec_sections: [],
+    risk_factors: [], risk_score: "Medium",
+    cost_buildup: { direct_material: 0, direct_hardware: 0, direct_subcontract: 0, direct_shop_labor: 0, direct_finish_labor: 0, direct_field_labor: 0, direct_delivery: 0, total_direct: 0, indirect_overhead: 0, indirect_insurance: 0, indirect_bond: 0, total_indirect: 0, subtotal_before_markup: 0, markup_profit: 0, markup_escalation: 0, markup_contingency: 0, total_markup: 0, base_bid: 0, alternates_total: 0, allowances_total: 0, grand_total: 0 } as any,
+    scope_summary: { total_items: 0, included_items: 0, excluded_items: 0, allowance_items: 0, alternate_items: 0, by_others_items: 0, total_shop_hours: 0, total_finish_hours: 0, total_install_hours: 0, total_hardware_items: 0, categories_summary: [], rooms_summary: [] } as any,
+    ...result,
+  };
+  meta = { project_name: "", gc_name: "", architect_name: "", bid_date: "", bid_number: "", bid_amount: "$0", total_line_items: 0, total_rooms: 0, total_shop_hours: 0, total_install_hours: 0, awi_grade: "", risk_score: "", date_prepared: "", ...meta };
+  projectInfo = { project_name: "", project_address: "", project_type: "", building_type: "", gc_name: "", gc_contact: "", architect_name: "", architect_contact: "", bid_date: "", bid_number: "", bid_validity_days: 30, bond_required: false, bond_rate: 0, prevailing_wage: false, union_labor: false, project_location_city: "", project_location_state: "", construction_start_date: "", installation_date: "", liquidated_damages: false, dbe_mbe_wbe: "", client_name: "", client_email: "", ...projectInfo };
+  settings = { ...({ awi_grade: "Premium", primary_material: "Maple Plywood", primary_finish: "Paint", hardware_tier: "Mid-Grade", labor_rate_shop: 48, labor_rate_field: 55, labor_rate_finish: 42, overhead_pct: 15, profit_pct: 10, escalation_pct: 0, waste_factor_pct: 10, contingency_pct: 5, delivery_pct: 3, insurance_pct: 4 } as BidSettings), ...settings };
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "LETTER", margin: 60, bufferPages: true });
     const chunks: Buffer[] = [];
