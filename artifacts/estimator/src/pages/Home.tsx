@@ -43,9 +43,8 @@ const deliverables = [
   { icon: <ClipboardList className="w-4 h-4" />, label: "Scope of Work" },
   { icon: <MessageSquareWarning className="w-4 h-4" />, label: "RFI Log" },
   { icon: <BarChart3 className="w-4 h-4" />, label: "Project Report" },
-  { icon: <Calculator className="w-4 h-4" />, label: "Estimation" },
-  { icon: <ShieldAlert className="w-4 h-4" />, label: "Risk Analysis" },
   { icon: <DollarSign className="w-4 h-4" />, label: "Bid Creator" },
+  { icon: <ShieldAlert className="w-4 h-4" />, label: "Risk Analysis" },
 ];
 
 export default function Home() {

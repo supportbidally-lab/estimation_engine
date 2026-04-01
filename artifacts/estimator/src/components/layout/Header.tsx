@@ -42,12 +42,12 @@ const services = [
     href: "/project-report",
   },
   {
-    icon: <Calculator className="w-5 h-5" />,
-    title: "Online Estimation",
-    desc: "Ballpark cost range with adjustable multipliers — PDF + Excel",
-    color: "text-rose-400",
-    bg: "bg-rose-500/10",
-    href: "/estimation",
+    icon: <DollarSign className="w-5 h-5" />,
+    title: "Online Bid Creator",
+    desc: "AI scope extraction, pricing engine & professional bid package",
+    color: "text-yellow-400",
+    bg: "bg-yellow-500/10",
+    href: "/bid-creator",
   },
   {
     icon: <ShieldAlert className="w-5 h-5" />,

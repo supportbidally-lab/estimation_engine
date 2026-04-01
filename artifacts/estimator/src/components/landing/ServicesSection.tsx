@@ -36,12 +36,12 @@ const services = [
     href: "/project-report",
   },
   {
-    icon: <Calculator className="w-7 h-7" />,
-    title: "Online Estimation",
-    description: "Ballpark cost range with adjustable multipliers for detailing level, AWI grade, urgency, and software preference — delivered as Excel + PDF.",
-    color: "bg-rose-500/10 text-rose-600",
-    accent: "bg-rose-500",
-    href: "/estimation",
+    icon: <DollarSign className="w-7 h-7" />,
+    title: "Online Bid Creator",
+    description: "AI-powered scope extraction, quantity takeoff, pricing engine with cost buildup, and professional bid package — letter, estimate, scope, and hardware schedule.",
+    color: "bg-yellow-500/10 text-yellow-600",
+    accent: "bg-yellow-500",
+    href: "/bid-creator",
   },
   {
     icon: <ShieldAlert className="w-7 h-7" />,
@@ -50,14 +50,6 @@ const services = [
     color: "bg-cyan-500/10 text-cyan-600",
     accent: "bg-cyan-500",
     href: "/risk-analysis",
-  },
-  {
-    icon: <DollarSign className="w-7 h-7" />,
-    title: "Online Bid Creator",
-    description: "AI-powered scope extraction, quantity takeoff, pricing engine with cost buildup, and professional bid package — letter, estimate, scope, and hardware schedule.",
-    color: "bg-yellow-500/10 text-yellow-600",
-    accent: "bg-yellow-500",
-    href: "/bid-creator",
   },
 ];
 
@@ -70,7 +62,7 @@ export function ServicesSection() {
             Platform Capabilities
           </div>
           <h2 className="text-3xl md:text-4xl font-display font-bold text-primary">
-            Seven AI Tools. <span className="text-gold-gradient italic">One Upload.</span>
+            Six AI Tools. <span className="text-gold-gradient italic">One Upload.</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Upload your architectural drawings once and receive a complete project intelligence package — takeoff, scope, RFIs, reports, estimate, and risk analysis.
