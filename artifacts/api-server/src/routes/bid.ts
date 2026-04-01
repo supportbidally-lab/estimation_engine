@@ -7,6 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { AIExtractedScope, BidProjectInfo, BidSettings } from "../services/bidTypes";
 import { DEFAULT_BID_SETTINGS } from "../services/bidTypes";
 import { calculateBid, buildBidMeta } from "../services/bidPricing";
+import { parsePricingExcel, applyPricingDatabase, type PricingDatabase } from "../services/pricingDatabase";
 
 export const bidRouter = Router();
 
@@ -24,6 +25,30 @@ const upload = multer({
     }
   },
 });
+
+const xlsUpload = multer({
+  dest: tmpDir,
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = file.originalname.toLowerCase();
+    if (ext.endsWith(".xlsx") || ext.endsWith(".xls") ||
+        file.mimetype === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+        file.mimetype === "application/vnd.ms-excel") {
+      cb(null, true);
+    } else {
+      cb(new Error("Only Excel (.xlsx, .xls) files are accepted"));
+    }
+  },
+});
+
+const pricingDbCache = new Map<string, PricingDatabase>();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, db] of pricingDbCache) {
+    if (now - new Date(db.parsed_at).getTime() > 60 * 60 * 1000) pricingDbCache.delete(id);
+  }
+}, 5 * 60_000);
 
 const MAX_CONCURRENT = 3;
 
@@ -366,9 +391,42 @@ bidRouter.get("/status/:jobId", (req: Request, res: Response) => {
   });
 });
 
+bidRouter.post(
+  "/upload-pricing-db",
+  xlsUpload.single("file"),
+  async (req: Request, res: Response) => {
+    const file = req.file;
+    try {
+      if (!file) return res.status(400).json({ error: "No file uploaded" });
+
+      const buffer = fs.readFileSync(file.path);
+      const pricingDb = await parsePricingExcel(buffer, file.originalname);
+
+      const dbId = `pdb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      pricingDbCache.set(dbId, pricingDb);
+
+      res.json({
+        pricingDbId: dbId,
+        filename: file.originalname,
+        total_entries: pricingDb.total_entries,
+        sample: pricingDb.entries.slice(0, 5).map(e => ({
+          item_name: e.item_name,
+          category: e.category,
+          material_unit_cost: e.material_unit_cost,
+          unit: e.unit,
+        })),
+      });
+    } catch (err: any) {
+      res.status(400).json({ error: err.message });
+    } finally {
+      if (file) try { fs.unlinkSync(file.path); } catch {}
+    }
+  }
+);
+
 bidRouter.post("/calculate", (req: Request, res: Response) => {
   try {
-    const { extracted, settings, projectInfo } = req.body;
+    const { extracted, settings, projectInfo, pricingDbId } = req.body;
     if (!extracted) return res.status(400).json({ error: "No extracted scope data" });
 
     const mergedSettings: BidSettings = { ...DEFAULT_BID_SETTINGS, ...settings };
@@ -383,10 +441,22 @@ bidRouter.post("/calculate", (req: Request, res: Response) => {
       ...projectInfo,
     };
 
-    const result = calculateBid(extracted, mergedSettings, mergedProjectInfo);
+    let processedExtracted = extracted;
+    let pricingDbApplied = false;
+    let pricingDbMatches = 0;
+
+    if (pricingDbId && pricingDbCache.has(pricingDbId)) {
+      const pricingDb = pricingDbCache.get(pricingDbId)!;
+      const updatedItems = applyPricingDatabase(extracted.items || [], pricingDb);
+      pricingDbMatches = updatedItems.filter((i: any) => i._pricing_source === "database").length;
+      processedExtracted = { ...extracted, items: updatedItems };
+      pricingDbApplied = true;
+    }
+
+    const result = calculateBid(processedExtracted, mergedSettings, mergedProjectInfo);
     const meta = buildBidMeta(result, mergedProjectInfo, mergedSettings);
 
-    res.json({ result, meta });
+    res.json({ result, meta, pricingDbApplied, pricingDbMatches });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

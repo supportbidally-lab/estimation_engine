@@ -62,7 +62,12 @@ function buildLineItem(
     lead_time: h.lead_time || "",
     notes: h.notes || "",
   }));
-  const hwCost = hardwareItems.reduce((s, h) => s + h.extended_cost, 0);
+  let hwCost = hardwareItems.reduce((s, h) => s + h.extended_cost, 0);
+
+  const hwOverride = (ai as any).hardware_cost_override;
+  if (hwOverride && hwOverride > 0) {
+    hwCost = roundTo2(hwOverride * qty);
+  }
 
   const laborMaterial = matExtended;
   const laborShop = roundTo2(shopTotal * settings.labor_rate_shop);

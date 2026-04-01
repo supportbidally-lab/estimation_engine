@@ -5,7 +5,7 @@ import {
   CheckCircle2, AlertCircle, Loader2, BarChart3, X, Building2,
   User, AlertTriangle, FileDown, FileSpreadsheet, DollarSign,
   Settings, ChevronDown, Shield, Wrench, Hammer, Package, Clock,
-  Hash, Link2, HelpCircle, Zap, Layers, TrendingUp, Search,
+  Hash, Link2, HelpCircle, Zap, Layers, TrendingUp, Search, Database,
 } from "lucide-react";
 
 const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -67,6 +67,13 @@ interface ExistingProject {
   uploadedFiles?: { name: string; type: string }[];
 }
 
+interface PricingDbInfo {
+  pricingDbId: string;
+  filename: string;
+  total_entries: number;
+  sample: { item_name: string; category: string; material_unit_cost: number; unit: string }[];
+}
+
 interface WizardState {
   step: 1 | 2 | 3 | 4 | 5;
   projectInfo: ProjectInfo;
@@ -80,6 +87,7 @@ interface WizardState {
   progress: number;
   currentStep: string;
   error: string;
+  pricingDb: PricingDbInfo | null;
 }
 
 const INITIAL_PROJECT_INFO: ProjectInfo = {
@@ -105,7 +113,7 @@ const INITIAL_SETTINGS: BidSettings = {
 const INITIAL: WizardState = {
   step: 1, projectInfo: { ...INITIAL_PROJECT_INFO }, settings: { ...INITIAL_SETTINGS },
   files: [], linkedFiles: [], jobId: "", extracted: null, bidResult: null, bidMeta: null,
-  progress: 0, currentStep: "", error: "",
+  progress: 0, currentStep: "", error: "", pricingDb: null,
 };
 
 const PROJECT_TYPES = ["New Construction", "Renovation", "Tenant Improvement", "Addition", "Remodel"];
@@ -526,11 +534,41 @@ function Step4Pricing({ state, setState, onCalculate }: {
   const { settings } = state;
   const itemCount = state.extracted?.items?.length || 0;
   const hwCount = state.extracted?.hardware?.length || 0;
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const pricingInputRef = useRef<HTMLInputElement>(null);
 
   const setN = (field: keyof BidSettings) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setState(s => ({ ...s, settings: { ...s.settings, [field]: parseFloat(e.target.value) || 0 } }));
   const setS = (field: keyof BidSettings) => (e: React.ChangeEvent<HTMLSelectElement>) =>
     setState(s => ({ ...s, settings: { ...s.settings, [field]: e.target.value } }));
+
+  const handlePricingUpload = async (file: File) => {
+    setUploading(true);
+    setUploadError("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${BASE_URL}/api/bid/upload-pricing-db`, {
+        method: "POST", body: fd, credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "Upload failed");
+      setState(s => ({
+        ...s,
+        pricingDb: {
+          pricingDbId: data.pricingDbId,
+          filename: data.filename,
+          total_entries: data.total_entries,
+          sample: data.sample || [],
+        },
+      }));
+    } catch (err: any) {
+      setUploadError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -543,6 +581,56 @@ function Step4Pricing({ state, setState, onCalculate }: {
       <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6">
         <div className="flex items-center gap-2 mb-1"><CheckCircle2 size={14} className="text-emerald-600" /><span className="text-xs font-bold text-emerald-700">Scope Extraction Complete</span></div>
         <p className="text-[10px] text-emerald-600">{itemCount} items extracted | {hwCount} hardware items | {state.extracted?.exclusions?.length || 0} exclusions | {state.extracted?.clarifications?.length || 0} clarifications</p>
+      </div>
+
+      <div className="bg-gradient-to-r from-[#0D2B45]/5 to-[#C9A84C]/5 border border-[#0D2B45]/15 rounded-xl p-5 mb-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Database size={16} className="text-[#C9A84C]" />
+          <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Company Pricing Database</span>
+          <span className="text-[9px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full ml-1">Optional</span>
+        </div>
+        <p className="text-[11px] text-gray-500 mb-3">Upload your own material and pricing database (.xlsx) to override AI-estimated pricing with your company rates. Items are matched by name and category.</p>
+
+        {state.pricingDb ? (
+          <div className="bg-white border border-emerald-200 rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={14} className="text-emerald-600" />
+                <span className="text-xs font-bold text-emerald-700">{state.pricingDb.filename}</span>
+              </div>
+              <button onClick={() => setState(s => ({ ...s, pricingDb: null }))}
+                className="text-gray-400 hover:text-red-500 transition-colors"><X size={14} /></button>
+            </div>
+            <p className="text-[10px] text-emerald-600 mb-2">{state.pricingDb.total_entries} pricing entries loaded</p>
+            {state.pricingDb.sample.length > 0 && (
+              <div className="border-t border-gray-100 pt-2">
+                <p className="text-[9px] text-gray-400 uppercase tracking-wider mb-1">Preview</p>
+                <div className="space-y-1">
+                  {state.pricingDb.sample.map((s, i) => (
+                    <div key={i} className="flex justify-between text-[10px]">
+                      <span className="text-gray-600 truncate max-w-[200px]">{s.item_name}</span>
+                      <span className="text-[#0D2B45] font-medium">${s.material_unit_cost.toFixed(2)}/{s.unit}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div>
+            <input ref={pricingInputRef} type="file" accept=".xlsx,.xls" hidden
+              onChange={e => { if (e.target.files?.[0]) handlePricingUpload(e.target.files[0]); e.target.value = ""; }} />
+            <button onClick={() => pricingInputRef.current?.click()} disabled={uploading}
+              className="flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-[#0D2B45]/20 rounded-lg text-sm text-[#0D2B45] font-medium hover:border-[#C9A84C] hover:bg-[#C9A84C]/5 transition-all disabled:opacity-50 w-full justify-center">
+              {uploading ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} className="text-[#C9A84C]" />}
+              {uploading ? "Parsing pricing data..." : "Upload Pricing Database (.xlsx)"}
+            </button>
+            {uploadError && <p className="text-[10px] text-red-500 mt-2">{uploadError}</p>}
+            <div className="mt-2 text-[10px] text-gray-400">
+              Expected columns: Item Name, Category, Unit Cost, Unit, Shop Hours, Finish Hours, Install Hours, Hardware Cost
+            </div>
+          </div>
+        )}
       </div>
 
       <SectionDivider title="Material & Finish System" />
@@ -778,9 +866,11 @@ export default function BidCreator() {
   const handleCalculate = async () => {
     setCalculating(true);
     try {
+      const body: any = { extracted: state.extracted, settings: state.settings, projectInfo: state.projectInfo };
+      if (state.pricingDb?.pricingDbId) body.pricingDbId = state.pricingDb.pricingDbId;
       const res = await fetch(`${BASE_URL}/api/bid/calculate`, {
         method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-        body: JSON.stringify({ extracted: state.extracted, settings: state.settings, projectInfo: state.projectInfo }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "Calculation failed");
