@@ -5,6 +5,7 @@ import {
   Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
   Calculator, ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
+  DollarSign,
 } from "lucide-react";
 
 const services = [
@@ -55,6 +56,14 @@ const services = [
     color: "text-cyan-400",
     bg: "bg-cyan-500/10",
     href: "/risk-analysis",
+  },
+  {
+    icon: <DollarSign className="w-5 h-5" />,
+    title: "Bid Creator",
+    desc: "AI scope extraction, pricing engine & professional bid package",
+    color: "text-yellow-400",
+    bg: "bg-yellow-500/10",
+    href: "/bid-creator",
   },
 ];
 

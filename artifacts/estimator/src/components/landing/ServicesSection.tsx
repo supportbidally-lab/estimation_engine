@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui";
-import { ClipboardList, Ruler, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, ArrowRight } from "lucide-react";
+import { ClipboardList, Ruler, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, ArrowRight, DollarSign } from "lucide-react";
 
 const services = [
   {
@@ -51,6 +51,14 @@ const services = [
     accent: "bg-cyan-500",
     href: "/risk-analysis",
   },
+  {
+    icon: <DollarSign className="w-7 h-7" />,
+    title: "Online Bid Creator",
+    description: "AI-powered scope extraction, quantity takeoff, pricing engine with cost buildup, and professional bid package — letter, estimate, scope, and hardware schedule.",
+    color: "bg-yellow-500/10 text-yellow-600",
+    accent: "bg-yellow-500",
+    href: "/bid-creator",
+  },
 ];
 
 export function ServicesSection() {
@@ -62,7 +70,7 @@ export function ServicesSection() {
             Platform Capabilities
           </div>
           <h2 className="text-3xl md:text-4xl font-display font-bold text-primary">
-            Six AI Tools. <span className="text-gold-gradient italic">One Upload.</span>
+            Seven AI Tools. <span className="text-gold-gradient italic">One Upload.</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Upload your architectural drawings once and receive a complete project intelligence package — takeoff, scope, RFIs, reports, estimate, and risk analysis.

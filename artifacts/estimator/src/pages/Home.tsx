@@ -12,7 +12,7 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import type { ProjectInfo, FileData, ScopeData, EstimateParams } from "@workspace/api-client-react";
 import type { SampleProject } from "@/lib/sample-projects";
 import { Button } from "@/components/ui";
-import { ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle, Clock } from "lucide-react";
+import { ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle, Clock, DollarSign } from "lucide-react";
 
 export type WizardState = {
   step: number;
@@ -45,6 +45,7 @@ const deliverables = [
   { icon: <BarChart3 className="w-4 h-4" />, label: "Project Report" },
   { icon: <Calculator className="w-4 h-4" />, label: "Estimation" },
   { icon: <ShieldAlert className="w-4 h-4" />, label: "Risk Analysis" },
+  { icon: <DollarSign className="w-4 h-4" />, label: "Bid Creator" },
 ];
 
 export default function Home() {
