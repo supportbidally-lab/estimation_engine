@@ -392,87 +392,85 @@ bidRouter.post("/calculate", (req: Request, res: Response) => {
   }
 });
 
-bidRouter.post("/download-bid-letter", async (req: Request, res: Response) => {
+const downloadCache = new Map<string, { buf: Buffer; contentType: string; filename: string; createdAt: number }>();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, entry] of downloadCache) {
+    if (now - entry.createdAt > 5 * 60 * 1000) downloadCache.delete(id);
+  }
+}, 60_000);
+
+function makeDownloadToken(): string {
+  return `dl_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
   try {
-    const { result, meta, projectInfo, settings } = req.body;
+    const { type, result, meta, projectInfo, settings } = req.body;
     if (!result) return res.status(400).json({ error: "No bid result" });
 
-    const { generateBidLetterPdf } = await import("../services/bidLetterPdf");
-    const buf = await generateBidLetterPdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
+    let buf: Buffer;
+    let contentType: string;
+    let filename: string;
+    const name = (projectInfo?.project_name || meta?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_");
 
-    const name = (projectInfo?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_");
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="Bid_Letter_${name}.pdf"`);
-    res.send(buf);
+    switch (type) {
+      case "bid-letter": {
+        const { generateBidLetterPdf } = await import("../services/bidLetterPdf");
+        buf = await generateBidLetterPdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
+        contentType = "application/pdf";
+        filename = `Bid_Letter_${name}.pdf`;
+        break;
+      }
+      case "estimate": {
+        const { generateBidEstimatePdf } = await import("../services/bidEstimatePdf");
+        buf = await generateBidEstimatePdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
+        contentType = "application/pdf";
+        filename = `Detailed_Estimate_${name}.pdf`;
+        break;
+      }
+      case "scope": {
+        const { generateBidScopePdf } = await import("../services/bidScopePdf");
+        buf = await generateBidScopePdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
+        contentType = "application/pdf";
+        filename = `Scope_of_Work_${name}.pdf`;
+        break;
+      }
+      case "takeoff-excel": {
+        const { generateBidTakeoffExcel } = await import("../services/bidTakeoffExcel");
+        buf = await generateBidTakeoffExcel(result, meta, settings || DEFAULT_BID_SETTINGS);
+        contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        filename = `Quantity_Takeoff_${name}.xlsx`;
+        break;
+      }
+      case "hardware-excel": {
+        const { generateBidHardwareExcel } = await import("../services/bidHardwareExcel");
+        buf = await generateBidHardwareExcel(result, meta);
+        contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        filename = `Hardware_Schedule_${name}.xlsx`;
+        break;
+      }
+      default:
+        return res.status(400).json({ error: `Unknown download type: ${type}` });
+    }
+
+    const token = makeDownloadToken();
+    downloadCache.set(token, { buf, contentType, filename, createdAt: Date.now() });
+
+    res.json({ token, filename });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
-bidRouter.post("/download-estimate", async (req: Request, res: Response) => {
-  try {
-    const { result, meta, projectInfo, settings } = req.body;
-    if (!result) return res.status(400).json({ error: "No bid result" });
+bidRouter.get("/download/:token", (req: Request, res: Response) => {
+  const entry = downloadCache.get(req.params.token);
+  if (!entry) return res.status(404).json({ error: "Download expired or not found. Please generate again." });
 
-    const { generateBidEstimatePdf } = await import("../services/bidEstimatePdf");
-    const buf = await generateBidEstimatePdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
+  res.setHeader("Content-Type", entry.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${entry.filename}"`);
+  res.send(entry.buf);
 
-    const name = (projectInfo?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_");
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="Detailed_Estimate_${name}.pdf"`);
-    res.send(buf);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-bidRouter.post("/download-scope", async (req: Request, res: Response) => {
-  try {
-    const { result, meta, projectInfo, settings } = req.body;
-    if (!result) return res.status(400).json({ error: "No bid result" });
-
-    const { generateBidScopePdf } = await import("../services/bidScopePdf");
-    const buf = await generateBidScopePdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
-
-    const name = (projectInfo?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_");
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="Scope_of_Work_${name}.pdf"`);
-    res.send(buf);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-bidRouter.post("/download-takeoff-excel", async (req: Request, res: Response) => {
-  try {
-    const { result, meta, settings } = req.body;
-    if (!result) return res.status(400).json({ error: "No bid result" });
-
-    const { generateBidTakeoffExcel } = await import("../services/bidTakeoffExcel");
-    const buf = await generateBidTakeoffExcel(result, meta, settings || DEFAULT_BID_SETTINGS);
-
-    const name = (meta?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_");
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="Quantity_Takeoff_${name}.xlsx"`);
-    res.send(buf);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-bidRouter.post("/download-hardware-excel", async (req: Request, res: Response) => {
-  try {
-    const { result, meta } = req.body;
-    if (!result) return res.status(400).json({ error: "No bid result" });
-
-    const { generateBidHardwareExcel } = await import("../services/bidHardwareExcel");
-    const buf = await generateBidHardwareExcel(result, meta);
-
-    const name = (meta?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_");
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="Hardware_Schedule_${name}.xlsx"`);
-    res.send(buf);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
+  downloadCache.delete(req.params.token);
 });

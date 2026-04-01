@@ -795,21 +795,16 @@ export default function BidCreator() {
   const handleDownload = async (type: string) => {
     setDownloading(d => ({ ...d, [type]: true }));
     try {
-      const endpoint = `download-${type}`;
-      const res = await fetch(`${BASE_URL}/api/bid/${endpoint}`, {
+      const res = await fetch(`${BASE_URL}/api/bid/prepare-download`, {
         method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-        body: JSON.stringify({ result: state.bidResult, meta: state.bidMeta, projectInfo: state.projectInfo, settings: state.settings }),
+        body: JSON.stringify({ type, result: state.bidResult, meta: state.bidMeta, projectInfo: state.projectInfo, settings: state.settings }),
       });
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      const name = (state.projectInfo.project_name || "Bid").replace(/[^a-zA-Z0-9]/g, "_");
-      const ext = type.includes("excel") ? "xlsx" : "pdf";
-      a.download = `${type.replace(/-/g, "_")}_${name}.${ext}`;
-      a.click();
-      URL.revokeObjectURL(url);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Download failed (${res.status})`);
+      }
+      const { token } = await res.json();
+      window.open(`${BASE_URL}/api/bid/download/${token}`, "_blank");
     } catch (err: any) {
       alert(`Download failed: ${err.message}`);
     } finally {
