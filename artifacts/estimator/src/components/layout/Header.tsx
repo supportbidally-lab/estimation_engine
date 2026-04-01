@@ -4,7 +4,7 @@ import { useAuth } from "@workspace/replit-auth-web";
 import {
   Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
-  Calculator, ShieldAlert, Layers,
+  Calculator, ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
 } from "lucide-react";
 
 const services = [
@@ -74,6 +74,37 @@ const tools = [
     color: "text-secondary",
     bg: "bg-secondary/10",
     href: "/takeoff",
+  },
+];
+
+const upcomingProducts = [
+  {
+    icon: <FileCheck className="w-4 h-4" />,
+    title: "Submittal Management",
+    desc: "Track, review & manage millwork submittals end-to-end",
+    color: "text-indigo-400",
+    bg: "bg-indigo-500/10",
+  },
+  {
+    icon: <MapPin className="w-4 h-4" />,
+    title: "Field Verification",
+    desc: "Digital field measurement & verification workflows",
+    color: "text-teal-400",
+    bg: "bg-teal-500/10",
+  },
+  {
+    icon: <FileEdit className="w-4 h-4" />,
+    title: "Online PDF Editor",
+    desc: "Mark up, annotate & redline drawings in the browser",
+    color: "text-orange-400",
+    bg: "bg-orange-500/10",
+  },
+  {
+    icon: <MessageCircle className="w-4 h-4" />,
+    title: "RFI Management",
+    desc: "Create, track & resolve RFIs with full audit trail",
+    color: "text-pink-400",
+    bg: "bg-pink-500/10",
   },
 ];
 
@@ -199,6 +230,34 @@ export function Header() {
                             </div>
                           </div>
                         </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-white/5 p-5">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1 flex items-center gap-2">
+                      <Clock className="w-3 h-3" />
+                      Coming Soon
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {upcomingProducts.map((p) => (
+                        <div
+                          key={p.title}
+                          className="flex items-center gap-2.5 rounded-lg px-3 py-2 opacity-60"
+                        >
+                          <div className={`flex-shrink-0 w-7 h-7 rounded-lg ${p.bg} ${p.color} flex items-center justify-center`}>
+                            {p.icon}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[12px] font-semibold text-white/70 flex items-center gap-1.5">
+                              {p.title}
+                              <span className="text-[8px] font-mono uppercase tracking-wider text-secondary/70 bg-secondary/10 px-1.5 py-0.5 rounded-full">Soon</span>
+                            </div>
+                            <div className="text-[10px] text-white/30 leading-snug truncate">
+                              {p.desc}
+                            </div>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   </div>

@@ -12,7 +12,7 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import type { ProjectInfo, FileData, ScopeData, EstimateParams } from "@workspace/api-client-react";
 import type { SampleProject } from "@/lib/sample-projects";
 import { Button } from "@/components/ui";
-import { ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, CheckCircle } from "lucide-react";
+import { ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle, Clock } from "lucide-react";
 
 export type WizardState = {
   step: number;
@@ -142,6 +142,55 @@ export default function Home() {
 
           <ServicesSection />
           <HowItWorks />
+
+          <section className="py-16 bg-background">
+            <div className="container mx-auto px-4">
+              <div className="text-center mb-12 space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 border border-secondary/20 text-xs font-mono text-gold-dim tracking-wider uppercase">
+                  <Clock className="w-3.5 h-3.5" />
+                  Coming Soon
+                </div>
+                <h2 className="text-3xl md:text-4xl font-display font-bold text-primary">
+                  More Tools <span className="text-gold-gradient italic">on the Way.</span>
+                </h2>
+                <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+                  We're building the complete millwork project management suite. Here's what's next from Bidally AI.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+                {[
+                  { icon: <FileCheck className="w-6 h-6" />, title: "Submittal Management", desc: "Track, review, and manage millwork submittals from creation through approval — with version control and automated status tracking.", color: "bg-indigo-500/10 text-indigo-600", accent: "bg-indigo-500" },
+                  { icon: <MapPin className="w-6 h-6" />, title: "Field Verification", desc: "Digital field measurement workflows with photo documentation, dimension verification, and discrepancy flagging before fabrication.", color: "bg-teal-500/10 text-teal-600", accent: "bg-teal-500" },
+                  { icon: <FileEdit className="w-6 h-6" />, title: "Online PDF Editor", desc: "Mark up, annotate, and redline architectural drawings directly in the browser — with measurement tools and cloud collaboration.", color: "bg-orange-500/10 text-orange-600", accent: "bg-orange-500" },
+                  { icon: <MessageCircle className="w-6 h-6" />, title: "RFI Management", desc: "Create, track, and resolve RFIs with full audit trail, deadline tracking, and automated follow-ups to keep your project moving.", color: "bg-pink-500/10 text-pink-600", accent: "bg-pink-500" },
+                ].map((product, i) => (
+                  <div
+                    key={i}
+                    className="relative rounded-xl border border-border/60 bg-card overflow-hidden group animate-fade-up"
+                    style={{ animationDelay: `${i * 100}ms` }}
+                  >
+                    <div className={`h-1 w-full ${product.accent} opacity-30`} />
+                    <div className="p-6 space-y-4">
+                      <div className={`w-12 h-12 rounded-2xl ${product.color} flex items-center justify-center`}>
+                        {product.icon}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="font-display font-bold text-base text-primary">{product.title}</h3>
+                        </div>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{product.desc}</p>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 border border-secondary/20">
+                        <Clock className="w-3 h-3 text-secondary" />
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-gold-dim font-medium">Coming Soon</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
 
           <section className="py-16 bg-cream">
             <div className="container mx-auto px-4">
