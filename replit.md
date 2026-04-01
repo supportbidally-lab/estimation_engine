@@ -1,209 +1,83 @@
-# Workspace
+# Overview
 
-## Overview
+This project is a pnpm workspace monorepo utilizing TypeScript, designed for an AI-Powered Commercial Estimating Platform named A2Z Millwork Smart Estimator v2.0. The platform aims to revolutionize the millwork and construction estimating process by providing six AI-driven tools accessible through a unified interface.
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+The core purpose is to automate and enhance various stages of project estimation, from quantity takeoff and scope analysis to RFI generation, detailed project reporting, cost estimation, and risk analysis. This comprehensive suite of tools helps users quickly generate accurate bids, identify potential issues, and manage project deliverables efficiently.
 
-## Stack
+The business vision is to become a leading solution in the construction tech industry, offering unparalleled efficiency and accuracy in millwork estimating, thereby enabling businesses to secure more projects and reduce manual effort.
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+# User Preferences
 
-## Structure
+I prefer concise and direct communication. When making changes, prioritize core functionality and architectural integrity. I value iterative development with clear explanations for significant modifications. Please ask for confirmation before implementing any major architectural changes or introducing new external dependencies.
 
-```text
-artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   ├── api-server/         # Express API server
-│   └── estimator/          # React+Vite frontend (A2Z Millwork Smart Estimator)
-├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
-```
+# System Architecture
 
-## TypeScript & Composite Projects
+The project is structured as a pnpm monorepo, separating deployable applications (`artifacts/`) from shared libraries (`lib/`) and utility scripts (`scripts/`). TypeScript is enforced across the monorepo with composite projects for efficient type-checking and build processes.
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+## UI/UX Decisions
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+The frontend (`artifacts/estimator`) employs a premium design aesthetic using a Navy, Gold, and Cream color scheme. It features a sticky header, a 3-column footer, and a sticky progress bar for the 5-step wizard flow. Custom utility classes like `.navy-gradient`, `.gold-gradient`, `.animate-fade-up`, and `.card-hover` are used for consistent branding and interactive elements. Headings use Playfair Display, body text uses DM Sans, and monospace text uses DM Mono.
 
-## Root Scripts
+## Technical Implementations
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+- **Monorepo Tool**: pnpm workspaces
+- **Node.js**: Version 24
+- **TypeScript**: Version 5.9, using composite projects and `emitDeclarationOnly` for declaration files during type-checking.
+- **API Framework**: Express 5 for the backend server (`artifacts/api-server`).
+- **Database**: PostgreSQL with Drizzle ORM for data persistence. Drizzle Kit is used for migrations.
+- **Validation**: Zod (v4) for API request/response validation, integrated with `drizzle-zod`.
+- **API Codegen**: Orval is used to generate React Query hooks and Zod schemas from an OpenAPI specification (`lib/api-spec`).
+- **Build Tool**: esbuild for CJS bundling of backend services, and Vite for the frontend.
+- **AI Integration**: Utilizes Anthropic AI via Replit AI Integrations proxy for project analysis, extracting structured scope JSON, RFIs, risk analysis, and project reports from uploaded architectural drawings.
+- **Email Service**: Resend for sending branded HTML emails with PDF/Excel attachments.
+- **File Upload**: `multer` for handling multipart form data uploads (e.g., PDF files for takeoff).
+- **PDF/Excel Generation**: `pdfkit` and `exceljs` for creating detailed project reports, takeoffs, and estimation summaries.
 
-## Packages
+## Feature Specifications
 
-### `artifacts/api-server` (`@workspace/api-server`)
+### A2Z Millwork Smart Estimator v2.0 (Frontend: `artifacts/estimator`)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+This React+Vite frontend powers the core platform, offering:
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing (100mb limit for base64 PDFs), routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health`
-- Estimator routes: `src/routes/estimator/` — `analyse.ts`, `generate.ts`, `email.ts`, `download.ts`, `deliverable.ts`
-- Takeoff route: `src/routes/takeoff.ts` — standalone QTO tool with multer file upload, polling-based AI analysis, PDF/Excel download
-- Takeoff services: `src/services/takeoffTypes.ts`, `src/services/takeoffPdf.ts`, `src/services/takeoffExcel.ts`
-- Auth routes: `src/routes/auth.ts` — Replit OIDC login/logout/callback/user
-- Stripe routes: `src/routes/stripe.ts` — checkout, subscription management, products, webhook
-- Libraries: `src/lib/estimate.ts`, `src/lib/excel-builder.ts`, `src/lib/pdf-builder.ts`, `src/lib/pdf-deliverable.ts`, `src/lib/storage.ts`, `src/lib/stripeClient.ts`, `src/lib/stripeService.ts`, `src/lib/auth.ts`
-- Middleware: `src/middlewares/authMiddleware.ts` — Replit Auth session validation, attaches `req.user` and `req.isAuthenticated()`
-- Webhook handlers: `src/lib/webhookHandlers.ts` — Stripe webhook event processing
-- Depends on: `@workspace/db`, `@workspace/api-zod`, `@anthropic-ai/sdk`, `exceljs`, `pdfkit`, `multer`, `resend`, `@swc/helpers`, `stripe`, `stripe-replit-sync`, `openid-client`
-- esbuild externals: `pdfkit`, `fontkit`, `exceljs`, `multer`, `stripe-replit-sync`, `openid-client` (must stay external due to native modules/path traversal)
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
+-   **Six AI-Powered Tools**: Online Takeoff, Scope of Work Analysis, RFI Generation, Detailed Project Report, Online Estimation, and Risk Analysis Report.
+-   **5-Step Wizard Flow**: Guides users through project information, file upload, AI analysis, parameter selection, and report generation/download.
+-   **Landing Page**: Features service descriptions, "How It Works" section, and a call-to-action for starting analysis.
+-   **Dedicated Service Pages**: Each of the six AI tools has a dedicated page with a focused hero section and the full wizard experience.
+-   **Learning Center**: A tutorial videos page with category filtering.
+-   **Account Management**: Users can view project history and details, with company profile status card showing setup progress.
+-   **Company Profile Setup (`/setup`)**: 6-step checkpoint wizard — Company Details, Millwork Specialties, Operations & Capabilities, Software & Tools, Pricing & Rates, Past Project History. Auto-detects experience level (established/growing/emerging/newbie). Requires minimum 5 past projects for full calibration. Progress saved per step.
+-   **Deliverables**: Provides multiple download options for comprehensive PDF/Excel reports, including combined and individual deliverable files.
 
-### `artifacts/estimator` (`@workspace/estimator`)
+### API Server (`artifacts/api-server`)
 
-A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimating Platform with 6 deliverables:
+The Express API server handles:
 
-**Platform Capabilities (Six AI Tools, One Upload):**
-1. **Online Takeoff** — AI-powered quantity extraction from uploaded drawings
-2. **Scope of Work Analysis** — Level → Room → Item breakdown with categories, quantities, units, base hours
-3. **RFI Generation** — Auto-identifies missing info, ambiguous details, coordination gaps → exported as RFI log
-4. **Detailed Project Report** — Executive summary, complexity rating, drawing coverage matrix, recommendations
-5. **Online Estimation** — Ballpark cost range with adjustable multipliers → Excel workbook + PDF report
-6. **Risk Analysis Report** — Flags coordination issues, material risks, long-lead items, MEP conflicts, constructability concerns
+-   **Estimator Endpoints**: `POST /api/analyse` (AI analysis), `POST /api/generate` (estimate calculation, report generation, email), `POST /api/generate-deliverable` (individual deliverable PDFs), `GET /api/download/:id` (file serving), `POST /api/email` (email sending).
+-   **Takeoff Endpoints**: `POST /api/takeoff/analyse` (background AI takeoff), `GET /api/takeoff/status/:jobId` (poll takeoff status), `POST /api/takeoff/download-pdf`, `POST /api/takeoff/download-excel`.
+-   **Project Management**: `GET /api/projects` (user projects), `GET /api/projects/:id` (project details).
+-   **Company Profile**: `GET /api/company-profile` (get profile), `PUT /api/company-profile` (upsert with step-based field whitelisting).
+-   **Authentication**: Replit OIDC login/logout/callback, user session management.
+-   **Health Check**: `GET /health` endpoint.
 
-**5-Step Wizard Flow:**
-1. **Step 1 (Project Info)**: Form with first name, last name, email, phone, company, role, project name
-2. **Step 2 (Upload)**: Drag-drop file upload for architectural PDFs + optional sample shop drawings; 3 sample projects available
-3. **Step 3 (AI Analysis)**: Animated analysis with lifestyle scenes, calls `POST /api/analyse` → Claude AI extracts full project intelligence
-4. **Step 4 (Parameters)**: Detailing level, urgency, AWI grade, software selection
-5. **Step 5 (Reports)**: Tabbed results view (Overview/RFIs/Risks/Downloads) with estimate range, 6 deliverable status badges, combined PDF/Excel download, 6 individual deliverable PDF downloads, email package
+## System Design Choices
 
-**Landing Page Sections:**
-- Hero with deliverable pills and "Start Your Project Analysis" CTA
-- ServicesSection — 6 AI tool cards in grid
-- HowItWorks — 3-step process (Upload → AI Analyzes → Download Reports)
-- CTA section with "Start Free Analysis" button
+-   **Monorepo Strategy**: Centralized dependency management and simplified cross-package imports.
+-   **Database Schema**: `users`, `sessions`, `projects`, `company_profiles` tables. `projects` table stores `scopeData`, `estimateParams`, and `projectInfoData` as `jsonb`. `company_profiles` stores company info, millwork specialties, operations config, software stack, pricing/rates, and past project history with checkpoint-based completion tracking.
+-   **AI Analysis Output**: Standardized JSON schema for AI results, encompassing project metadata, scope breakdown (levels, rooms, items), RFIs, risk analysis, and an executive project report.
+-   **Authentication**: Replit OIDC for secure user authentication and session management.
+-   **Environment Variables**: Managed via Replit for API keys and sensitive configuration.
 
-**Pages:**
-- `/` — Home (landing + wizard)
-- `/takeoff` — Standalone Takeoff tool (4-step wizard: Project Info → Upload → AI Analysis → Results with PDF/Excel download)
-- `/scope-of-work` — Dedicated Scope of Work service page with focused hero + full wizard
-- `/rfi-log` — Dedicated RFI Generation service page with focused hero + full wizard
-- `/project-report` — Dedicated Project Report service page with focused hero + full wizard
-- `/estimation` — Dedicated Online Estimation service page with focused hero + full wizard
-- `/risk-analysis` — Dedicated Risk Analysis service page with focused hero + full wizard
-- `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
-- `/account` — Account management with clickable project cards linking to detail pages; shows "All deliverables" badge for projects with scope data
-- `/project/:id` — Project detail page with stats (items, hours, price range), 6 deliverable download cards, email status; auth-gated with ownership checks
+# External Dependencies
 
-- Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3); premium theme with navy-gradient, gold-gradient, glass-card utilities
-- Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
-- Theme utilities: `.navy-gradient`, `.gold-gradient`, `.text-gold-gradient`, `.divider-gold`, `.card-hover`, `.animate-fade-up`, `.animate-shimmer`, `.animate-gold-pulse`, `.border-gold-subtle`
-- Layout: Sticky Header (72px) with A2Z branding + Learn nav link + contact info; 3-column Footer with company/contact/locations; Sticky ProgressBar with gold fill and step numbers
-- Rate constants: RATE_LOW=$38/hr, RATE_HIGH=$65/hr
-- Sample Projects: 3 demo datasets (K-12 School, Boutique Hotel, Residential Reno) in `src/lib/sample-projects.ts` — each includes full scope, RFIs, risk analysis, and project report data
-- Dependencies: `react-dropzone`, `react-hook-form`, `framer-motion`, `@hookform/resolvers`, `zod`
-- Uses generated hooks from `@workspace/api-client-react`
-
-### API Endpoints (Estimator)
-
-- `POST /api/analyse` — Send base64 arch/sample files to Claude AI, returns structured scope JSON with Level→Room→Item + RFIs + Risk Analysis + Project Report
-- `POST /api/generate` — Takes scope + project info + params, returns estimate calc + Excel (base64) + PDF (base64) + server-side download URLs; PDF now includes RFI Log, Risk Analysis, and Detailed Project Report sections
-- `POST /api/generate-deliverable` — Generates individual PDF for a single deliverable type (takeoff, scope, rfi, project-report, estimation, risk-analysis); returns download URL
-- `GET /api/download/:id` — Serves stored files (PDF/Excel) with proper content-type headers; files expire after 30 minutes
-- `POST /api/email` — Sends branded HTML email with PDF/Excel attachments via Resend; BCC to amanpratap002@gmail.com
-- `POST /api/generate` also auto-sends email if `projectInfo.email` is provided, and auto-saves project record to DB
-
-### API Endpoints (Takeoff)
-
-- `POST /api/takeoff/analyse` — Multipart form upload (multer) of architectural PDFs; returns `{jobId}` and runs background AI analysis
-- `GET /api/takeoff/status/:jobId` — Poll for takeoff analysis progress; returns items/meta when complete
-- `POST /api/takeoff/download-pdf` — Generates landscape PDF takeoff report with category summaries and detailed BOM
-- `POST /api/takeoff/download-excel` — Generates multi-sheet Excel workbook (Summary + Full BOM + per-category sheets)
-
-### API Endpoints (Projects)
-
-- `GET /api/projects` — Returns authenticated user's project history with `hasScopeData` flag
-- `GET /api/projects/:id` — Returns full project detail with scopeData, estimateParams, projectInfoData; auth + ownership enforced
-
-### API Endpoints (Auth)
-
-- `GET /api/auth/login` — Redirects to Replit OIDC login
-- `GET /api/auth/callback` — OIDC callback, creates session
-- `GET /api/auth/logout` — Destroys session
-- `GET /api/auth/user` — Returns current user info
-
-### Billing / Stripe
-
-Stripe integration has been disabled — all features are free. The Stripe routes, webhook handler, initialization code, and Pricing page have been removed. The `stripe-replit-sync` and `stripe` packages remain installed but are not imported at runtime.
-
-### Database Schema
-
-- `users` — id, replitId, username, email, profileImage, stripeCustomerId, stripeSubscriptionId, timestamps
-- `sessions` — id, userId, expiresAt, timestamps
-- `projects` — id, userId (nullable), projectName, clientEmail, clientCompany, uploadedFiles (json), totalItems, totalBaseHours, priceLow, priceHigh, status, emailId, emailRefNum, scopeData (jsonb), estimateParams (jsonb), projectInfoData (jsonb), timestamps
-- `stripe.*` — Stripe sync tables (accounts, products, prices, customers, subscriptions, etc.) managed by stripe-replit-sync
-
-### AI Analysis Output Schema
-
-The `POST /api/analyse` endpoint returns JSON with:
-- `projectType`, `buildingLevels`, `drawingTypesFound`, `detailingLevel`, `detailingReason`
-- `totalItems`, `totalBaseHours`, `scopeSummary` (by category)
-- `projectCrux` — Executive summary
-- `keyRisks` — Simple risk flags
-- `rfis[]` — RFI items with id, subject, description, drawingRef, priority (High/Medium/Low), discipline
-- `riskAnalysis[]` — Risk items with id, title, description, severity (Critical/High/Medium/Low), category, mitigation
-- `projectReport` — executiveSummary, complexityRating, complexityFactors, drawingCoverage, recommendations
-- `levels[]` → `rooms[]` → `items[]` (item, category, unit, qty, baseHours, drawingRefs, notes)
-
-### Environment Variables
-
-- `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` — Replit AI Integrations proxy URL (auto-set)
-- `AI_INTEGRATIONS_ANTHROPIC_API_KEY` — Replit AI Integrations API key (auto-set)
-- `RESEND_API_KEY` — User-provided Resend API key for email functionality
-- `SESSION_SECRET` — Session secret
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+-   **AI Integrations**: Anthropic AI (via Replit AI Integrations proxy)
+-   **Email Service**: Resend
+-   **Database**: PostgreSQL
+-   **ORM**: Drizzle ORM
+-   **Validation**: Zod
+-   **PDF Generation**: `pdfkit`, `fontkit`
+-   **Excel Generation**: `exceljs`
+-   **File Uploads**: `multer`
+-   **Authentication**: OpenID Connect (`openid-client`)
+-   **Frontend State Management**: React Query (generated hooks via Orval)
+-   **UI Components/Animation**: `react-dropzone`, `react-hook-form`, `framer-motion`
+-   **Stripe**: Although installed, Stripe integration (`stripe`, `stripe-replit-sync`) is currently disabled and not used at runtime.

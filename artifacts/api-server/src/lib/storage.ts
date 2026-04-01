@@ -1,4 +1,4 @@
-import { db, usersTable, projectsTable, type InsertProject } from "@workspace/db";
+import { db, usersTable, projectsTable, companyProfilesTable, type InsertProject, type InsertCompanyProfile } from "@workspace/db";
 import { eq, sql, desc } from "drizzle-orm";
 
 export class Storage {
@@ -119,6 +119,27 @@ export class Storage {
     const [project] = await db.select().from(projectsTable)
       .where(eq(projectsTable.id, projectId));
     return project || null;
+  }
+
+  async getCompanyProfile(userId: string) {
+    const [profile] = await db.select().from(companyProfilesTable)
+      .where(eq(companyProfilesTable.userId, userId));
+    return profile || null;
+  }
+
+  async upsertCompanyProfile(userId: string, data: Partial<Omit<InsertCompanyProfile, "id" | "userId" | "createdAt" | "updatedAt">>) {
+    const existing = await this.getCompanyProfile(userId);
+    if (existing) {
+      const [updated] = await db.update(companyProfilesTable)
+        .set(data)
+        .where(eq(companyProfilesTable.userId, userId))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(companyProfilesTable)
+      .values({ userId, ...data })
+      .returning();
+    return created;
   }
 
   async updateProjectEmail(projectId: number, emailId: string, refNum: string) {

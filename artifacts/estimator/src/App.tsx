@@ -8,6 +8,7 @@ import Account from "@/pages/Account";
 import Takeoff from "@/pages/Takeoff";
 import ServicePage from "@/pages/ServicePage";
 import ProjectDetail from "@/pages/ProjectDetail";
+import CompanySetup from "@/pages/CompanySetup";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/estimation">{() => <ServicePage serviceType="estimation" />}</Route>
       <Route path="/risk-analysis">{() => <ServicePage serviceType="risk-analysis" />}</Route>
       <Route path="/project/:id">{(params) => <ProjectDetail projectId={params.id} />}</Route>
+      <Route path="/setup" component={CompanySetup} />
       <Route component={NotFound} />
     </Switch>
   );

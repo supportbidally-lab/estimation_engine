@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import { Button, Card, CardContent } from "@/components/ui";
-import { User, Mail, Calendar, FileText, Loader2, Clock, DollarSign, ArrowRight, Database } from "lucide-react";
+import {
+  User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
+  ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
+} from "lucide-react";
 import { Link } from "wouter";
 
 interface ProjectRecord {
@@ -21,21 +25,46 @@ interface ProjectRecord {
   hasScopeData?: boolean;
 }
 
+interface CompanyProfileSummary {
+  setupComplete: boolean;
+  companyName: string | null;
+  experienceLevel: string | null;
+  completedSteps: string[];
+}
+
 export default function Account() {
   const { user, isLoading, isAuthenticated, login } = useAuth();
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [projectsError, setProjectsError] = useState(false);
   const [loadingProjects, setLoadingProjects] = useState(false);
+  const [profile, setProfile] = useState<CompanyProfileSummary | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
-      setLoadingProjects(true);
       const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+      setLoadingProjects(true);
       fetch(`${baseUrl}/api/projects`, { credentials: "include" })
         .then(r => r.json())
         .then(data => setProjects(data.data || []))
         .catch(() => setProjectsError(true))
         .finally(() => setLoadingProjects(false));
+
+      setLoadingProfile(true);
+      fetch(`${baseUrl}/api/company-profile`, { credentials: "include" })
+        .then(r => r.json())
+        .then(res => {
+          if (res.data) {
+            setProfile({
+              setupComplete: res.data.setupComplete || false,
+              companyName: res.data.companyName,
+              experienceLevel: res.data.experienceLevel,
+              completedSteps: (res.data.completedSteps as string[]) || [],
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingProfile(false));
     }
   }, [isAuthenticated]);
 
@@ -66,37 +95,121 @@ export default function Account() {
     );
   }
 
+  const profileComplete = profile?.setupComplete || false;
+  const profileSteps = profile?.completedSteps?.length || 0;
+
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen flex flex-col bg-cream">
       <Header />
-      <div className="container mx-auto px-4 py-10 max-w-5xl space-y-8">
+      <main className="flex-1 container mx-auto px-4 py-10 max-w-5xl space-y-8">
         <div>
           <h1 className="text-3xl font-display font-bold text-primary">My Account</h1>
-          <p className="text-muted-foreground mt-1">Manage your profile and project history</p>
+          <p className="text-muted-foreground mt-1">Manage your profile, company data, and project history</p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          <Card className="md:col-span-1">
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-center gap-3">
-                {user?.profileImageUrl ? (
-                  <img src={user.profileImageUrl} alt="" className="w-14 h-14 rounded-full" />
+        {!loadingProfile && !profileComplete && (
+          <Card className="border-l-4 border-l-secondary bg-gradient-to-r from-secondary/5 to-transparent overflow-hidden">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center shrink-0">
+                {profileSteps > 0 ? (
+                  <AlertCircle className="w-6 h-6 text-secondary" />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="w-7 h-7 text-primary" />
-                  </div>
+                  <Sparkles className="w-6 h-6 text-secondary" />
                 )}
-                <div>
-                  <div className="font-display font-bold text-primary text-lg">
-                    {user?.firstName} {user?.lastName}
-                  </div>
-                  <div className="text-sm text-muted-foreground flex items-center gap-1">
-                    <Mail className="w-3 h-3" /> {user?.email}
-                  </div>
+              </div>
+              <div className="flex-1">
+                <div className="font-display font-bold text-primary">
+                  {profileSteps > 0 ? "Complete Your Company Setup" : "Set Up Your Company Profile"}
+                </div>
+                <div className="text-sm text-muted-foreground mt-0.5">
+                  {profileSteps > 0
+                    ? `${profileSteps}/6 steps completed. Finish setup to unlock personalized estimates.`
+                    : "Configure your rates, specialties, and past projects for AI-calibrated estimates."}
                 </div>
               </div>
+              <Link href="/setup">
+                <Button variant="secondary" size="sm" className="gap-1.5 font-semibold shrink-0">
+                  {profileSteps > 0 ? "Continue" : "Get Started"} <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
             </CardContent>
           </Card>
+        )}
+
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="md:col-span-1 space-y-4">
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  {user?.profileImageUrl ? (
+                    <img src={user.profileImageUrl} alt="" className="w-14 h-14 rounded-full" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+                      <User className="w-7 h-7 text-primary" />
+                    </div>
+                  )}
+                  <div>
+                    <div className="font-display font-bold text-primary text-lg">
+                      {user?.firstName} {user?.lastName}
+                    </div>
+                    <div className="text-sm text-muted-foreground flex items-center gap-1">
+                      <Mail className="w-3 h-3" /> {user?.email}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-secondary" /> Company Profile
+                  </h3>
+                  {profileComplete && <CheckCircle className="w-4 h-4 text-emerald-500" />}
+                </div>
+
+                {loadingProfile ? (
+                  <div className="flex justify-center py-4">
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                  </div>
+                ) : profile ? (
+                  <div className="space-y-2">
+                    {profile.companyName && (
+                      <div className="text-sm font-medium text-primary">{profile.companyName}</div>
+                    )}
+                    {profile.experienceLevel && (
+                      <div className="text-xs text-muted-foreground capitalize">
+                        Level: {profile.experienceLevel}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 bg-border rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-secondary rounded-full transition-all"
+                          style={{ width: `${(profileSteps / 6) * 100}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-mono text-muted-foreground">{profileSteps}/6</span>
+                    </div>
+                    <Link href="/setup">
+                      <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs mt-1">
+                        <Settings className="w-3 h-3" /> {profileComplete ? "Edit Profile" : "Continue Setup"}
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="text-center py-2">
+                    <Link href="/setup">
+                      <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                        <Sparkles className="w-3 h-3" /> Set Up Profile
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
           <Card className="md:col-span-2">
             <CardContent className="p-6">
@@ -175,7 +288,8 @@ export default function Account() {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </main>
+      <Footer />
     </div>
   );
 }

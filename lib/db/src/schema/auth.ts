@@ -44,7 +44,73 @@ export const projectsTable = pgTable("projects", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const companyProfilesTable = pgTable("company_profiles", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull().unique(),
+  completedSteps: jsonb("completed_steps").$type<string[]>().default([]),
+  setupComplete: boolean("setup_complete").default(false),
+
+  companyName: varchar("company_name"),
+  companyWebsite: varchar("company_website"),
+  yearsInBusiness: integer("years_in_business"),
+  employeeCount: varchar("employee_count"),
+  annualRevenue: varchar("annual_revenue"),
+  companyAddress: text("company_address"),
+  companyCity: varchar("company_city"),
+  companyState: varchar("company_state"),
+  companyZip: varchar("company_zip"),
+  experienceLevel: varchar("experience_level"),
+  contactPhone: varchar("contact_phone"),
+  contactEmail: varchar("contact_email"),
+
+  millworkSpecialties: jsonb("millwork_specialties").$type<string[]>().default([]),
+  primaryFocus: varchar("primary_focus"),
+  projectTypes: jsonb("project_types").$type<string[]>().default([]),
+  typicalProjectSize: varchar("typical_project_size"),
+  annualProjectVolume: varchar("annual_project_volume"),
+
+  installationMethod: varchar("installation_method"),
+  submittalsMethod: varchar("submittals_method"),
+  cncCapability: varchar("cnc_capability"),
+  deliveryMethod: varchar("delivery_method"),
+  finishingCapability: varchar("finishing_capability"),
+  warehouseSpace: boolean("warehouse_space"),
+  unionShop: boolean("union_shop"),
+
+  estimatingSoftware: jsonb("estimating_software").$type<string[]>().default([]),
+  cadSoftware: jsonb("cad_software").$type<string[]>().default([]),
+  projectMgmtSoftware: jsonb("project_mgmt_software").$type<string[]>().default([]),
+  accountingSoftware: varchar("accounting_software"),
+  otherSoftware: text("other_software"),
+
+  pricingData: jsonb("pricing_data"),
+  laborRateLow: integer("labor_rate_low"),
+  laborRateHigh: integer("labor_rate_high"),
+  markupPercent: integer("markup_percent"),
+  overheadPercent: integer("overhead_percent"),
+  profitPercent: integer("profit_percent"),
+
+  pastProjects: jsonb("past_projects").$type<Array<{
+    name: string;
+    value: number;
+    year: number;
+    type: string;
+    description?: string;
+  }>>().default([]),
+  pastProjectFiles: jsonb("past_project_files").$type<Array<{
+    name: string;
+    type: string;
+    sizeKb: number;
+    uploadedAt: string;
+  }>>().default([]),
+
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
 export type Project = typeof projectsTable.$inferSelect;
+export type InsertCompanyProfile = typeof companyProfilesTable.$inferInsert;
+export type CompanyProfile = typeof companyProfilesTable.$inferSelect;
