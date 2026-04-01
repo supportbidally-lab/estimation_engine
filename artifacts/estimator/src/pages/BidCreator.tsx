@@ -412,7 +412,7 @@ function Step2Upload({ state, setState, onAnalyse }: {
   );
 }
 
-function Step3Analysis({ state }: { state: WizardState }) {
+function Step3Analysis({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
   const msgs = [
     "Uploading drawing files...", "Reviewing drawing set completeness...",
     "Reading Division 06 specifications...", "Walking through plans for millwork zones...",
@@ -425,11 +425,29 @@ function Step3Analysis({ state }: { state: WizardState }) {
   const msg = state.currentStep || msgs[Math.min(idx, msgs.length - 1)];
 
   if (state.error) {
+    const isPdfError = state.error.toLowerCase().includes("could not process pdf") || state.error.toLowerCase().includes("pdf");
     return (
       <div className="max-w-md mx-auto text-center">
         <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4"><AlertCircle size={30} className="text-red-500" /></div>
         <h2 className="text-xl font-bold text-[#0D2B45] mb-2">Analysis Failed</h2>
-        <p className="text-gray-500 text-sm mb-6">{state.error}</p>
+        <p className="text-gray-500 text-sm mb-4">{isPdfError
+          ? "The AI could not read the uploaded PDF. This usually means the file is scanned/image-only, password-protected, or corrupted."
+          : state.error}</p>
+        {isPdfError && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 text-left">
+            <p className="text-xs font-bold text-amber-700 mb-2">Tips for successful analysis:</p>
+            <ul className="text-[11px] text-amber-800 space-y-1">
+              <li>- Use text-based (vector) PDFs, not scanned images</li>
+              <li>- Ensure PDFs are not password-protected</li>
+              <li>- Try re-exporting from your CAD or Bluebeam</li>
+              <li>- Keep individual files under 50 MB</li>
+            </ul>
+          </div>
+        )}
+        <button onClick={() => setState(s => ({ ...s, step: 2, error: "", progress: 0, currentStep: "", jobId: "" }))}
+          className="inline-flex items-center gap-2 px-6 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 transition-all">
+          <ChevronLeft size={16} /> Try Again with Different Files
+        </button>
       </div>
     );
   }
@@ -797,7 +815,7 @@ export default function BidCreator() {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
           {state.step === 1 && <Step1Info state={state} setState={setState} />}
           {state.step === 2 && <Step2Upload state={state} setState={setState} onAnalyse={handleAnalyse} />}
-          {state.step === 3 && <Step3Analysis state={state} />}
+          {state.step === 3 && <Step3Analysis state={state} setState={setState} />}
           {state.step === 4 && <Step4Pricing state={state} setState={setState} onCalculate={handleCalculate} />}
           {state.step === 5 && <Step5Results state={state} onDownload={handleDownload} downloading={downloading} />}
         </div>
