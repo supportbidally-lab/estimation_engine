@@ -1,0 +1,294 @@
+## 📋 Project Report Tool — Complete Feature List
+
+This becomes one of the most valuable services A2Z can offer — a GC receives a professional intelligence document about their own project that no other millwork drafting firm is providing.
+
+---
+
+### SECTION 1 — PROJECT INTELLIGENCE SUMMARY
+
+**Project Identity Extraction**
+- Project name, address, building type
+- Architect and engineering firm names
+- GC name and project number
+- Owner / developer name
+- Issue date and revision history
+- Building code jurisdiction
+- Occupancy classification
+- Total building area (SF / SM)
+- Number of floors and zones
+- Project phase (SD / DD / CD / Permit / Construction)
+
+**Drawing Set Analysis**
+- Total sheets received and classified
+- Sheet index auto-generated
+- Missing sheets detected and flagged
+- Incomplete drawing set warning
+- Latest revision per sheet identified
+- Conflicting revision dates flagged
+- Drawing discipline breakdown (Architectural / Structural / MEP / ID / Civil)
+
+---
+
+### SECTION 2 — MILLWORK SCOPE INTELLIGENCE
+
+**Scope Overview**
+- Total millwork scope summary in plain English
+- Estimated linear footage of casework runs
+- Total cabinet count by type
+- Total countertop area
+- Total trim and moulding linear footage
+- Total paneling and wainscoting area
+- Specialty millwork items identified
+- Hardware categories detected
+
+**Scope by Zone / Floor**
+- Floor-by-floor millwork breakdown
+- Public vs back-of-house scope separation
+- Wet area vs dry area scope separation
+- High-traffic vs standard area identification
+- Scope density map (which floors/zones have most millwork)
+
+**Scope Complexity Rating**
+- Overall project complexity (Simple / Medium / Complex / High Custom)
+- Per-room complexity rating
+- Items requiring custom fabrication flagged
+- Standard vs non-standard items ratio
+- CNC-suitable items identified
+- Hand-craft required items flagged
+
+---
+
+### SECTION 3 — DRAWING QUALITY REPORT
+
+**Completeness Analysis**
+- Dimensions missing or incomplete
+- Details called out but not included in set
+- Elevations referenced on plan but not found
+- Sections referenced but missing
+- Keynotes without legend
+- Finish schedule missing or incomplete
+- Hardware schedule missing or incomplete
+- Specifications missing (Division 06)
+
+**Consistency Analysis**
+- Dimension conflicts between plan and elevation
+- Scale inconsistencies across sheets
+- Conflicting material callouts for same item
+- Room name inconsistencies across sheets
+- Duplicate sheet numbers detected
+- Overlapping scope with other trades
+
+**Clarity Score per Sheet**
+- Readability rating (High / Medium / Low)
+- Scan quality issues flagged (blurry, low resolution)
+- Over-crowded drawing areas flagged
+- Illegible text or dimensions flagged
+- Missing north arrow or scale bar
+
+---
+
+### SECTION 4 — RISK & FLAG REPORT
+
+**Design Risk Flags**
+- Items with no specification called out
+- Custom items with insufficient detail
+- Millwork in wet areas without moisture spec
+- High-traffic areas without durability spec
+- ADA compliance concerns (counter heights, clearances)
+- Fire rating requirements detected
+- Seismic or structural attachment requirements
+
+**Coordination Flags**
+- Millwork conflicting with MEP locations
+- Cabinet runs over floor drains
+- Upper cabinets conflicting with sprinkler heads
+- Electrical outlet locations affecting cabinet layout
+- HVAC diffuser locations over millwork
+- Plumbing rough-in locations vs cabinet positions
+- Structural column or beam locations affecting runs
+
+**Constructability Flags**
+- Items too large for standard door access
+- Ceiling height constraints on tall cabinets
+- Floor level changes affecting base cabinet runs
+- Irregular wall conditions (curved, angled, out of plumb)
+- Site access limitations for large assemblies
+- Lead time risk items (special order materials)
+
+**Commercial Risk Flags**
+- Scope gaps (items shown but not specified)
+- Scope creep risk areas (vague "as shown" callouts)
+- Items specified by others but adjacent to millwork scope
+- Owner-furnished items requiring millwork coordination
+- Phased construction areas affecting sequence
+- Items marked "future" or "by others"
+
+---
+
+### SECTION 5 — SPECIFICATION REVIEW
+
+**Division 06 Analysis**
+- AWI grade specified per item type
+- Material specifications extracted
+- Finish system specifications extracted
+- Substrate requirements noted
+- Edge banding specifications noted
+- Hardware specifications extracted
+- Installation requirements noted
+- Testing and inspection requirements flagged
+
+**Finish Schedule Analysis**
+- All finishes listed and categorized
+- Paint vs stain vs laminate vs veneer breakdown
+- Number of finish types (complexity indicator)
+- Finish schedule completeness rating
+- Inconsistencies between finish schedule and drawings
+
+**Hardware Schedule Analysis**
+- Hardware specified vs hardware shown on drawings
+- Missing hardware callouts
+- Proprietary vs generic specifications
+- Long lead time hardware items flagged
+- Hardware requiring special installation noted
+
+---
+
+### SECTION 6 — ROOM BY ROOM SUMMARY
+
+**Per Room Report Card**
+- Room name and number
+- Room function / occupancy
+- Millwork scope summary for that room
+- Drawing sheets covering that room
+- Elevation sheets available vs missing
+- Detail sheets available vs missing
+- Finish specified (yes / no / partial)
+- Hardware specified (yes / no / partial)
+- Complexity rating
+- Risk flags specific to that room
+- Clarifications needed for that room
+- Plan thumbnail + elevation thumbnail
+
+---
+
+### SECTION 7 — COORDINATION REPORT
+
+**Trade Coordination Summary**
+- Mechanical items affecting millwork (exhaust fans in cabinets)
+- Electrical items affecting millwork (outlets, under-cabinet lighting)
+- Plumbing items affecting millwork (sinks, dishwashers, ice makers)
+- Low voltage items (data, AV, security panels in millwork)
+- Structural items (blocking requirements, bearing walls)
+
+**Shop Drawing Requirements**
+- Items requiring architect approval
+- Items requiring structural engineer input
+- Items requiring MEP coordination drawing
+- Items requiring mockup before fabrication
+- Submittal schedule recommendation
+
+**Site Conditions to Verify**
+- Field measure required items listed
+- Existing conditions affecting new millwork
+- Rough opening sizes to confirm
+- Substrate conditions to verify
+- Ceiling height confirmation list
+
+---
+
+### SECTION 8 — TIMELINE & WORKLOAD INTELLIGENCE
+
+**Effort Estimation**
+- Estimated drafting hours for shop drawings
+- Estimated complexity hours breakdown
+- Recommended team size for this project
+- Suggested drawing production sequence
+- Critical path items (longest lead, first to draw)
+
+**Schedule Intelligence**
+- Construction sequence detected from drawings
+- Phased areas identified
+- Rough-in vs finish millwork sequence
+- Suggested shop drawing submission dates
+- Suggested fabrication start recommendation
+- Installation sequence recommendation
+
+**Procurement Intelligence**
+- Long lead material items identified
+- Custom hardware items flagged
+- Special order items detected
+- Standard stock items identified
+- Suggested procurement priority list
+
+---
+
+### SECTION 9 — QUESTIONS & CLARIFICATIONS
+
+**Auto-Generated RFI List**
+- Numbered list of questions for architect
+- Numbered list of questions for GC
+- Each tied to specific sheet and item
+- Priority ranked (critical / important / minor)
+- Formatted ready for portal submission
+- Exportable as standalone RFI PDF
+
+**Information Required Before Proceeding**
+- Missing drawings needed before shop drawing start
+- Decisions required from owner
+- Approvals needed before procurement
+- Site conditions to verify before fabrication
+
+---
+
+### SECTION 10 — EXECUTIVE SUMMARY PAGE
+
+**One-Page Project Snapshot**
+- Project photo or site plan thumbnail
+- Key stats (floors, rooms, total scope SF)
+- Overall drawing completeness score (%)
+- Overall scope clarity score (%)
+- Overall risk level (Low / Medium / High)
+- Top 5 flags requiring immediate attention
+- Top 5 clarifications needed
+- Recommended next steps
+- Prepared by A2Z Millwork Design LLC
+- Date and version number
+
+---
+
+### REPORT DESIGN & DELIVERY FEATURES
+
+**Professional PDF Design**
+- A2Z navy and gold branded cover page
+- Client and GC logo on cover
+- Table of contents with page numbers
+- Color coded sections for easy navigation
+- Thumbnail drawings embedded throughout
+- Flag icons (⚠️ risk, ✅ complete, ❓ clarification, 🔴 critical)
+- Page headers with project name and report date
+- Confidentiality footer
+
+**Delivery Options**
+- Download PDF directly
+- Email to GC automatically
+- Shareable link with expiry date
+- Password protected access
+- Watermarked with recipient name
+
+**Report Versioning**
+- Version 1.0 on first issue
+- Auto-increments when updated drawings received
+- Change log between versions
+- Previous versions stored and accessible
+
+---
+
+## Why This Makes A2Z Invaluable to GCs
+
+Most millwork drafting firms just take the drawings and start drawing. **No one gives the GC a structured intelligence report about their own project** before work begins.
+
+This report positions A2Z as a **strategic partner, not just a drafting vendor** — which justifies premium pricing, builds long-term loyalty, and catches problems before they become expensive change orders.
+
+---
+
+Want me to start building this as a Replit tool or integrate it into Bidally.ai alongside the takeoff and scope tools?
