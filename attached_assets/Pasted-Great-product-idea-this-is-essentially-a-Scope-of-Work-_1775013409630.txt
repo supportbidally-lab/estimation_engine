@@ -1,0 +1,263 @@
+Great product idea — this is essentially a **Scope of Work Visualizer**. Here's the full feature breakdown:
+
+---
+
+## 🎨 Scope of Work Tool — Complete Feature Map
+
+---
+
+### CORE INPUT PROCESSING
+
+**File Ingestion**
+- Architectural PDF upload (floor plans, elevations, sections, details)
+- Multi-file upload (all sheets in one go)
+- DWG/DXF file support (for firms sending AutoCAD files)
+- Revision set handling (Rev 0 vs Rev 1 comparison)
+- Title block auto-extraction (project name, sheet number, scale, date)
+- Multi-page PDF splitting and sheet classification
+
+**Supporting Input Files**
+- Finish schedule (CSV, Excel, or PDF)
+- Hardware schedule
+- Room data sheet (room names, numbers, areas)
+- Specification sections (Division 06 woodwork specs)
+- Previous scope documents for comparison
+- Client exclusion list (what NOT to highlight)
+
+---
+
+### COLOR CODING ENGINE
+
+**Millwork Category Color System**
+
+| Category | Suggested Color |
+|---|---|
+| Base Cabinets | Blue |
+| Upper Cabinets | Light Blue |
+| Tall / Pantry Cabinets | Navy |
+| Vanity Cabinets | Purple |
+| Countertops | Orange |
+| Millwork Trim / Moulding | Yellow |
+| Paneling / Wainscoting | Green |
+| Reception / Custom Casework | Red |
+| Shelving / Bookcases | Teal |
+| Doors / Frames | Brown |
+| Specialty Millwork | Pink |
+| Hardware | Gray |
+| Excluded / NIC items | Hatched / No color |
+
+**Color Customization**
+- User can reassign any color to any category
+- Save custom color schemes per client or project type
+- Brand color mode (use client's brand colors)
+- Export color legend as separate PDF sheet
+- Color blind friendly mode (patterns + colors combined)
+
+**Highlighting Behavior**
+- Polygon fill over detected millwork regions
+- Adjustable opacity (so underlying drawing still readable)
+- Outline stroke option (highlight border only, no fill)
+- Per-room color intensity variation
+- Hatching for excluded or NIC (not in contract) items
+
+---
+
+### ARCHITECTURAL REFERENCE PDF
+
+**What This Document Contains**
+- Branded cover page (project name, client, date, prepared by)
+- Color legend sheet (every color explained)
+- Room-by-room reference sheets, each containing:
+  - Plan view thumbnail with highlights
+  - Referenced elevation thumbnails
+  - Scope description for that room
+  - Item list with sheet references
+  - Notes and clarifications
+
+**Plan Reference Features**
+- Floor plan with all millwork regions highlighted
+- Room labels auto-placed
+- North arrow retained
+- Scale bar retained
+- Sheet number and revision clearly shown
+- Callout bubbles linking plan to elevation sheets
+
+**Elevation Reference Features**
+- Each elevation shown alongside its plan location
+- Millwork items highlighted on elevation
+- Dimension strings retained
+- Keynote callouts linked to scope descriptions
+- Side-by-side plan + elevation view per wall
+
+**Scope Description per Item**
+- Item name and category
+- Location (room name + room number)
+- Brief description (e.g. "72" base cabinet run with sink, 3 doors, 2 drawers")
+- Material and finish if specified
+- AWI grade
+- Sheet reference (plan sheet + elevation sheet)
+- Inclusion / exclusion status
+- Notes (special conditions, field verify, coordinate with MEP etc.)
+
+---
+
+### SCOPE CLARITY FEATURES
+
+**Inclusion / Exclusion Marking**
+- Green checkmark overlay = IN scope
+- Red X overlay = OUT of scope / NIC
+- Orange question mark = needs clarification
+- Dotted outline = by others (GC supplied, owner furnished)
+- All markups shown on both plan and elevation
+
+**Conflict Detection**
+- Item on plan but no elevation reference found
+- Item on elevation not located on plan
+- Scope overlap with other trades (e.g. MEP conflicts)
+- Duplicate item detected across sheets
+- Dimension mismatch between plan and elevation
+
+**Clarification Request Generator**
+- Auto-generates list of items needing architect clarification
+- Formatted as RFI-ready questions
+- References exact sheet and detail numbers
+- Exportable as standalone PDF or Word document
+
+---
+
+### CROSS-REFERENCING ENGINE
+
+**Plan to Elevation Linking**
+- Detects elevation markers on floor plan
+- Auto-links each elevation sheet to its plan location
+- Thumbnail preview of elevation when hovering over marker
+- Broken link detection (elevation marker with no matching sheet)
+
+**Detail Callout Linking**
+- Links detail bubbles on plans/elevations to detail sheets
+- Shows detail thumbnail inline in scope document
+- Flags details referenced but not included in upload
+
+**Sheet Index Auto-Generation**
+- Lists all sheets uploaded
+- Marks which sheets contain millwork scope
+- Marks which sheets have no millwork (structural, MEP, civil)
+- Exportable as project sheet log
+
+---
+
+### OUTPUT FILES
+
+**Output 1 — Color Coded Architectural PDF**
+- Original drawing quality preserved
+- All highlights rendered as transparent overlays
+- Color legend embedded on each sheet
+- Sheet number and revision in footer
+- "MILLWORK SCOPE ONLY" watermark option
+- Prepared by A2Z Millwork / Bidally.ai stamp
+
+**Output 2 — Scope of Work Reference PDF**
+- Professional branded document
+- Cover page + legend + room-by-room sections
+- Plan thumbnails + elevation thumbnails per room
+- Scope descriptions in plain English
+- Inclusion/exclusion clearly marked
+- Clarification items flagged
+- Suitable for sending directly to client or GC
+
+**Output 3 — Scope Summary Excel**
+- Room schedule with scope per room
+- Item count by category
+- Inclusion/exclusion status per item
+- Sheet reference per item
+- Ready for estimating team to add quantities
+
+**Output 4 — RFI / Clarification List**
+- Numbered list of questions for architect
+- Each tied to a specific sheet and item
+- Formatted professionally for email or portal submission
+
+---
+
+### USER EXPERIENCE FEATURES
+
+**Interactive Scope Review**
+- View color coded drawing in browser before downloading
+- Click any highlighted region to see scope description
+- Toggle categories on/off (show only cabinets, hide trim)
+- Toggle inclusions/exclusions independently
+- Zoom and pan on highlighted drawings
+- Add manual annotations before generating final PDF
+
+**Scope Editor**
+- Add items AI missed
+- Remove false positives
+- Change category of any item
+- Edit scope description text
+- Mark items as NIC, by others, or provisional
+- All edits tracked with timestamp and user name
+
+**Comparison Mode**
+- Upload two drawing sets (original + revised)
+- System highlights what changed in scope
+- Added items shown in green
+- Removed items shown in red
+- Modified items shown in orange
+- Delta scope report generated automatically
+
+---
+
+### BUSINESS FEATURES
+
+**Client Sharing**
+- Generate shareable link to color coded drawing
+- Password protected access
+- View-only mode for clients
+- Download controlled by you
+- Expiry date on shared links
+- Watermark with client name on shared version
+
+**Project Management**
+- Dashboard of all scope projects
+- Status tracking (processing / review / delivered / approved)
+- Version history per project
+- Client approval workflow (client clicks "Approved" on shared link)
+- Approved scope locked from further editing
+
+**Branding**
+- Your logo on all output documents
+- Client logo option on cover page
+- Custom color scheme per client
+- Custom footer text
+
+---
+
+### MILLWORK-SPECIFIC INTELLIGENCE
+
+- Understands cabinet nomenclature (B21, W3042, T84, VB36 etc.)
+- Recognizes typical details ("TYP" multiplied across similar conditions)
+- Reads keynote schedules and finish schedules
+- Distinguishes millwork from furniture (FF&E excluded automatically)
+- Identifies wet area conditions (bathroom, kitchen — flags moisture resistant spec)
+- Reads AWI grade callouts from specs
+- Recognizes "by others", "NIC", "OFCI", "OFOI" notations
+
+---
+
+## Priority Build Order
+
+**Phase 1 — Core MVP**
+Color coded PDF output + scope reference PDF + basic inclusion/exclusion marking
+
+**Phase 2 — Intelligence**
+Plan to elevation cross-referencing + conflict detection + clarification list generator
+
+**Phase 3 — Interactivity**
+Browser viewer + scope editor + toggle categories
+
+**Phase 4 — Platform**
+Client sharing + approval workflow + comparison mode + project dashboard
+
+---
+
+Want me to start building Phase 1 of this as a Replit-ready tool right now?
