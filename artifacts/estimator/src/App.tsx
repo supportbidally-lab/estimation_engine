@@ -9,6 +9,7 @@ import Takeoff from "@/pages/Takeoff";
 import ScopeOfWork from "@/pages/ScopeOfWork";
 import RfiLog from "@/pages/RfiLog";
 import ProjectReport from "@/pages/ProjectReport";
+import BidCreator from "@/pages/BidCreator";
 import ServicePage from "@/pages/ServicePage";
 import ProjectDetail from "@/pages/ProjectDetail";
 import CompanySetup from "@/pages/CompanySetup";
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/scope-of-work">{() => <ScopeOfWork />}</Route>
       <Route path="/rfi-log">{() => <RfiLog />}</Route>
       <Route path="/project-report">{() => <ProjectReport />}</Route>
+      <Route path="/bid-creator">{() => <BidCreator />}</Route>
       <Route path="/estimation">{() => <ServicePage serviceType="estimation" />}</Route>
       <Route path="/risk-analysis">{() => <ServicePage serviceType="risk-analysis" />}</Route>
       <Route path="/project/:id">{(params) => <ProjectDetail projectId={params.id} />}</Route>

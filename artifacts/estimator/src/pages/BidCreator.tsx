@@ -1,0 +1,807 @@
+import { useState, useCallback, useRef, useEffect } from "react";
+import { useLocation } from "wouter";
+import {
+  Upload, FileText, Cpu, Download, ChevronRight, ChevronLeft,
+  CheckCircle2, AlertCircle, Loader2, BarChart3, X, Building2,
+  User, AlertTriangle, FileDown, FileSpreadsheet, DollarSign,
+  Settings, ChevronDown, Shield, Wrench, Hammer, Package, Clock,
+  Hash, Link2, HelpCircle, Zap, Layers, TrendingUp, Search,
+} from "lucide-react";
+
+const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+const inputCls = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent bg-white";
+
+interface ProjectInfo {
+  project_name: string;
+  project_address: string;
+  project_type: string;
+  building_type: string;
+  gc_name: string;
+  gc_contact: string;
+  architect_name: string;
+  architect_contact: string;
+  bid_date: string;
+  bid_number: string;
+  bid_validity_days: number;
+  bond_required: boolean;
+  bond_rate: number;
+  prevailing_wage: boolean;
+  union_labor: boolean;
+  project_location_city: string;
+  project_location_state: string;
+  construction_start_date: string;
+  installation_date: string;
+  liquidated_damages: boolean;
+  dbe_mbe_wbe: string;
+  client_name: string;
+  client_email: string;
+  scope_inclusions: string[];
+  scope_exclusions: string;
+  notes: string;
+  linked_project_id: number | null;
+}
+
+interface BidSettings {
+  awi_grade: string;
+  primary_material: string;
+  primary_finish: string;
+  hardware_tier: string;
+  labor_rate_shop: number;
+  labor_rate_field: number;
+  labor_rate_finish: number;
+  overhead_pct: number;
+  profit_pct: number;
+  escalation_pct: number;
+  waste_factor_pct: number;
+  contingency_pct: number;
+  delivery_pct: number;
+  insurance_pct: number;
+}
+
+interface ExistingProject {
+  id: number;
+  projectName: string;
+  clientCompany: string;
+  refNum: string;
+  projectInfoData?: Record<string, any>;
+  uploadedFiles?: { name: string; type: string }[];
+}
+
+interface WizardState {
+  step: 1 | 2 | 3 | 4 | 5;
+  projectInfo: ProjectInfo;
+  settings: BidSettings;
+  files: File[];
+  linkedFiles: { name: string; type: string }[];
+  jobId: string;
+  extracted: any;
+  bidResult: any;
+  bidMeta: any;
+  progress: number;
+  currentStep: string;
+  error: string;
+}
+
+const INITIAL_PROJECT_INFO: ProjectInfo = {
+  project_name: "", project_address: "", project_type: "", building_type: "",
+  gc_name: "", gc_contact: "", architect_name: "", architect_contact: "",
+  bid_date: "", bid_number: "", bid_validity_days: 30,
+  bond_required: false, bond_rate: 1.5, prevailing_wage: false,
+  union_labor: false, project_location_city: "", project_location_state: "",
+  construction_start_date: "", installation_date: "",
+  liquidated_damages: false, dbe_mbe_wbe: "",
+  client_name: "", client_email: "",
+  scope_inclusions: [], scope_exclusions: "", notes: "",
+  linked_project_id: null,
+};
+
+const INITIAL_SETTINGS: BidSettings = {
+  awi_grade: "Premium", primary_material: "Maple Plywood", primary_finish: "Paint",
+  hardware_tier: "Mid-Grade", labor_rate_shop: 48, labor_rate_field: 55,
+  labor_rate_finish: 42, overhead_pct: 15, profit_pct: 10, escalation_pct: 0,
+  waste_factor_pct: 10, contingency_pct: 5, delivery_pct: 3, insurance_pct: 4,
+};
+
+const INITIAL: WizardState = {
+  step: 1, projectInfo: { ...INITIAL_PROJECT_INFO }, settings: { ...INITIAL_SETTINGS },
+  files: [], linkedFiles: [], jobId: "", extracted: null, bidResult: null, bidMeta: null,
+  progress: 0, currentStep: "", error: "",
+};
+
+const PROJECT_TYPES = ["New Construction", "Renovation", "Tenant Improvement", "Addition", "Remodel"];
+const BUILDING_TYPES = ["Commercial Office", "Healthcare", "Hospitality", "Education", "Residential", "Retail", "Restaurant", "Mixed-Use", "Government", "Religious", "Other"];
+const AWI_GRADES = ["Economy", "Premium", "Custom"];
+const MATERIALS = ["Maple Plywood", "Oak Plywood", "Cherry Plywood", "Walnut Plywood", "MDF", "Particle Board", "Solid Maple", "Solid Oak", "Solid Cherry", "Solid Walnut", "Pine"];
+const FINISHES = ["Paint", "Stain & Lacquer", "Laminate (Wilsonart)", "Laminate (Formica)", "Thermofoil", "Natural Clear Coat", "Custom Finish"];
+const HARDWARE_TIERS = ["Builder Grade", "Mid-Grade", "Premium", "Specified"];
+const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
+const SCOPE_OPTIONS = ["Casework", "Countertops", "Trim / Moulding", "Doors & Frames", "Wall Paneling", "Shelving", "Reception Desk", "Custom Millwork", "Hardware", "Specialty Items"];
+
+const ESSENTIAL_FILES = [
+  { label: "Floor Plans", desc: "All floors — show millwork layout" },
+  { label: "Interior Elevations", desc: "Millwork elevations with dimensions" },
+  { label: "Division 06 Specs", desc: "Woodwork specification section" },
+];
+const RECOMMENDED_FILES = [
+  { label: "Detail Sheets", desc: "Moulding profiles, edge details, joinery" },
+  { label: "Finish Schedule", desc: "Material & finish specifications" },
+  { label: "Door Schedule", desc: "Door types, sizes, hardware" },
+  { label: "Hardware Schedule", desc: "Hardware sets and specifications" },
+  { label: "RCPs", desc: "Crown, valance, ceiling millwork" },
+  { label: "Addenda", desc: "Any addenda or clarifications" },
+];
+
+function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
+  return (
+    <label className="block text-[10px] font-bold text-[#0D2B45] uppercase tracking-[0.15em] mb-1.5">
+      {children}{required && <span className="text-red-500 ml-0.5">*</span>}
+    </label>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex items-center gap-2.5 cursor-pointer">
+      <div onClick={() => onChange(!checked)}
+        className={`w-9 h-5 rounded-full relative transition-colors ${checked ? "bg-[#0D2B45]" : "bg-gray-300"}`}>
+        <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : "translate-x-0.5"}`} />
+      </div>
+      <span className="text-xs text-gray-600">{label}</span>
+    </label>
+  );
+}
+
+function SectionDivider({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-4">
+      <div className="h-px flex-1 bg-gray-200" />
+      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">{title}</span>
+      <div className="h-px flex-1 bg-gray-200" />
+    </div>
+  );
+}
+
+function StepBar({ current }: { current: number }) {
+  const labels = ["Project Info", "Upload", "AI Analysis", "Pricing", "Review & Bid"];
+  const icons = [User, Upload, Cpu, DollarSign, BarChart3];
+  return (
+    <div className="flex items-center justify-center gap-0 mb-8 px-4">
+      {labels.map((label, i) => {
+        const s = i + 1;
+        const done = current > s;
+        const active = current === s;
+        const Icon = icons[i];
+        return (
+          <div key={s} className="flex items-center">
+            <div className="flex flex-col items-center gap-1">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all
+                ${done ? "bg-[#C9A84C] border-[#C9A84C] text-white" :
+                  active ? "bg-[#0D2B45] border-[#C9A84C] text-white" :
+                  "bg-white border-gray-300 text-gray-400"}`}>
+                {done ? <CheckCircle2 size={18} /> : <Icon size={18} />}
+              </div>
+              <span className={`text-[10px] font-medium hidden sm:block ${active ? "text-[#0D2B45]" : done ? "text-[#C9A84C]" : "text-gray-400"}`}>{label}</span>
+            </div>
+            {i < 4 && <div className={`w-10 sm:w-16 h-0.5 mx-1 transition-all ${current > s ? "bg-[#C9A84C]" : "bg-gray-200"}`} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Step1Info({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
+  const { projectInfo } = state;
+  const [projects, setProjects] = useState<ExistingProject[]>([]);
+  const [showBidSettings, setShowBidSettings] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
+
+  useEffect(() => {
+    fetch(`${BASE_URL}/api/projects`, { credentials: "include" })
+      .then(r => r.ok ? r.json() : { data: [] })
+      .then(d => setProjects(d.data || []))
+      .catch(() => {});
+  }, []);
+
+  const set = (field: keyof ProjectInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setState(s => ({ ...s, projectInfo: { ...s.projectInfo, [field]: e.target.value } }));
+  const setBool = (field: keyof ProjectInfo) => (v: boolean) =>
+    setState(s => ({ ...s, projectInfo: { ...s.projectInfo, [field]: v } }));
+  const toggleScope = (scope: string) => {
+    setState(s => {
+      const cur = s.projectInfo.scope_inclusions;
+      return { ...s, projectInfo: { ...s.projectInfo, scope_inclusions: cur.includes(scope) ? cur.filter(x => x !== scope) : [...cur, scope] } };
+    });
+  };
+
+  const handleProjectSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const id = parseInt(e.target.value, 10);
+    if (!id) { setState(s => ({ ...s, projectInfo: { ...INITIAL_PROJECT_INFO }, linkedFiles: [] })); return; }
+    const proj = projects.find(p => p.id === id);
+    if (!proj) return;
+    const info = proj.projectInfoData || {};
+    setState(s => ({
+      ...s, linkedFiles: Array.isArray(proj.uploadedFiles) ? proj.uploadedFiles : [],
+      projectInfo: {
+        ...INITIAL_PROJECT_INFO, project_name: proj.projectName || "",
+        client_name: proj.clientCompany || "", linked_project_id: proj.id,
+        project_type: info.project_type || "", building_type: info.building_type || "",
+        architect_name: info.architect_name || "", gc_name: info.general_contractor || "",
+        project_address: info.project_address || "",
+        scope_inclusions: Array.isArray(info.scope_inclusions) ? info.scope_inclusions : [],
+        scope_exclusions: info.scope_exclusions || "", notes: info.notes || "",
+      },
+    }));
+  };
+
+  const canContinue = projectInfo.project_name.trim().length > 0;
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4"><Building2 size={26} className="text-[#C9A84C]" /></div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Project & Bid Information</h2>
+        <p className="text-gray-500 mt-1 text-sm">Enter project details, bid requirements, and contractor information</p>
+      </div>
+
+      {projects.length > 0 && (
+        <div className="mb-6 bg-[#0D2B45]/5 border border-[#0D2B45]/10 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2"><Search size={14} className="text-[#C9A84C]" /><span className="text-[10px] font-bold text-[#0D2B45] uppercase tracking-widest">Load from Existing Project</span></div>
+          <select className={inputCls} onChange={handleProjectSelect} defaultValue="">
+            <option value="">Select a project...</option>
+            {projects.map(p => <option key={p.id} value={p.id}>{p.projectName}{p.clientCompany ? ` — ${p.clientCompany}` : ""}{p.refNum ? ` (${p.refNum})` : ""}</option>)}
+          </select>
+        </div>
+      )}
+
+      <SectionDivider title="Project Details" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <div className="sm:col-span-2"><FieldLabel required>Project Name</FieldLabel><input className={inputCls} value={projectInfo.project_name} onChange={set("project_name")} placeholder="Enter project name" /></div>
+        <div><FieldLabel>Client / Company</FieldLabel><input className={inputCls} value={projectInfo.client_name} onChange={set("client_name")} placeholder="Client name" /></div>
+        <div><FieldLabel>Project Address</FieldLabel><input className={inputCls} value={projectInfo.project_address} onChange={set("project_address")} placeholder="City, State" /></div>
+        <div><FieldLabel>Project Type</FieldLabel><select className={inputCls} value={projectInfo.project_type} onChange={set("project_type")}><option value="">Select...</option>{PROJECT_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
+        <div><FieldLabel>Building Type</FieldLabel><select className={inputCls} value={projectInfo.building_type} onChange={set("building_type")}><option value="">Select...</option>{BUILDING_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
+      </div>
+
+      <SectionDivider title="Contractor & Architect" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <div><FieldLabel>General Contractor</FieldLabel><input className={inputCls} value={projectInfo.gc_name} onChange={set("gc_name")} placeholder="GC name" /></div>
+        <div><FieldLabel>GC Contact</FieldLabel><input className={inputCls} value={projectInfo.gc_contact} onChange={set("gc_contact")} placeholder="Contact person" /></div>
+        <div><FieldLabel>Architect</FieldLabel><input className={inputCls} value={projectInfo.architect_name} onChange={set("architect_name")} placeholder="Architect firm" /></div>
+        <div><FieldLabel>Architect Contact</FieldLabel><input className={inputCls} value={projectInfo.architect_contact} onChange={set("architect_contact")} placeholder="Contact person" /></div>
+      </div>
+
+      <SectionDivider title="Bid Requirements" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <div><FieldLabel>Bid Due Date</FieldLabel><input type="date" className={inputCls} value={projectInfo.bid_date} onChange={set("bid_date")} /></div>
+        <div><FieldLabel>Bid Validity (Days)</FieldLabel><input type="number" className={inputCls} value={projectInfo.bid_validity_days} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, bid_validity_days: parseInt(e.target.value) || 30 } }))} /></div>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+        <Toggle checked={projectInfo.bond_required} onChange={setBool("bond_required")} label="Bond Required" />
+        <Toggle checked={projectInfo.prevailing_wage} onChange={setBool("prevailing_wage")} label="Prevailing Wage" />
+        <Toggle checked={projectInfo.union_labor} onChange={setBool("union_labor")} label="Union Labor" />
+        <Toggle checked={projectInfo.liquidated_damages} onChange={setBool("liquidated_damages")} label="Liquidated Damages" />
+      </div>
+      {projectInfo.bond_required && (
+        <div className="mt-3 max-w-xs">
+          <FieldLabel>Bond Rate (%)</FieldLabel>
+          <input type="number" step="0.1" className={inputCls} value={projectInfo.bond_rate} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, bond_rate: parseFloat(e.target.value) || 0 } }))} />
+        </div>
+      )}
+
+      <SectionDivider title="Scope Definition" />
+      <div className="mt-4">
+        <FieldLabel>Scope Inclusions</FieldLabel>
+        <div className="flex flex-wrap gap-2 mt-1">
+          {SCOPE_OPTIONS.map(s => {
+            const active = projectInfo.scope_inclusions.includes(s);
+            return (
+              <button key={s} onClick={() => toggleScope(s)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all
+                  ${active ? "bg-[#0D2B45] text-white border-[#0D2B45]" : "bg-white text-gray-500 border-gray-200 hover:border-[#0D2B45]/40"}`}>
+                {active && <CheckCircle2 size={10} className="inline mr-1 -mt-0.5" />}{s}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-4"><FieldLabel>Scope Exclusions</FieldLabel><input className={inputCls} value={projectInfo.scope_exclusions} onChange={set("scope_exclusions")} placeholder="e.g. FF&E, appliances, stone countertops" /></div>
+
+      <div className="mt-6">
+        <button onClick={() => setShowOptional(!showOptional)} className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-[#0D2B45] transition-colors">
+          <ChevronDown size={14} className={`transition-transform ${showOptional ? "rotate-180" : ""}`} /> Schedule & Location Details
+        </button>
+        {showOptional && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-100">
+            <div><FieldLabel>City</FieldLabel><input className={inputCls} value={projectInfo.project_location_city} onChange={set("project_location_city")} placeholder="City" /></div>
+            <div><FieldLabel>State</FieldLabel><select className={inputCls} value={projectInfo.project_location_state} onChange={set("project_location_state")}><option value="">Select...</option>{US_STATES.map(s => <option key={s}>{s}</option>)}</select></div>
+            <div><FieldLabel>Construction Start</FieldLabel><input type="date" className={inputCls} value={projectInfo.construction_start_date} onChange={set("construction_start_date")} /></div>
+            <div><FieldLabel>Millwork Installation Date</FieldLabel><input type="date" className={inputCls} value={projectInfo.installation_date} onChange={set("installation_date")} /></div>
+            <div className="sm:col-span-2"><FieldLabel>Notes</FieldLabel><textarea className={inputCls} rows={2} value={projectInfo.notes} onChange={set("notes")} placeholder="Any special notes for the bid..." /></div>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-8 flex justify-end">
+        <button disabled={!canContinue} onClick={() => setState(s => ({ ...s, step: 2 }))}
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+          Upload Drawings <ChevronRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Step2Upload({ state, setState, onAnalyse }: {
+  state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>>; onAnalyse: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const addFiles = (fileList: FileList) => {
+    const pdfs = Array.from(fileList).filter(f => f.type === "application/pdf" || f.name.endsWith(".pdf"));
+    if (!pdfs.length) return;
+    setState(s => {
+      const existing = new Set(s.files.map(f => f.name));
+      const fresh = pdfs.filter(f => !existing.has(f.name));
+      return { ...s, files: [...s.files, ...fresh] };
+    });
+  };
+  const removeFile = (name: string) => setState(s => ({ ...s, files: s.files.filter(f => f.name !== name) }));
+  const onDrop = useCallback((e: React.DragEvent) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }, []);
+  const hasLinked = state.linkedFiles.length > 0;
+  const canContinue = state.files.length > 0 || hasLinked;
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4"><Upload size={26} className="text-[#C9A84C]" /></div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Construction Documents</h2>
+        <p className="text-gray-500 mt-1 text-sm">Upload the complete drawing set. More complete = more accurate bid.</p>
+      </div>
+
+      {hasLinked && (
+        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2"><Link2 size={14} className="text-emerald-600" /><span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Files from Linked Project ({state.linkedFiles.length})</span></div>
+          <div className="flex flex-wrap gap-1.5">{state.linkedFiles.map(f => <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-white text-emerald-700 border border-emerald-200 rounded font-medium"><FileText size={10} /> {f.name}</span>)}</div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
+          <div className="flex items-center gap-2 mb-3"><div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center"><span className="text-white text-[9px] font-black">!</span></div><span className="text-[10px] font-bold text-[#0D2B45] uppercase tracking-wider">Essential for Bidding</span></div>
+          <ul className="space-y-2">{ESSENTIAL_FILES.map(ft => <li key={ft.label} className="flex items-start gap-2"><CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" /><div><p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div></li>)}</ul>
+        </div>
+        <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+          <div className="flex items-center gap-2 mb-3"><div className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center"><span className="text-white text-[9px] font-black">+</span></div><span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Recommended</span></div>
+          <ul className="space-y-2">{RECOMMENDED_FILES.map(ft => <li key={ft.label} className="flex items-start gap-2"><div className="w-3 h-3 rounded-full border border-gray-300 mt-0.5 shrink-0" /><div><p className="text-xs font-medium text-gray-600">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div></li>)}</ul>
+        </div>
+      </div>
+
+      <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
+        onClick={() => inputRef.current?.click()}
+        className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0D2B45]/40 hover:bg-gray-50"}`}>
+        <input ref={inputRef} type="file" accept=".pdf" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
+        <div className="flex flex-col items-center gap-3">
+          <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${dragging ? "bg-[#C9A84C]/20" : "bg-gray-100"}`}><Upload size={22} className={dragging ? "text-[#C9A84C]" : "text-gray-400"} /></div>
+          <div><p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p><p className="text-gray-400 text-xs mt-0.5">or click to browse</p></div>
+          <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">Select Files</span>
+        </div>
+      </div>
+
+      {state.files.length > 0 && (
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">{state.files.length} file{state.files.length > 1 ? "s" : ""}</p>
+          {state.files.map(f => (
+            <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
+              <div className="flex items-center gap-3"><FileText size={16} className="text-[#C9A84C]" /><span className="text-sm text-[#0D2B45] font-medium truncate max-w-[280px]">{f.name}</span></div>
+              <div className="flex items-center gap-3"><span className="text-xs text-gray-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span><button onClick={e => { e.stopPropagation(); removeFile(f.name); }} className="text-gray-300 hover:text-red-400"><X size={14} /></button></div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-8 flex justify-between">
+        <button onClick={() => setState(s => ({ ...s, step: 1 }))} className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium"><ChevronLeft size={16} /> Back</button>
+        <button disabled={!canContinue} onClick={onAnalyse}
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+          <Cpu size={16} /> Extract Scope & Takeoff
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Step3Analysis({ state }: { state: WizardState }) {
+  const msgs = [
+    "Uploading drawing files...", "Reviewing drawing set completeness...",
+    "Reading Division 06 specifications...", "Walking through plans for millwork zones...",
+    "Pulling elevations for each zone...", "Cross-referencing sections and details...",
+    "Building scope of work...", "Running quantity takeoff...",
+    "Extracting hardware schedule...", "Identifying exclusions & alternates...",
+    "Generating clarification list...", "Finalizing scope extraction...",
+  ];
+  const idx = Math.floor((state.progress / 100) * msgs.length);
+  const msg = state.currentStep || msgs[Math.min(idx, msgs.length - 1)];
+
+  if (state.error) {
+    return (
+      <div className="max-w-md mx-auto text-center">
+        <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4"><AlertCircle size={30} className="text-red-500" /></div>
+        <h2 className="text-xl font-bold text-[#0D2B45] mb-2">Analysis Failed</h2>
+        <p className="text-gray-500 text-sm mb-6">{state.error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-md mx-auto text-center">
+      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0D2B45] mb-6 relative">
+        <Hammer size={36} className="text-[#C9A84C]" />
+        <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/30 animate-ping" />
+      </div>
+      <h2 className="text-2xl font-bold text-[#0D2B45] mb-2">Extracting Scope & Takeoff</h2>
+      <p className="text-gray-500 text-sm mb-8">AI is performing a senior estimator's walkthrough — identifying every millwork item, quantifying, and pricing.</p>
+      <div className="w-full bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
+        <div className="h-full bg-gradient-to-r from-[#0D2B45] to-[#C9A84C] rounded-full transition-all duration-500" style={{ width: `${Math.max(state.progress, 3)}%` }} />
+      </div>
+      <p className="text-sm font-medium text-[#0D2B45]">{msg}</p>
+      <p className="text-xs text-gray-400 mt-1">{state.progress}% complete</p>
+    </div>
+  );
+}
+
+function Step4Pricing({ state, setState, onCalculate }: {
+  state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>>; onCalculate: () => void;
+}) {
+  const { settings } = state;
+  const itemCount = state.extracted?.items?.length || 0;
+  const hwCount = state.extracted?.hardware?.length || 0;
+
+  const setN = (field: keyof BidSettings) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setState(s => ({ ...s, settings: { ...s.settings, [field]: parseFloat(e.target.value) || 0 } }));
+  const setS = (field: keyof BidSettings) => (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setState(s => ({ ...s, settings: { ...s.settings, [field]: e.target.value } }));
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4"><DollarSign size={26} className="text-[#C9A84C]" /></div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Pricing Configuration</h2>
+        <p className="text-gray-500 mt-1 text-sm">AI extracted {itemCount} line items and {hwCount} hardware items. Configure rates to calculate your bid.</p>
+      </div>
+
+      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6">
+        <div className="flex items-center gap-2 mb-1"><CheckCircle2 size={14} className="text-emerald-600" /><span className="text-xs font-bold text-emerald-700">Scope Extraction Complete</span></div>
+        <p className="text-[10px] text-emerald-600">{itemCount} items extracted | {hwCount} hardware items | {state.extracted?.exclusions?.length || 0} exclusions | {state.extracted?.clarifications?.length || 0} clarifications</p>
+      </div>
+
+      <SectionDivider title="Material & Finish System" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+        <div><FieldLabel>AWI Grade</FieldLabel><select className={inputCls} value={settings.awi_grade} onChange={setS("awi_grade")}>{AWI_GRADES.map(g => <option key={g}>{g}</option>)}</select></div>
+        <div><FieldLabel>Primary Material</FieldLabel><select className={inputCls} value={settings.primary_material} onChange={setS("primary_material")}>{MATERIALS.map(m => <option key={m}>{m}</option>)}</select></div>
+        <div><FieldLabel>Primary Finish</FieldLabel><select className={inputCls} value={settings.primary_finish} onChange={setS("primary_finish")}>{FINISHES.map(f => <option key={f}>{f}</option>)}</select></div>
+      </div>
+
+      <SectionDivider title="Hardware" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <div><FieldLabel>Hardware Tier</FieldLabel><select className={inputCls} value={settings.hardware_tier} onChange={setS("hardware_tier")}>{HARDWARE_TIERS.map(t => <option key={t}>{t}</option>)}</select></div>
+      </div>
+
+      <SectionDivider title="Labor Rates ($/hr)" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+        <div><FieldLabel>Shop Rate</FieldLabel><input type="number" step="1" className={inputCls} value={settings.labor_rate_shop} onChange={setN("labor_rate_shop")} /></div>
+        <div><FieldLabel>Finish Rate</FieldLabel><input type="number" step="1" className={inputCls} value={settings.labor_rate_finish} onChange={setN("labor_rate_finish")} /></div>
+        <div><FieldLabel>Field/Install Rate</FieldLabel><input type="number" step="1" className={inputCls} value={settings.labor_rate_field} onChange={setN("labor_rate_field")} /></div>
+      </div>
+
+      <SectionDivider title="Overhead, Profit & Factors (%)" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+        <div><FieldLabel>Overhead</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.overhead_pct} onChange={setN("overhead_pct")} /></div>
+        <div><FieldLabel>Profit</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.profit_pct} onChange={setN("profit_pct")} /></div>
+        <div><FieldLabel>Waste Factor</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.waste_factor_pct} onChange={setN("waste_factor_pct")} /></div>
+        <div><FieldLabel>Contingency</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.contingency_pct} onChange={setN("contingency_pct")} /></div>
+        <div><FieldLabel>Escalation</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.escalation_pct} onChange={setN("escalation_pct")} /></div>
+        <div><FieldLabel>Delivery</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.delivery_pct} onChange={setN("delivery_pct")} /></div>
+        <div><FieldLabel>Insurance</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.insurance_pct} onChange={setN("insurance_pct")} /></div>
+      </div>
+
+      <div className="mt-8 flex justify-between">
+        <button onClick={() => setState(s => ({ ...s, step: 2 }))} className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium"><ChevronLeft size={16} /> Back</button>
+        <button onClick={onCalculate}
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 transition-all shadow-sm">
+          <DollarSign size={16} /> Calculate Bid
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function fmt(n: number): string { return `$${Math.round(n).toLocaleString()}`; }
+
+function Step5Results({ state, onDownload, downloading }: {
+  state: WizardState;
+  onDownload: (type: string) => void;
+  downloading: Record<string, boolean>;
+}) {
+  const r = state.bidResult;
+  const m = state.bidMeta;
+  const cb = r?.cost_buildup;
+  if (!r || !m || !cb) return null;
+
+  const riskColor = m.risk_score === "Very High" || m.risk_score === "High"
+    ? "text-red-700 bg-red-50 border-red-200"
+    : m.risk_score === "Medium"
+    ? "text-amber-700 bg-amber-50 border-amber-200"
+    : "text-emerald-700 bg-emerald-50 border-emerald-200";
+
+  return (
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+          <h2 className="text-xl font-bold text-[#0D2B45]">Bid Summary</h2>
+          <p className="text-sm text-gray-500">{m.project_name} — {m.bid_number} — {m.date_prepared}</p>
+        </div>
+      </div>
+
+      <div className="bg-[#0D2B45] rounded-2xl p-6 mb-6 text-center">
+        <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">Base Bid Amount</p>
+        <p className="text-4xl font-black text-[#C9A84C]">{m.bid_amount}</p>
+        <p className="text-xs text-gray-400 mt-2">{m.total_line_items} items | {m.total_rooms} rooms | {m.awi_grade} Grade</p>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div className="rounded-xl border border-gray-200 p-3 text-center bg-white"><p className="text-lg font-black text-[#0D2B45]">{fmt(cb.total_direct)}</p><p className="text-[10px] text-gray-500">Direct Costs</p></div>
+        <div className="rounded-xl border border-gray-200 p-3 text-center bg-white"><p className="text-lg font-black text-[#0D2B45]">{Math.round(m.total_shop_hours + (r.scope_summary?.total_finish_hours || 0))}h</p><p className="text-[10px] text-gray-500">Shop + Finish Hours</p></div>
+        <div className="rounded-xl border border-gray-200 p-3 text-center bg-white"><p className="text-lg font-black text-[#0D2B45]">{Math.round(m.total_install_hours)}h</p><p className="text-[10px] text-gray-500">Install Hours</p></div>
+        <div className={`rounded-xl border p-3 text-center ${riskColor}`}><p className="text-lg font-black">{m.risk_score}</p><p className="text-[10px] opacity-80">Risk Score</p></div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="bg-white border border-gray-200 rounded-xl p-4">
+          <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-3 flex items-center gap-2"><DollarSign size={14} className="text-[#C9A84C]" /> Cost Buildup</h3>
+          <div className="space-y-1.5">
+            {[["Material", cb.direct_material], ["Hardware", cb.direct_hardware], ["Subcontract", cb.direct_subcontract],
+              ["Shop Labor", cb.direct_shop_labor], ["Finish Labor", cb.direct_finish_labor], ["Field Labor", cb.direct_field_labor],
+              ["Delivery", cb.direct_delivery]].map(([l, v]) => (
+              <div key={l as string} className="flex justify-between text-xs"><span className="text-gray-500">{l}</span><span className="text-[#0D2B45] font-medium">{fmt(v as number)}</span></div>
+            ))}
+            <div className="border-t border-gray-200 pt-1.5 flex justify-between text-xs font-bold"><span className="text-[#0D2B45]">Total Direct</span><span>{fmt(cb.total_direct)}</span></div>
+            <div className="flex justify-between text-xs"><span className="text-gray-400">Overhead</span><span className="text-gray-600">{fmt(cb.indirect_overhead)}</span></div>
+            <div className="flex justify-between text-xs"><span className="text-gray-400">Insurance</span><span className="text-gray-600">{fmt(cb.indirect_insurance)}</span></div>
+            {cb.indirect_bond > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Bond</span><span className="text-gray-600">{fmt(cb.indirect_bond)}</span></div>}
+            <div className="border-t border-gray-200 pt-1.5 flex justify-between text-xs"><span className="text-gray-500">Profit</span><span className="text-gray-600">{fmt(cb.markup_profit)}</span></div>
+            {cb.markup_escalation > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Escalation</span><span className="text-gray-600">{fmt(cb.markup_escalation)}</span></div>}
+            {cb.markup_contingency > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Contingency</span><span className="text-gray-600">{fmt(cb.markup_contingency)}</span></div>}
+            <div className="border-t-2 border-[#0D2B45] pt-2 flex justify-between text-sm font-black"><span className="text-[#0D2B45]">BASE BID</span><span className="text-[#C9A84C]">{fmt(cb.base_bid)}</span></div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-gray-200 rounded-xl p-4">
+          <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-3 flex items-center gap-2"><Layers size={14} className="text-[#C9A84C]" /> Scope by Category</h3>
+          <div className="space-y-1.5">
+            {(r.scope_summary?.categories_summary || []).slice(0, 12).map((cs: any) => (
+              <div key={cs.category} className="flex justify-between text-xs">
+                <span className="text-gray-500 truncate max-w-[200px]">{cs.category} ({cs.count})</span>
+                <span className="text-[#0D2B45] font-medium">{fmt(cs.total)}</span>
+              </div>
+            ))}
+          </div>
+          {r.scope_summary?.rooms_summary?.length > 0 && (
+            <>
+              <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-4 mb-2">By Room</h4>
+              <div className="space-y-1">
+                {r.scope_summary.rooms_summary.slice(0, 8).map((rs: any) => (
+                  <div key={rs.room} className="flex justify-between text-xs">
+                    <span className="text-gray-500 truncate max-w-[200px]">{rs.room} ({rs.count})</span>
+                    <span className="text-gray-600">{fmt(rs.total)}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {(r.exclusions?.length > 0 || r.clarifications?.length > 0 || r.risk_factors?.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+          {r.exclusions?.length > 0 && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+              <h3 className="text-xs font-bold text-red-700 uppercase tracking-widest mb-2">Exclusions ({r.exclusions.length})</h3>
+              <div className="space-y-1">{r.exclusions.slice(0, 8).map((e: any, i: number) => <p key={i} className="text-[10px] text-red-800">• {e.description}</p>)}</div>
+            </div>
+          )}
+          {r.clarifications?.length > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+              <h3 className="text-xs font-bold text-amber-700 uppercase tracking-widest mb-2">Clarifications ({r.clarifications.length})</h3>
+              <div className="space-y-1">{r.clarifications.slice(0, 8).map((c: any, i: number) => <p key={i} className="text-[10px] text-amber-800">• {c.description}</p>)}</div>
+            </div>
+          )}
+          {r.risk_factors?.length > 0 && (
+            <div className="bg-violet-50 border border-violet-200 rounded-xl p-4">
+              <h3 className="text-xs font-bold text-violet-700 uppercase tracking-widest mb-2">Risk Factors ({r.risk_factors.length})</h3>
+              <div className="space-y-1">{r.risk_factors.slice(0, 8).map((f: string, i: number) => <p key={i} className="text-[10px] text-violet-800">• {f}</p>)}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="bg-white border border-gray-200 rounded-xl p-6">
+        <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-4 flex items-center gap-2"><Download size={14} className="text-[#C9A84C]" /> Download Bid Package</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[
+            { key: "bid-letter", label: "Bid Cover Letter", desc: "Professional bid proposal letter", icon: FileDown, color: "bg-[#0D2B45] text-white" },
+            { key: "estimate", label: "Detailed Estimate", desc: "Line-by-line cost breakdown", icon: FileDown, color: "bg-[#0D2B45] text-white" },
+            { key: "scope", label: "Scope of Work", desc: "Inclusions, exclusions, clarifications", icon: FileDown, color: "bg-[#0D2B45] text-white" },
+            { key: "takeoff-excel", label: "Quantity Takeoff", desc: "Full takeoff with costs (Excel)", icon: FileSpreadsheet, color: "bg-emerald-600 text-white" },
+            { key: "hardware-excel", label: "Hardware Schedule", desc: "Complete hardware list (Excel)", icon: FileSpreadsheet, color: "bg-emerald-600 text-white" },
+          ].map(btn => {
+            const Icon = btn.icon;
+            return (
+              <button key={btn.key} onClick={() => onDownload(btn.key)} disabled={downloading[btn.key]}
+                className={`flex items-center gap-3 p-4 rounded-xl ${btn.color} hover:opacity-90 disabled:opacity-50 transition-all text-left`}>
+                <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                  {downloading[btn.key] ? <Loader2 size={18} className="animate-spin" /> : <Icon size={18} />}
+                </div>
+                <div><p className="text-xs font-bold">{btn.label}</p><p className="text-[10px] opacity-80">{btn.desc}</p></div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function BidCreator() {
+  const [, navigate] = useLocation();
+  const [state, setState] = useState<WizardState>(INITIAL);
+  const [downloading, setDownloading] = useState<Record<string, boolean>>({});
+  const [calculating, setCalculating] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval>>();
+
+  const stopPolling = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = undefined; } };
+  useEffect(() => () => stopPolling(), []);
+
+  const handleAnalyse = async () => {
+    setState(s => ({ ...s, step: 3, progress: 2, currentStep: "Uploading drawings...", error: "" }));
+    try {
+      const fd = new FormData();
+      for (const [key, val] of Object.entries(state.projectInfo)) {
+        if (val !== null && val !== undefined && val !== "" && !Array.isArray(val) && typeof val !== "object") {
+          fd.append(key, String(val));
+        }
+      }
+      if (state.projectInfo.scope_inclusions.length > 0) fd.append("scope_inclusions", JSON.stringify(state.projectInfo.scope_inclusions));
+      state.files.forEach(f => fd.append("files", f));
+
+      const res = await fetch(`${BASE_URL}/api/bid/analyse`, { method: "POST", body: fd, credentials: "include" });
+      const { jobId, error } = await res.json();
+      if (!res.ok || error) throw new Error(error || "Failed to start");
+
+      setState(s => ({ ...s, jobId, progress: 5 }));
+
+      pollRef.current = setInterval(async () => {
+        try {
+          const r = await fetch(`${BASE_URL}/api/bid/status/${jobId}`, { credentials: "include" });
+          const data = await r.json();
+          setState(s => ({ ...s, progress: data.progress || s.progress, currentStep: data.currentStep || s.currentStep }));
+          if (data.status === "complete") {
+            stopPolling();
+            setState(s => ({ ...s, step: 4, extracted: data.extracted, progress: 100 }));
+          } else if (data.status === "error") {
+            stopPolling();
+            setState(s => ({ ...s, error: data.error || "Analysis failed" }));
+          }
+        } catch (pollErr: any) {
+          const msg = pollErr?.message || "";
+          if (msg.includes("401") || msg.includes("403") || msg.includes("NetworkError") || msg.includes("Failed to fetch")) {
+            stopPolling();
+            setState(s => ({ ...s, error: "Connection lost during analysis. Please try again." }));
+          }
+        }
+      }, 2500);
+    } catch (err: any) {
+      setState(s => ({ ...s, error: err.message || "Upload failed" }));
+    }
+  };
+
+  const handleCalculate = async () => {
+    setCalculating(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/bid/calculate`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ extracted: state.extracted, settings: state.settings, projectInfo: state.projectInfo }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "Calculation failed");
+      setState(s => ({ ...s, step: 5, bidResult: data.result, bidMeta: data.meta }));
+    } catch (err: any) {
+      alert(`Calculation failed: ${err.message}`);
+    } finally {
+      setCalculating(false);
+    }
+  };
+
+  const handleDownload = async (type: string) => {
+    setDownloading(d => ({ ...d, [type]: true }));
+    try {
+      const endpoint = `download-${type}`;
+      const res = await fetch(`${BASE_URL}/api/bid/${endpoint}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ result: state.bidResult, meta: state.bidMeta, projectInfo: state.projectInfo, settings: state.settings }),
+      });
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const name = (state.projectInfo.project_name || "Bid").replace(/[^a-zA-Z0-9]/g, "_");
+      const ext = type.includes("excel") ? "xlsx" : "pdf";
+      a.download = `${type.replace(/-/g, "_")}_${name}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`Download failed: ${err.message}`);
+    } finally {
+      setDownloading(d => ({ ...d, [type]: false }));
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAFAF8]">
+      <nav className="bg-[#0D2B45] border-b border-[#C9A84C]/20 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+          <button onClick={() => navigate("/")} className="flex items-center gap-2.5">
+            <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center"><span className="text-[#0D2B45] font-black text-[10px]">B</span></div>
+            <span className="text-white font-bold text-sm tracking-wide">BID<span className="text-[#C9A84C]">ALLY</span> AI</span>
+          </button>
+          <div className="hidden sm:flex items-center gap-6">
+            {[["Estimator", "/"], ["Takeoff", "/takeoff"], ["Scope", "/scope-of-work"], ["RFI Log", "/rfi-log"], ["Report", "/project-report"], ["Bid Creator", "/bid-creator"], ["Learn", "/learn"]].map(([label, path]) => (
+              <button key={label} onClick={() => navigate(path)}
+                className={`text-xs font-semibold uppercase tracking-widest transition-colors ${path === "/bid-creator" ? "text-[#C9A84C]" : "text-gray-400 hover:text-white"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => navigate("/account")} className="text-xs text-gray-400 hover:text-white transition-colors font-medium">Account</button>
+        </div>
+      </nav>
+
+      {state.step === 1 && (
+        <div className="bg-[#0D2B45] py-14 px-4">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 bg-[#C9A84C]/15 border border-[#C9A84C]/30 rounded-full px-4 py-1.5 mb-5">
+              <DollarSign size={13} className="text-[#C9A84C]" />
+              <span className="text-[#C9A84C] text-xs font-semibold uppercase tracking-wider">AI-Powered Bid Engine</span>
+            </div>
+            <h1 className="text-4xl sm:text-5xl font-black text-white mb-4 leading-tight">
+              Online Bid<br /><span className="text-[#C9A84C]">Creator</span>
+            </h1>
+            <p className="text-gray-300 text-lg mb-8 max-w-xl mx-auto leading-relaxed">
+              Upload your drawings and get a defensible, bid-ready package — scope extraction, quantity takeoff, material + labor + hardware pricing, and professional bid documents.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 mb-2">
+              {["AI Scope Extraction", "Quantity Takeoff", "Cost Buildup", "Bid Letter PDF", "Scope Document", "Hardware Schedule"].map(b => (
+                <span key={b} className="flex items-center gap-1.5 bg-white/10 text-white text-xs px-3 py-1.5 rounded-full font-medium">
+                  <CheckCircle2 size={12} className="text-[#C9A84C]" /> {b}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="max-w-5xl mx-auto px-4 py-10">
+        {state.step !== 3 && <StepBar current={state.step} />}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          {state.step === 1 && <Step1Info state={state} setState={setState} />}
+          {state.step === 2 && <Step2Upload state={state} setState={setState} onAnalyse={handleAnalyse} />}
+          {state.step === 3 && <Step3Analysis state={state} />}
+          {state.step === 4 && <Step4Pricing state={state} setState={setState} onCalculate={handleCalculate} />}
+          {state.step === 5 && <Step5Results state={state} onDownload={handleDownload} downloading={downloading} />}
+        </div>
+      </div>
+    </div>
+  );
+}
