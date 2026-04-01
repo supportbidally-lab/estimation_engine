@@ -146,7 +146,7 @@ const INITIAL_STATE: WizardState = {
   error: "",
 };
 
-const AWI_GRADES = ["Custom", "Premium", "Economy"];
+const AWI_GRADES = ["None", "Custom", "Premium", "Economy"];
 const PROJECT_TYPES = ["New Construction", "Renovation", "Tenant Improvement", "Addition", "Remodel"];
 const BUILDING_TYPES = [
   "Commercial Office", "Healthcare", "Hospitality", "Education",
