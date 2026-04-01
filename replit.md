@@ -105,7 +105,8 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 - `/estimation` — Dedicated Online Estimation service page with focused hero + full wizard
 - `/risk-analysis` — Dedicated Risk Analysis service page with focused hero + full wizard
 - `/learn` — Tutorial videos page with category filtering (Scope of Work / Online Takeoff / Estimation)
-- `/account` — Account management (project history, billing portal link)
+- `/account` — Account management with clickable project cards linking to detail pages; shows "All deliverables" badge for projects with scope data
+- `/project/:id` — Project detail page with stats (items, hours, price range), 6 deliverable download cards, email status; auth-gated with ownership checks
 
 - Branding: Navy (#0D2B45), Gold (#C9A84C), Cream (#faf8f3); premium theme with navy-gradient, gold-gradient, glass-card utilities
 - Fonts: Playfair Display (headings), DM Sans (body), DM Mono (monospace)
@@ -134,7 +135,8 @@ A2Z Millwork Design LLC Smart Estimator v2.0 — AI-Powered Commercial Estimatin
 
 ### API Endpoints (Projects)
 
-- `GET /api/projects` — Returns authenticated user's project history
+- `GET /api/projects` — Returns authenticated user's project history with `hasScopeData` flag
+- `GET /api/projects/:id` — Returns full project detail with scopeData, estimateParams, projectInfoData; auth + ownership enforced
 
 ### API Endpoints (Auth)
 
@@ -151,7 +153,7 @@ Stripe integration has been disabled — all features are free. The Stripe route
 
 - `users` — id, replitId, username, email, profileImage, stripeCustomerId, stripeSubscriptionId, timestamps
 - `sessions` — id, userId, expiresAt, timestamps
-- `projects` — id, userId (nullable), projectName, clientEmail, clientCompany, uploadedFiles (json), totalItems, totalBaseHours, priceLow, priceHigh, status, emailId, emailRefNum, timestamps
+- `projects` — id, userId (nullable), projectName, clientEmail, clientCompany, uploadedFiles (json), totalItems, totalBaseHours, priceLow, priceHigh, status, emailId, emailRefNum, scopeData (jsonb), estimateParams (jsonb), projectInfoData (jsonb), timestamps
 - `stripe.*` — Stripe sync tables (accounts, products, prices, customers, subscriptions, etc.) managed by stripe-replit-sync
 
 ### AI Analysis Output Schema

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
 import { Button, Card, CardContent } from "@/components/ui";
-import { User, Mail, Calendar, FileText, Loader2, Clock, DollarSign } from "lucide-react";
+import { User, Mail, Calendar, FileText, Loader2, Clock, DollarSign, ArrowRight, Database } from "lucide-react";
 import { Link } from "wouter";
 
 interface ProjectRecord {
@@ -18,11 +18,13 @@ interface ProjectRecord {
   refNum: string | null;
   status: string | null;
   createdAt: string;
+  hasScopeData?: boolean;
 }
 
 export default function Account() {
   const { user, isLoading, isAuthenticated, login } = useAuth();
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [projectsError, setProjectsError] = useState(false);
   const [loadingProjects, setLoadingProjects] = useState(false);
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function Account() {
       fetch(`${baseUrl}/api/projects`, { credentials: "include" })
         .then(r => r.json())
         .then(data => setProjects(data.data || []))
-        .catch(() => {})
+        .catch(() => setProjectsError(true))
         .finally(() => setLoadingProjects(false));
     }
   }, [isAuthenticated]);
@@ -109,6 +111,11 @@ export default function Account() {
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="w-6 h-6 animate-spin text-primary" />
                 </div>
+              ) : projectsError ? (
+                <div className="text-center py-12 space-y-3">
+                  <FileText className="w-10 h-10 mx-auto text-red-300" />
+                  <p className="text-muted-foreground">Could not load your projects. Please try again later.</p>
+                </div>
               ) : projects.length === 0 ? (
                 <div className="text-center py-12 space-y-3">
                   <FileText className="w-10 h-10 mx-auto text-muted-foreground/30" />
@@ -120,40 +127,48 @@ export default function Account() {
               ) : (
                 <div className="space-y-3">
                   {projects.map(p => (
-                    <div key={p.id} className="border rounded-lg p-4 hover:border-secondary/40 transition-colors">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <div className="font-semibold text-primary">{p.projectName}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            {p.clientCompany && `${p.clientCompany} · `}
-                            {p.refNum || "No ref"}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          {p.priceLow != null && p.priceHigh != null ? (
-                            <div className="text-sm font-mono font-semibold text-primary flex items-center gap-1">
-                              <DollarSign className="w-3 h-3" />
-                              {p.priceLow.toLocaleString()} – ${p.priceHigh.toLocaleString()}
+                    <Link key={p.id} href={`/project/${p.id}`} className="block">
+                      <div className="border rounded-lg p-4 hover:border-secondary/40 hover:shadow-sm transition-all cursor-pointer group">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="font-semibold text-primary group-hover:text-secondary transition-colors flex items-center gap-2">
+                              {p.projectName}
+                              <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-secondary" />
                             </div>
-                          ) : null}
-                          <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1 justify-end">
-                            <Calendar className="w-3 h-3" />
-                            {new Date(p.createdAt).toLocaleDateString()}
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {p.clientCompany && `${p.clientCompany} · `}
+                              {p.refNum || "No ref"}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            {p.priceLow != null && p.priceHigh != null ? (
+                              <div className="text-sm font-mono font-semibold text-primary flex items-center gap-1">
+                                <DollarSign className="w-3 h-3" />
+                                {p.priceLow.toLocaleString()} – ${p.priceHigh.toLocaleString()}
+                              </div>
+                            ) : null}
+                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1 justify-end">
+                              <Calendar className="w-3 h-3" />
+                              {new Date(p.createdAt).toLocaleDateString()}
+                            </div>
                           </div>
                         </div>
+                        <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                          {p.totalItems != null && (
+                            <span className="flex items-center gap-1"><FileText className="w-3 h-3" /> {p.totalItems} items</span>
+                          )}
+                          {p.totalBaseHours != null && (
+                            <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {p.totalBaseHours} hrs</span>
+                          )}
+                          {p.emailSent && (
+                            <span className="flex items-center gap-1 text-green-600"><Mail className="w-3 h-3" /> Emailed</span>
+                          )}
+                          {p.hasScopeData && (
+                            <span className="flex items-center gap-1 text-secondary"><Database className="w-3 h-3" /> All deliverables</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-                        {p.totalItems != null && (
-                          <span className="flex items-center gap-1"><FileText className="w-3 h-3" /> {p.totalItems} items</span>
-                        )}
-                        {p.totalBaseHours != null && (
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {p.totalBaseHours} hrs</span>
-                        )}
-                        {p.emailSent && (
-                          <span className="flex items-center gap-1 text-green-600"><Mail className="w-3 h-3" /> Emailed</span>
-                        )}
-                      </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               )}

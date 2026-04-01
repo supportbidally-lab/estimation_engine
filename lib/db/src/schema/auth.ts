@@ -38,6 +38,9 @@ export const projectsTable = pgTable("projects", {
   emailId: varchar("email_id"),
   refNum: varchar("ref_num"),
   status: varchar("status").default("completed"),
+  scopeData: jsonb("scope_data"),
+  estimateParams: jsonb("estimate_params"),
+  projectInfoData: jsonb("project_info_data"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

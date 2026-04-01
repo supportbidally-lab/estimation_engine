@@ -93,10 +93,32 @@ export class Storage {
   }
 
   async getUserProjects(userId: string, limit = 50) {
-    return db.select().from(projectsTable)
+    return db.select({
+      id: projectsTable.id,
+      userId: projectsTable.userId,
+      projectName: projectsTable.projectName,
+      clientEmail: projectsTable.clientEmail,
+      clientCompany: projectsTable.clientCompany,
+      uploadedFiles: projectsTable.uploadedFiles,
+      totalItems: projectsTable.totalItems,
+      totalBaseHours: projectsTable.totalBaseHours,
+      priceLow: projectsTable.priceLow,
+      priceHigh: projectsTable.priceHigh,
+      emailSent: projectsTable.emailSent,
+      refNum: projectsTable.refNum,
+      status: projectsTable.status,
+      createdAt: projectsTable.createdAt,
+      hasScopeData: sql<boolean>`scope_data IS NOT NULL`.as("has_scope_data"),
+    }).from(projectsTable)
       .where(eq(projectsTable.userId, userId))
       .orderBy(desc(projectsTable.createdAt))
       .limit(limit);
+  }
+
+  async getProjectById(projectId: number) {
+    const [project] = await db.select().from(projectsTable)
+      .where(eq(projectsTable.id, projectId));
+    return project || null;
   }
 
   async updateProjectEmail(projectId: number, emailId: string, refNum: string) {

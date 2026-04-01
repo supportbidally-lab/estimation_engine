@@ -46,6 +46,9 @@ router.post("/generate", async (req, res): Promise<void> => {
         priceLow: estimate.priceLow || 0,
         priceHigh: estimate.priceHigh || 0,
         status: "completed",
+        scopeData: scope,
+        estimateParams: params,
+        projectInfoData: projectInfo,
       });
       projectId = project.id;
       req.log.info({ projectId: project.id }, "Project record saved to database");
@@ -87,6 +90,7 @@ router.post("/generate", async (req, res): Promise<void> => {
       excelDownloadUrl: `/api/download/${excelId}`,
       emailSent: emailResult?.ok || false,
       emailRefNum: emailResult?.refNum || null,
+      projectId: (req.isAuthenticated() && projectId) ? projectId : null,
     });
   } catch (e: unknown) {
     const errorMessage = e instanceof Error ? e.message : String(e);

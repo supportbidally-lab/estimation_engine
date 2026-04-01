@@ -38,6 +38,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
   const [emailSent, setEmailSent] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [generatingDeliverable, setGeneratingDeliverable] = useState<Record<string, boolean>>({});
+  const [savedProjectId, setSavedProjectId] = useState<number | null>(null);
 
   const handleDownloadDeliverable = useCallback(async (type: DeliverableType) => {
     if (!scopeData || !projectInfo) return;
@@ -74,6 +75,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
             setExcelBase64(res.excel || null);
             setPdfUrl(res.pdfDownloadUrl || null);
             setExcelUrl(res.excelDownloadUrl || null);
+            if (res.projectId) setSavedProjectId(res.projectId);
             if (res.emailSent) {
               setEmailSent(true);
               toast({
@@ -536,13 +538,22 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
         </CardContent>
       </Card>
 
-      <div className="flex justify-between pt-6 border-t border-border">
+      <div className="flex items-center justify-between pt-6 border-t border-border">
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-2 w-4 h-4" /> Adjust Parameters
         </Button>
-        <Button variant="ghost" onClick={onReset} className="text-muted-foreground hover:text-primary">
-          Start New Project
-        </Button>
+        <div className="flex items-center gap-3">
+          {savedProjectId && (
+            <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/project/${savedProjectId}`}>
+              <Button variant="outline" className="text-secondary border-secondary/30 hover:bg-secondary/5">
+                <FileText className="w-4 h-4 mr-2" /> View Project
+              </Button>
+            </a>
+          )}
+          <Button variant="ghost" onClick={onReset} className="text-muted-foreground hover:text-primary">
+            Start New Project
+          </Button>
+        </div>
       </div>
     </div>
   );
