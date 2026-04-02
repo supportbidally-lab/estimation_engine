@@ -23,7 +23,7 @@ The frontend (`artifacts/estimator`) features a premium design with a Navy, Gold
 -   **Validation**: Zod (v4) for API request/response validation.
 -   **API Codegen**: Orval generates React Query hooks and Zod schemas from an OpenAPI specification.
 -   **Build Tools**: esbuild for backend, Vite for frontend.
--   **AI Integration**: Anthropic AI via Replit AI Integrations proxy.
+-   **AI Integration**: Anthropic AI via Replit AI Integrations proxy. The analysis prompt is structured with project context injection, specific item naming examples, and sample file awareness. Max tokens set to 32000. Failed analyses return an honest "insufficient data" response instead of hardcoded fallback data. Diagnostic logging captures raw response length, parse status, and token usage per batch.
 -   **Email Service**: Resend for HTML emails.
 -   **File Upload**: `multer` for multipart form data.
 -   **Report Generation**: `pdfkit` and `exceljs` for PDF/Excel reports.

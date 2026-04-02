@@ -1,23 +1,93 @@
 import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
-import { fallbackScope } from "../../lib/estimate";
 import { registerService, enqueueJob, getJobStatus } from "../../services/jobQueue";
 
 const router: IRouter = Router();
 
 const MAX_BATCH_BYTES = 3_800_000;
 
-const SYSTEM_PROMPT = `You are a senior millwork estimator at A2Z Millwork Design LLC (AWI Gold Partner).
-Analyze uploaded architectural PDF drawings. Extract ALL millwork scope as:
-Level → Room/Area → Millwork Item
+function buildSystemPrompt(projectInfo?: any): string {
+  const projectContext = projectInfo
+    ? `
+## PROJECT CONTEXT (provided by the user)
+- Project Name: ${projectInfo.projectName || "Not specified"}
+- Project Type: ${projectInfo.projectType || "Not specified"}
+- Location: ${projectInfo.location || "Not specified"}
+- Building Levels: ${projectInfo.levels || "Not specified"}
+- Square Footage: ${projectInfo.squareFootage || "Not specified"}
+- AWI Grade: ${projectInfo.awiGrade || "Custom"}
+- Additional Notes: ${projectInfo.notes || "None"}
 
-For each item: item name (specific), category (casework|millwork|trim|countertop|doors|specialty), unit (LF|SF|EA|LS), qty, baseHours (realistic drafting hours at Standard AWI Custom grade), drawingRefs, notes.
+Use this context to inform your analysis. Reference the project name and type in your executive summary and reports.
+`
+    : "";
 
-Also produce: RFIs for missing/ambiguous info (id RFI-001 format, subject, description, drawingRef, priority High|Medium|Low, discipline Millwork|Arch|MEP|GC), risk analysis (id RISK-001 format, title, description, severity Critical|High|Medium|Low, category Coordination|Material|Schedule|Code|MEP|Constructability, mitigation), and projectReport (executiveSummary, complexityRating Low|Medium|High|Very High, complexityFactors, drawingCoverage map, recommendations).
+  return `You are a senior millwork estimator at A2Z Millwork Design LLC (AWI Gold Partner).
+Your job is to analyze uploaded architectural PDF drawings and extract ALL millwork scope with high specificity.
 
-RESPOND WITH VALID JSON ONLY:
+${projectContext}
+## EXTRACTION RULES
+
+### Item Naming — BE SPECIFIC
+Items must be described with dimensions, materials, and finishes when visible in the drawings.
+
+GOOD item names (specific):
+- "3'-0\" x 8'-0\" Solid Core Wood Door with WP-1 Frame"
+- "12 LF Upper Cabinets — Flat Panel, Maple Veneer, 42\"H x 12\"D"
+- "Custom L-Shaped Reception Desk — Walnut Veneer, Waterfall Edge, 6'-0\" x 4'-6\""
+- "4\" Profiled Wood Base Trim — Paint Grade, P-Lam Backing"
+- "Quartz Countertop — 2cm Caesarstone, Eased Edge, 25.5\"D"
+
+BAD item names (too generic — do NOT produce these):
+- "Base Cabinets"
+- "Doors"
+- "Countertop"
+- "Trim"
+- "Millwork Item"
+
+### Drawing References
+- Reference actual sheet numbers visible in the drawings (e.g., A-501, ID-201, A7.1)
+- If a sheet number is not legible, describe the drawing (e.g., "Floor Plan Sheet 3", "Kitchen Elevation")
+- Every item MUST have at least one drawingRef
+
+### Scope Hierarchy
+Extract scope as: Level → Room/Area → Millwork Item
+For each item provide:
+- item: specific name with dimensions/materials/finishes
+- category: casework | millwork | trim | countertop | doors | specialty
+- unit: LF | SF | EA | LS
+- qty: measured or counted from drawings
+- baseHours: realistic drafting/shop-drawing hours at AWI Custom grade (not fabrication hours)
+- drawingRefs: array of sheet references
+- notes: relevant construction or specification notes
+
+### RFIs — Request for Information
+Generate RFIs for genuinely missing or ambiguous information found in the drawings.
+Each RFI must:
+- Reference a specific drawing sheet
+- Identify a real gap (missing dimension, unspecified material, unclear detail)
+- Use id format RFI-001, RFI-002, etc.
+- Fields: id, subject, description, drawingRef, priority (High|Medium|Low), discipline (Millwork|Arch|MEP|GC)
+
+### Risk Analysis
+Identify project-specific risks based on what you see in the drawings.
+Each risk must:
+- Reference actual scope items or conditions visible in the drawings
+- Use id format RISK-001, RISK-002, etc.
+- Fields: id, title, description, severity (Critical|High|Medium|Low), category (Coordination|Material|Schedule|Code|MEP|Constructability), mitigation
+
+### Project Report
+- executiveSummary: 2-3 sentences summarizing the ACTUAL scope found, referencing specific areas and item types
+- complexityRating: Low | Medium | High | Very High
+- complexityFactors: list of specific factors from THIS project
+- drawingCoverage: map of drawing types to coverage status (Complete|Partial|Missing)
+- recommendations: actionable items specific to this project
+
+## RESPONSE FORMAT
+RESPOND WITH VALID JSON ONLY — no markdown, no explanation, no code fences:
 {"projectType":"","buildingLevels":0,"drawingTypesFound":[],"detailingLevel":"Standard","detailingReason":"","totalItems":0,"totalBaseHours":0,"scopeSummary":{"casework":{"count":0,"hours":0},"millwork":{"count":0,"hours":0},"trim":{"count":0,"hours":0},"countertop":{"count":0,"hours":0},"doors":{"count":0,"hours":0},"specialty":{"count":0,"hours":0}},"projectCrux":"","keyRisks":[],"rfis":[],"riskAnalysis":[],"projectReport":{"executiveSummary":"","complexityRating":"","complexityFactors":[],"drawingCoverage":{},"recommendations":[]},"levels":[{"level":"","rooms":[{"room":"","roomType":"","items":[{"item":"","category":"","unit":"","qty":0,"baseHours":0,"drawingRefs":[],"notes":""}]}]}]}`;
+}
 
 
 interface PageChunk {
@@ -143,39 +213,125 @@ function repairJson(raw: string): string {
   }
 }
 
+function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: number, sampleDescriptions: string[], projectInfo?: any): string {
+  const parts: string[] = [];
+
+  parts.push(`Analyze these architectural drawings (${batchLabel}).`);
+
+  if (projectInfo) {
+    parts.push(`This is for the "${projectInfo.projectName || "untitled"}" project — a ${projectInfo.projectType || "commercial"} project${projectInfo.location ? ` in ${projectInfo.location}` : ""}.`);
+  }
+
+  if (sampleDescriptions.length > 0) {
+    parts.push(`Note: The client also provided ${sampleDescriptions.length} sample/reference file(s) (${sampleDescriptions.join(", ")}) for quality and style calibration. These are NOT included in the drawings you are analyzing — they are separate reference material. Calibrate your understanding of the expected millwork quality level based on the project type and context, but only extract scope from the architectural drawings attached here.`);
+  }
+
+  if (totalBatches > 1) {
+    parts.push(`This is batch ${batchIndex + 1} of ${totalBatches}. Extract all millwork scope visible in these specific sheets. Be thorough — every item matters.`);
+  }
+
+  parts.push("Extract the complete millwork scope as JSON. Be specific with item names — include dimensions, materials, and finishes when visible. Reference actual drawing sheet numbers.");
+
+  return parts.join("\n\n");
+}
+
 async function analyseContentBatch(
   client: Anthropic,
   contentItems: ContentItem[],
   batchLabel: string,
-): Promise<string> {
+  batchIndex: number,
+  totalBatches: number,
+  sampleDescriptions: string[],
+  projectInfo?: any,
+): Promise<{ raw: string; parseStatus: string }> {
+  const systemPrompt = buildSystemPrompt(projectInfo);
+  const userMessage = buildUserMessage(batchLabel, batchIndex, totalBatches, sampleDescriptions, projectInfo);
+
   const content = [
     ...contentItems,
-    { type: "text" as const, text: `Analyze these architectural drawings (${batchLabel}). Extract complete millwork scope as JSON.` },
+    { type: "text" as const, text: userMessage },
   ];
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 16000,
-    system: SYSTEM_PROMPT,
+    max_tokens: 32000,
+    system: systemPrompt,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
 
   let raw = response.content[0].type === "text" ? response.content[0].text.trim() : "";
   raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
-  return raw;
-}
 
-function mergeResultsLocal(partialResults: string[]): any {
-  const parsed: any[] = [];
-  for (const raw of partialResults) {
+  const rawLength = raw.length;
+  let parseStatus = "unknown";
+  try {
+    JSON.parse(raw);
+    parseStatus = "valid_json";
+  } catch {
     try {
-      parsed.push(JSON.parse(repairJson(raw)));
+      JSON.parse(repairJson(raw));
+      parseStatus = "repaired_json";
     } catch {
-      // skip unparseable batch
+      parseStatus = "parse_failed";
     }
   }
 
-  if (parsed.length === 0) return null;
+  console.log(`[analyse] Batch "${batchLabel}": raw response length=${rawLength}, parseStatus=${parseStatus}, stopReason=${response.stop_reason}, inputTokens=${response.usage?.input_tokens}, outputTokens=${response.usage?.output_tokens}`);
+
+  return { raw, parseStatus };
+}
+
+function insufficientDataScope(): any {
+  return {
+    projectType: "Unknown",
+    buildingLevels: 0,
+    drawingTypesFound: [],
+    detailingLevel: "Standard",
+    detailingReason: "Could not determine from provided drawings",
+    totalItems: 0,
+    totalBaseHours: 0,
+    scopeSummary: {
+      casework: { count: 0, hours: 0 },
+      millwork: { count: 0, hours: 0 },
+      trim: { count: 0, hours: 0 },
+      countertop: { count: 0, hours: 0 },
+      doors: { count: 0, hours: 0 },
+      specialty: { count: 0, hours: 0 },
+    },
+    projectCrux: "Insufficient data extracted from the provided drawings. The uploaded files may not contain readable millwork scope, or the drawing quality may be too low for automated extraction.",
+    keyRisks: ["Manual review of drawings is recommended — automated extraction returned no scope items"],
+    rfis: [],
+    riskAnalysis: [],
+    projectReport: {
+      executiveSummary: "The AI analysis was unable to extract millwork scope from the provided drawings. This may indicate the drawings do not contain millwork details, are not legible, or are in a format that could not be processed. A manual review is recommended.",
+      complexityRating: "Medium",
+      complexityFactors: ["Insufficient drawing data for automated analysis"],
+      drawingCoverage: {},
+      recommendations: [
+        "Upload higher-resolution drawings if available",
+        "Ensure drawings contain millwork-specific sheets (elevations, sections, details)",
+        "Consider manual takeoff if automated extraction continues to return limited results",
+      ],
+    },
+    levels: [],
+    _analysisIncomplete: true,
+  };
+}
+
+function mergeResultsLocal(partialResults: { raw: string; parseStatus: string }[]): any {
+  const parsed: any[] = [];
+  for (const result of partialResults) {
+    try {
+      parsed.push(JSON.parse(repairJson(result.raw)));
+    } catch {
+      console.log(`[analyse] Skipping unparseable batch result (parseStatus=${result.parseStatus}, length=${result.raw.length})`);
+    }
+  }
+
+  if (parsed.length === 0) {
+    console.log("[analyse] All batch results failed to parse — returning insufficient data response");
+    return null;
+  }
   if (parsed.length === 1) return parsed[0];
 
   const merged: any = {
@@ -291,6 +447,14 @@ function mergeResultsLocal(partialResults: string[]): any {
     riskIdx++;
   }
 
+  const totalExtracted = merged.levels.reduce((sum: number, l: any) =>
+    sum + (l.rooms?.reduce((rs: number, r: any) => rs + (r.items?.length || 0), 0) || 0), 0);
+  if (totalExtracted === 0) {
+    console.log("[analyse] Merge produced 0 scope items across all batches — results may be insufficient");
+  } else {
+    console.log(`[analyse] Merge complete: ${totalExtracted} items, ${merged.totalBaseHours} base hours, ${merged.rfis.length} RFIs, ${merged.riskAnalysis.length} risks`);
+  }
+
   return merged;
 }
 
@@ -298,7 +462,7 @@ registerService({
   serviceType: "estimator-analyse",
   maxConcurrent: 15,
   workerFn: async (jobId, inputMeta, updateProgress) => {
-    const { archFilesData, sampleFilesData } = inputMeta;
+    const { archFilesData, sampleFilesData, projectInfo } = inputMeta;
 
     const client = new Anthropic({
       baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
@@ -307,33 +471,43 @@ registerService({
 
     await updateProgress(10, "Splitting PDF pages into chunks...");
 
-    const allChunks: PageChunk[] = [];
-    const imageContent: ContentItem[] = [];
+    const archChunks: PageChunk[] = [];
+    const archImages: ContentItem[] = [];
+    const sampleDescriptions: string[] = [];
+    const hasSampleFiles = sampleFilesData && sampleFilesData.length > 0;
 
-    for (const f of [...(archFilesData || []), ...(sampleFilesData || [])]) {
+    for (const f of (archFilesData || [])) {
       const mt = f.type || "application/pdf";
       if (mt === "application/pdf") {
         const chunks = await splitPdfToChunks(f.data);
-        allChunks.push(...chunks);
+        archChunks.push(...chunks);
       } else if (mt.startsWith("image/")) {
-        imageContent.push({ type: "image", source: { type: "base64", media_type: mt, data: f.data } });
+        archImages.push({ type: "image", source: { type: "base64", media_type: mt, data: f.data } });
       }
     }
 
-    const totalPages = allChunks.reduce((s, c) => s + c.pageCount, 0);
+    if (hasSampleFiles) {
+      for (const f of sampleFilesData) {
+        sampleDescriptions.push(f.name || "unnamed sample file");
+      }
+    }
+
+    const totalPages = archChunks.reduce((s, c) => s + c.pageCount, 0);
+    console.log(`[analyse] Job ${jobId}: ${totalPages} PDF pages, ${archImages.length} images, hasSampleFiles=${hasSampleFiles}, sampleFiles=${sampleDescriptions.length}, projectInfo=${projectInfo ? "yes" : "no"}`);
     await updateProgress(20, `Found ${totalPages} pages. Building AI analysis batches...`);
 
-    const batches = buildBatches(allChunks, imageContent);
+    const batches = buildBatches(archChunks, archImages);
 
     if (batches.length === 1) {
       await updateProgress(30, `Analyzing ${totalPages} pages — AI is reading your drawings...`);
 
-      const raw = await analyseContentBatch(client, batches[0], `${totalPages} pages`);
+      const result = await analyseContentBatch(client, batches[0], `${totalPages} pages`, 0, 1, sampleDescriptions, projectInfo);
       let scope: any;
       try {
-        scope = JSON.parse(repairJson(raw));
+        scope = JSON.parse(repairJson(result.raw));
       } catch {
-        scope = fallbackScope();
+        console.log(`[analyse] Job ${jobId}: single batch parse failed, returning insufficient data response`);
+        scope = insufficientDataScope();
       }
 
       return scope;
@@ -342,7 +516,7 @@ registerService({
 
       let completedBatches = 0;
       const batchPromises = batches.map(async (batch, i) => {
-        const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`);
+        const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo);
         completedBatches++;
         await updateProgress(25 + Math.round((completedBatches / batches.length) * 50), `Completed batch ${completedBatches} of ${batches.length}...`);
         return result;
@@ -351,7 +525,7 @@ registerService({
 
       await updateProgress(85, "Merging results from all batches...");
 
-      const scope = mergeResultsLocal(partialResults) || fallbackScope();
+      const scope = mergeResultsLocal(partialResults) || insufficientDataScope();
       return scope;
     }
   },
@@ -386,10 +560,12 @@ router.post("/analyse", async (req, res): Promise<void> => {
   const data = req.body;
   const archFiles = data.archFiles || [];
   const sampleFiles = data.sampleFiles || [];
+  const projectInfo = data.projectInfo || null;
 
   const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
     archFilesData: archFiles,
     sampleFilesData: sampleFiles,
+    projectInfo,
   });
 
   res.json({ ok: true, jobId, queuePosition });
