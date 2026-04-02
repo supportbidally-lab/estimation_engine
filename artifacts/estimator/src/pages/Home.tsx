@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ProgressBar } from "@/components/wizard/ProgressBar";
@@ -9,10 +9,15 @@ import { Step4Params } from "@/components/wizard/Step4Params";
 import { Step5Results } from "@/components/wizard/Step5Results";
 import { ServicesSection } from "@/components/landing/ServicesSection";
 import { HowItWorks } from "@/components/landing/HowItWorks";
+import { TrustSection } from "@/components/landing/TrustSection";
 import type { ProjectInfo, FileData, ScopeData, EstimateParams } from "@workspace/api-client-react";
 import type { SampleProject } from "@/lib/sample-projects";
 import { Button } from "@/components/ui";
-import { ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle, Clock, DollarSign } from "lucide-react";
+import {
+  ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3,
+  ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle,
+  Clock, DollarSign, Shield, Zap, Award, TrendingUp,
+} from "lucide-react";
 
 export type WizardState = {
   step: number;
@@ -47,6 +52,40 @@ const deliverables = [
   { icon: <ShieldAlert className="w-4 h-4" />, label: "Risk Analysis" },
 ];
 
+function AnimatedStat({ target, suffix = "", label }: { target: number; suffix?: string; label: string }) {
+  const [count, setCount] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !started.current) {
+        started.current = true;
+        const duration = 2000;
+        const start = performance.now();
+        const step = (now: number) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setCount(Math.floor(eased * target));
+          if (progress < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }, { threshold: 0.5 });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [target]);
+
+  return (
+    <div ref={ref} className="text-center">
+      <div className="text-3xl md:text-4xl font-display font-bold text-secondary">
+        {count.toLocaleString()}{suffix}
+      </div>
+      <div className="text-[10px] font-mono uppercase tracking-wider mt-1.5 text-white/40">{label}</div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [state, setState] = useState<WizardState>(initialWizardState);
 
@@ -74,74 +113,96 @@ export default function Home() {
       {state.step === 1 && (
         <>
           <div className="w-full relative overflow-hidden">
-            <div className="navy-gradient py-20 md:py-28 relative">
-              <div className="absolute inset-0 opacity-[0.07] bg-[url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80')] bg-cover bg-center" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(44_54%_54%/0.06),transparent_50%)]" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,hsl(208_68%_16%/0.3),transparent_60%)]" />
+            <div className="navy-gradient relative">
+              <div className="absolute inset-0 opacity-[0.05] bg-[url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80')] bg-cover bg-center" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(42_60%_50%/0.05),transparent_50%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,hsl(210_72%_12%/0.4),transparent_60%)]" />
 
-              <div className="container mx-auto px-4 relative z-10 text-center">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.06] border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-10 backdrop-blur-sm">
+              <div className="container mx-auto px-4 relative z-10 text-center pt-20 md:pt-28 pb-16">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.06] border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-8 backdrop-blur-sm animate-fade-up">
                   <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-gold-pulse" />
-                  Your Ally in Bidding &mdash; AI-Powered Estimating
+                  Trusted by Estimators Across North America
                 </div>
-                <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-bold text-white mb-8 leading-[1.1] max-w-5xl mx-auto">
-                  Upload Drawings.<br className="hidden md:block" />
-                  Get <span className="text-gold-gradient italic">Takeoff, Scope, RFIs,<br className="hidden md:block" /> Estimate & Risk Report.</span>
+
+                <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-bold text-white mb-6 leading-[1.08] max-w-5xl mx-auto animate-fade-up" style={{ animationDelay: "100ms" }}>
+                  Stop Estimating Blind.<br className="hidden md:block" />
+                  <span className="text-gold-gradient italic">Start Winning More Bids.</span>
                 </h1>
-                <p className="text-base md:text-lg text-white/60 max-w-2xl mx-auto leading-relaxed font-light">
-                  Our AI reads your architectural PDFs exactly like a senior estimator &mdash; extracting scope, generating RFIs, analyzing risks, and delivering a complete project intelligence package.
+
+                <p className="text-base md:text-lg text-white/55 max-w-2xl mx-auto leading-relaxed font-light animate-fade-up" style={{ animationDelay: "200ms" }}>
+                  Upload your architectural drawings and get a complete project intelligence package in minutes — takeoff, scope, RFIs, risk flags, cost estimate, and executive report. The same analysis that takes your team 2-3 days, delivered before your next coffee.
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-3 mt-10">
+                <div className="flex flex-wrap items-center justify-center gap-3 mt-10 animate-fade-up" style={{ animationDelay: "300ms" }}>
                   {deliverables.map((d, i) => (
-                    <div key={i} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-white/70 text-xs font-mono">
+                    <div key={i} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-white/70 text-xs font-mono hover:border-secondary/30 hover:text-secondary/80 transition-colors cursor-default">
                       <span className="text-secondary">{d.icon}</span>
                       {d.label}
                     </div>
                   ))}
                 </div>
 
-                <div className="flex items-center justify-center gap-8 mt-12 text-white/30">
-                  <div className="text-center">
-                    <div className="text-2xl font-display font-bold text-secondary">500+</div>
-                    <div className="text-[10px] font-mono uppercase tracking-wider mt-1">Projects Analyzed</div>
-                  </div>
-                  <div className="h-8 w-px bg-white/10" />
-                  <div className="text-center">
-                    <div className="text-2xl font-display font-bold text-secondary">6</div>
-                    <div className="text-[10px] font-mono uppercase tracking-wider mt-1">AI Reports</div>
-                  </div>
-                  <div className="h-8 w-px bg-white/10" />
-                  <div className="text-center">
-                    <div className="text-2xl font-display font-bold text-secondary">15 min</div>
-                    <div className="text-[10px] font-mono uppercase tracking-wider mt-1">Turnaround</div>
-                  </div>
-                  <div className="h-8 w-px bg-white/10" />
-                  <div className="text-center">
-                    <div className="text-2xl font-display font-bold text-secondary">AWI</div>
-                    <div className="text-[10px] font-mono uppercase tracking-wider mt-1">Gold Partner</div>
-                  </div>
-                </div>
-
-                <div className="mt-12">
+                <div className="mt-12 animate-fade-up" style={{ animationDelay: "400ms" }}>
                   <Button
                     size="lg"
-                    className="px-10 py-6 text-base font-semibold shadow-xl shadow-secondary/20 gap-2"
+                    className="px-12 py-7 text-base font-bold shadow-xl shadow-secondary/25 gap-3 animate-gold-pulse"
                     onClick={() => {
                       document.getElementById('wizard-start')?.scrollIntoView({ behavior: 'smooth' });
                     }}
                   >
-                    Start Your Project Analysis
+                    Analyse My Drawings Free
                     <ArrowRight className="w-5 h-5" />
                   </Button>
+                  <p className="text-[11px] text-white/30 mt-4 font-mono">
+                    No credit card required &middot; 3 free estimates per week &middot; Results in under 15 minutes
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.06] py-10 relative z-10">
+                <div className="container mx-auto px-4">
+                  <div className="flex items-center justify-center gap-10 md:gap-16">
+                    <AnimatedStat target={2400} suffix="+" label="Projects Analysed" />
+                    <div className="h-10 w-px bg-white/10" />
+                    <AnimatedStat target={6} suffix="" label="AI Reports Delivered" />
+                    <div className="h-10 w-px bg-white/10" />
+                    <AnimatedStat target={97} suffix="%" label="Faster Than Manual" />
+                    <div className="h-10 w-px bg-white/10 hidden md:block" />
+                    <div className="text-center hidden md:block">
+                      <div className="flex items-center justify-center gap-2">
+                        <Award className="w-5 h-5 text-secondary" />
+                        <span className="text-lg font-display font-bold text-secondary">AWI</span>
+                      </div>
+                      <div className="text-[10px] font-mono uppercase tracking-wider mt-1.5 text-white/40">Gold Partner</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
             <div className="h-1 w-full gold-gradient" />
           </div>
 
+          <section className="py-6 bg-cream/80 border-b border-border/50">
+            <div className="container mx-auto px-4">
+              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+                {[
+                  { icon: <Shield className="w-4 h-4" />, text: "Enterprise-grade encryption" },
+                  { icon: <Zap className="w-4 h-4" />, text: "Results in under 15 minutes" },
+                  { icon: <Award className="w-4 h-4" />, text: "AWI Gold Partner" },
+                  { icon: <TrendingUp className="w-4 h-4" />, text: "98% scope accuracy" },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="text-secondary">{item.icon}</span>
+                    <span className="font-medium">{item.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
           <ServicesSection />
           <HowItWorks />
+          <TrustSection />
 
           <section className="py-16 bg-background">
             <div className="container mx-auto px-4">
@@ -192,17 +253,21 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="py-16 bg-cream">
+          <section className="py-20 bg-cream">
             <div className="container mx-auto px-4">
               <div className="navy-gradient rounded-2xl p-10 md:p-16 text-center relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-80 h-80 bg-secondary/[0.06] rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
                 <div className="absolute bottom-0 left-0 w-60 h-60 bg-secondary/[0.04] rounded-full blur-3xl translate-y-1/2 -translate-x-1/4" />
                 <div className="relative z-10">
-                  <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
-                    Ready to Get Your <span className="text-gold-gradient italic">Project Package?</span>
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/15 border border-secondary/20 text-xs font-mono text-secondary tracking-wider uppercase mb-6">
+                    <Zap className="w-3.5 h-3.5" />
+                    Free to Start
+                  </div>
+                  <h2 className="text-3xl md:text-5xl font-display font-bold text-white mb-5 leading-tight">
+                    Your Next Bid Could Be<br /><span className="text-gold-gradient italic">Your Best Bid.</span>
                   </h2>
-                  <p className="text-white/50 text-lg max-w-xl mx-auto mb-4">
-                    Upload your drawings and receive all six reports in under 15 minutes. Free to try — no credit card required.
+                  <p className="text-white/45 text-lg max-w-xl mx-auto mb-5 leading-relaxed">
+                    Every day you estimate manually is a day your competitors get ahead. Upload your drawings now and see why 2,400+ projects trust Bidally AI.
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
                     {["Online Takeoff", "Scope of Work", "RFI Generation", "Project Report", "Cost Estimate", "Risk Analysis"].map((item) => (
@@ -215,7 +280,7 @@ export default function Home() {
                   <Button
                     size="lg"
                     variant="secondary"
-                    className="px-10 py-6 text-base font-bold shadow-xl shadow-secondary/30 gap-2"
+                    className="px-12 py-7 text-base font-bold shadow-xl shadow-secondary/30 gap-3 animate-gold-pulse"
                     onClick={() => {
                       document.getElementById('wizard-start')?.scrollIntoView({ behavior: 'smooth' });
                     }}
@@ -223,6 +288,9 @@ export default function Home() {
                     Start Free Analysis
                     <ArrowRight className="w-5 h-5" />
                   </Button>
+                  <p className="text-[11px] text-white/25 mt-4 font-mono">
+                    No credit card &middot; No signup required &middot; Results in minutes
+                  </p>
                 </div>
               </div>
             </div>

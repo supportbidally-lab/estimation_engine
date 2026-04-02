@@ -1,12 +1,13 @@
 import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui";
-import { ClipboardList, Ruler, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, ArrowRight, DollarSign } from "lucide-react";
+import { ClipboardList, Ruler, MessageSquareWarning, BarChart3, ShieldAlert, ArrowRight, DollarSign } from "lucide-react";
 
 const services = [
   {
     icon: <Ruler className="w-7 h-7" />,
     title: "Online Takeoff",
-    description: "AI-powered quantity extraction from your uploaded drawings — floor plans, RCPs, elevations, and finish schedules processed in minutes.",
+    outcome: "Never miss a line item again",
+    description: "AI-powered quantity extraction from your uploaded drawings — floor plans, RCPs, elevations, and finish schedules. Every millwork item identified, measured, and categorized with confidence scores.",
     color: "bg-blue-500/10 text-blue-600",
     accent: "bg-blue-500",
     href: "/takeoff",
@@ -14,7 +15,8 @@ const services = [
   {
     icon: <ClipboardList className="w-7 h-7" />,
     title: "Scope of Work Analysis",
-    description: "Structured Level → Room → Item breakdown with categories, quantities, units, and base drafting hours for every millwork element.",
+    outcome: "Airtight scope in minutes",
+    description: "Structured Level → Room → Item breakdown with categories, quantities, units, and base drafting hours. Know exactly what's included, excluded, and where conflicts hide.",
     color: "bg-emerald-500/10 text-emerald-600",
     accent: "bg-emerald-500",
     href: "/scope-of-work",
@@ -22,7 +24,8 @@ const services = [
   {
     icon: <MessageSquareWarning className="w-7 h-7" />,
     title: "RFI Generation",
-    description: "Automatic identification of missing information, ambiguous details, and coordination gaps — exported as a ready-to-send RFI log.",
+    outcome: "Ask the right questions first",
+    description: "Automatic identification of missing information, ambiguous details, and coordination gaps — each RFI directed to the right consultant with priority and issue type.",
     color: "bg-violet-500/10 text-violet-600",
     accent: "bg-violet-500",
     href: "/rfi-log",
@@ -30,7 +33,8 @@ const services = [
   {
     icon: <BarChart3 className="w-7 h-7" />,
     title: "Detailed Project Report",
-    description: "Comprehensive analysis including project crux summary, scope categories, complexity assessment, and drawing coverage matrix.",
+    outcome: "See the full picture before you bid",
+    description: "10-section executive analysis: project crux summary, complexity rating, scope breakdown, drawing coverage matrix, and aggregate quality scores.",
     color: "bg-amber-500/10 text-amber-600",
     accent: "bg-amber-500",
     href: "/project-report",
@@ -38,7 +42,8 @@ const services = [
   {
     icon: <DollarSign className="w-7 h-7" />,
     title: "Online Bid Creator",
-    description: "AI-powered scope extraction, quantity takeoff, pricing engine with cost buildup, and professional bid package — letter, estimate, scope, and hardware schedule.",
+    outcome: "Price with confidence",
+    description: "AI scope extraction with pricing engine, cost buildup by complexity, and professional bid package — letter, detailed estimate, scope summary, and hardware schedule.",
     color: "bg-yellow-500/10 text-yellow-600",
     accent: "bg-yellow-500",
     href: "/bid-creator",
@@ -46,7 +51,8 @@ const services = [
   {
     icon: <ShieldAlert className="w-7 h-7" />,
     title: "Risk Analysis Report",
-    description: "Flags coordination issues, material risks, long-lead items, MEP conflicts, and constructability concerns before you bid.",
+    outcome: "Catch problems before they cost you",
+    description: "Proactive flags for coordination issues, material risks, long-lead items, MEP conflicts, and constructability concerns — with mitigation strategies for each.",
     color: "bg-cyan-500/10 text-cyan-600",
     accent: "bg-cyan-500",
     href: "/risk-analysis",
@@ -55,9 +61,9 @@ const services = [
 
 export function ServicesSection() {
   return (
-    <section className="py-16 bg-cream">
+    <section className="py-20 bg-cream">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12 space-y-3">
+        <div className="text-center mb-14 space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 border border-secondary/20 text-xs font-mono text-gold-dim tracking-wider uppercase">
             Platform Capabilities
           </div>
@@ -65,7 +71,7 @@ export function ServicesSection() {
             Six AI Tools. <span className="text-gold-gradient italic">One Upload.</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Upload your architectural drawings once and receive a complete project intelligence package — takeoff, scope, RFIs, reports, estimate, and risk analysis.
+            Upload your architectural drawings once and receive a complete project intelligence package. Each tool is designed to eliminate the blind spots that cost you bids.
           </p>
         </div>
 
@@ -78,14 +84,17 @@ export function ServicesSection() {
               >
                 <div className={`h-1 w-full ${svc.accent} opacity-40 group-hover:opacity-100 transition-opacity`} />
                 <CardContent className="p-6 pt-6 space-y-4">
-                  <div className={`w-14 h-14 rounded-2xl ${svc.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                    {svc.icon}
+                  <div className="flex items-start justify-between">
+                    <div className={`w-14 h-14 rounded-2xl ${svc.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                      {svc.icon}
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-secondary group-hover:translate-x-1 transition-all mt-2" />
                   </div>
-                  <h3 className="font-display font-bold text-lg text-primary">{svc.title}</h3>
+                  <div>
+                    <h3 className="font-display font-bold text-lg text-primary">{svc.title}</h3>
+                    <p className="text-xs font-semibold text-secondary mt-0.5">{svc.outcome}</p>
+                  </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{svc.description}</p>
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-secondary opacity-0 group-hover:opacity-100 transition-opacity pt-1">
-                    Get Started <ArrowRight className="w-4 h-4" />
-                  </div>
                 </CardContent>
               </Card>
             </Link>
