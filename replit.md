@@ -46,6 +46,7 @@ This React+Vite frontend offers seven AI-Powered Tools (Online Takeoff, Scope of
 -   **Service Templates (`/service-templates`)**: Per-service-type report templates with customizable sections, themes, and visibility controls.
 -   **Company Branding (`/branding`)**: Upload company logo, set brand colors, fonts, and taglines with live previews.
 -   **OTP Verification (`/verify`)**: Email and phone verification via 6-digit OTP codes. HMAC-hashed code storage, timing-safe comparison, atomic attempt counting (max 5), 60s resend cooldown, 5-min expiry, target binding at check time. Phone OTP delivered via email until SMS provider configured.
+-   **Special Offers & Referrals (`/offers`)**: Referral program with unique BID-XXXXXXXX codes. Referrer earns 2 credits, referee earns 3 credits per successful referral. Special offers system with promo codes (WELCOME5, FIRSTFREE, BUNDLE25, ANNUAL2FREE, ELITEWEEK, BATCH5). Transactional redemption with DB uniqueness constraints, tier-restriction enforcement, and start/expiry date validation. Tables: `referral_codes`, `referral_usages`, `special_offers`, `offer_redemptions`.
 
 ### API Server (`artifacts/api-server`)
 

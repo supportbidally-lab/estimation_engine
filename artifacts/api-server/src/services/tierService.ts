@@ -374,6 +374,11 @@ export async function estimateWaitTime(tier: TierSlug): Promise<{
   return { estimatedMinutes, queueDepth, displayText };
 }
 
+export async function getUserTier(userId: string): Promise<TierSlug> {
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  return (user?.tier as TierSlug) || "community";
+}
+
 export function getTiersPublic() {
   return Object.values(TIERS).map(t => ({
     slug: t.slug,

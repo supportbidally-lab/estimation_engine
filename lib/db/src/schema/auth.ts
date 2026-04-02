@@ -377,6 +377,63 @@ export const serviceTemplatesTable = pgTable("service_templates", {
   index("idx_service_templates_type").on(table.serviceType),
 ]);
 
+export const referralCodesTable = pgTable("referral_codes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  code: varchar("code").notNull().unique(),
+  rewardType: varchar("reward_type").notNull().default("credits"),
+  rewardAmount: integer("reward_amount").notNull().default(2),
+  refereeRewardType: varchar("referee_reward_type").notNull().default("credits"),
+  refereeRewardAmount: integer("referee_reward_amount").notNull().default(3),
+  maxUses: integer("max_uses"),
+  usesCount: integer("uses_count").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("idx_referral_codes_user").on(table.userId),
+  index("idx_referral_codes_code").on(table.code),
+]);
+
+export const referralUsagesTable = pgTable("referral_usages", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  referralCodeId: integer("referral_code_id").references(() => referralCodesTable.id).notNull(),
+  referrerId: varchar("referrer_id").references(() => usersTable.id).notNull(),
+  refereeId: varchar("referee_id").references(() => usersTable.id).notNull(),
+  referrerRewardGiven: boolean("referrer_reward_given").notNull().default(false),
+  refereeRewardGiven: boolean("referee_reward_given").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("idx_referral_usages_referrer").on(table.referrerId),
+  index("idx_referral_usages_referee").on(table.refereeId),
+]);
+
+export const specialOffersTable = pgTable("special_offers", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  offerType: varchar("offer_type").notNull(),
+  discountPercent: integer("discount_percent"),
+  bonusCredits: integer("bonus_credits"),
+  promoCode: varchar("promo_code").unique(),
+  tierRestriction: varchar("tier_restriction"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  maxRedemptions: integer("max_redemptions"),
+  redemptionCount: integer("redemption_count").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const offerRedemptionsTable = pgTable("offer_redemptions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  offerId: integer("offer_id").references(() => specialOffersTable.id).notNull(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("idx_offer_redemptions_user").on(table.userId),
+  index("idx_offer_redemptions_offer").on(table.offerId),
+]);
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;

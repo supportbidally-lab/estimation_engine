@@ -27,6 +27,7 @@ const BidTemplates = lazy(() => import("@/pages/BidTemplates"));
 const ServiceTemplates = lazy(() => import("@/pages/ServiceTemplates"));
 const CompanyBranding = lazy(() => import("@/pages/CompanyBranding"));
 const Verification = lazy(() => import("@/pages/Verification"));
+const Offers = lazy(() => import("@/pages/Offers"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -70,6 +71,7 @@ function Router() {
         <Route path="/service-templates" component={ServiceTemplates} />
         <Route path="/branding" component={CompanyBranding} />
         <Route path="/verify" component={Verification} />
+        <Route path="/offers" component={Offers} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
