@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import { RISK_SEVERITY_COLORS, SECTION_COLORS, SECTION_NAMES } from "./projectReportTypes";
 import type { ProjectReportResult, ProjectReportMeta, RiskFlag, RoomReport } from "./projectReportTypes";
+import { stampBidallyBadge } from "../lib/pdf-badge";
 
 const NAVY = "#0D2B45";
 const GOLD = "#C9A84C";
@@ -14,7 +15,8 @@ function hex(h: string): [number, number, number] {
 export async function generateProjectReportPdf(
   report: ProjectReportResult,
   meta: ProjectReportMeta,
-  projectInfo: Record<string, string>
+  projectInfo: Record<string, string>,
+  opts?: { tier?: string },
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "LETTER", margin: 50, bufferPages: true });
@@ -68,6 +70,10 @@ export async function generateProjectReportPdf(
           .text(`Bidally AI — Project Intelligence Report — ${meta.project_name || "Project"}`, m, ph - 30, { width: cw * 0.7, align: "left" })
           .text(`Page ${i + 1} of ${range.count}`, m, ph - 30, { width: cw, align: "right" });
       }
+    }
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc);
     }
 
     doc.end();

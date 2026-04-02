@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import type { BidResult, BidMeta, BidProjectInfo, BidSettings, BidLineItem } from "./bidTypes";
 import { SCOPE_CATEGORY_GROUP, SCOPE_CATEGORY_COLORS } from "./bidTypes";
+import { stampBidallyBadge } from "../lib/pdf-badge";
 
 const NAVY = "#0D2B45";
 const GOLD = "#C9A84C";
@@ -19,6 +20,7 @@ export async function generateBidEstimatePdf(
   meta: BidMeta,
   projectInfo: BidProjectInfo,
   settings: BidSettings,
+  opts?: { tier?: string },
 ): Promise<Buffer> {
   result = {
     line_items: [], hardware_schedule: [], alternates: [], allowances: [],
@@ -229,6 +231,10 @@ export async function generateBidEstimatePdf(
       doc.fontSize(6).fillColor("#BBBBBB")
         .text(`Bidally AI — Detailed Estimate — ${meta.project_name} — CONFIDENTIAL`, m, ph - 22, { width: cw * 0.7, align: "left" })
         .text(`Page ${i + 1} of ${range.count}`, m, ph - 22, { width: cw, align: "right" });
+    }
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc, { landscape: true });
     }
 
     doc.end();

@@ -6,6 +6,7 @@ import {
   groupRfiByScope,
   sortByPriority,
 } from "./rfiTypes";
+import { stampBidallyBadge } from "../lib/pdf-badge";
 
 const NAVY = "#0D2B45";
 const GOLD = "#C9A84C";
@@ -35,7 +36,8 @@ const DIRECTED_TO_COLORS: Record<string, string> = {
 export async function generateRfiPdf(
   items: RfiItem[],
   meta: RfiMeta,
-  projectInfo: Record<string, string>
+  projectInfo: Record<string, string>,
+  opts?: { tier?: string },
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "LETTER", margin: 50, bufferPages: true });
@@ -68,6 +70,10 @@ export async function generateRfiPdf(
           .text(`Bidally AI — RFI Log — ${meta.project_name || projectInfo.project_name || "Project"}`, m, ph - 30, { width: cw * 0.7, align: "left" })
           .text(`Page ${i + 1} of ${range.count}`, m, ph - 30, { width: cw, align: "right" });
       }
+    }
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc);
     }
 
     doc.end();

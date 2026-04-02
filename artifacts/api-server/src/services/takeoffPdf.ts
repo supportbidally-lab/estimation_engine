@@ -8,6 +8,7 @@ import {
   totalQty,
   confidenceStats,
 } from "./takeoffTypes";
+import { stampBidallyBadge } from "../lib/pdf-badge";
 
 const NAVY = "#0D2B45";
 const GOLD = "#C9A84C";
@@ -359,7 +360,8 @@ function drawMissingInfoAlerts(doc: PDFKit.PDFDocument, meta: TakeoffMeta, y: nu
 export async function generateTakeoffPDF(
   items: TakeoffItem[],
   meta: TakeoffMeta,
-  projectInfo: ProjectInfo
+  projectInfo: ProjectInfo,
+  opts?: { tier?: string },
 ): Promise<Buffer> {
   const safeMeta: TakeoffMeta = {
     project_name: meta?.project_name || "",
@@ -671,6 +673,10 @@ export async function generateTakeoffPDF(
       lastY,
       { width: CONTENT_W, align: "center" }
     );
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc);
+    }
 
     doc.end();
   });

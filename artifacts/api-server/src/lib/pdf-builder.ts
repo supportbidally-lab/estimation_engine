@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import type { EstimateResult } from "./estimate";
+import { stampBidallyBadge } from "./pdf-badge";
 
 const RATE_LOW = 38;
 const RATE_HIGH = 65;
@@ -97,7 +98,8 @@ export async function buildPdf(
   scope: ScopeData,
   pi: ProjectInfo,
   params: Params,
-  est: EstimateResult
+  est: EstimateResult,
+  opts?: { tier?: string },
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
@@ -551,6 +553,10 @@ export async function buildPdf(
       doc.switchToPage(i);
       pageNum = i + 1;
       drawPageFooter();
+    }
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc);
     }
 
     doc.end();

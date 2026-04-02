@@ -7,6 +7,7 @@ import {
   type ScopeCategory,
   groupScopeByRoom,
 } from "./scopeTypes";
+import { stampBidallyBadge } from "../lib/pdf-badge";
 
 const NAVY = "#0D2B45";
 const GOLD = "#C9A84C";
@@ -29,7 +30,8 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 export async function generateScopeReferencePdf(
   items: ScopeItem[],
   meta: ScopeMeta,
-  projectInfo: Record<string, string>
+  projectInfo: Record<string, string>,
+  opts?: { tier?: string },
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "LETTER", margin: 50, bufferPages: true });
@@ -70,6 +72,10 @@ export async function generateScopeReferencePdf(
           .text(`Bidally AI — Scope of Work Reference — ${meta.project_name || projectInfo.project_name || "Project"}`, m, ph - 30, { width: cw * 0.7, align: "left" })
           .text(`Page ${i + 1} of ${range.count}`, m, ph - 30, { width: cw, align: "right" });
       }
+    }
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc);
     }
 
     doc.end();
@@ -295,10 +301,11 @@ function drawConflictsPage(
 export async function generateClarificationPdf(
   clarificationItems: ScopeItem[],
   clarifications: ClarificationItem[],
-  projectInfo: Record<string, string>
+  projectInfo: Record<string, string>,
+  opts?: { tier?: string },
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "LETTER", margin: 50 });
+    const doc = new PDFDocument({ size: "LETTER", margin: 50, bufferPages: true });
     const chunks: Buffer[] = [];
     doc.on("data", (c: Buffer) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
@@ -352,6 +359,10 @@ export async function generateClarificationPdf(
       y += 14;
       doc.fontSize(7).fillColor("#999999").text(`Location: ${item.location_room}  |  Plan: ${item.sheet_ref_plan}  |  Elev: ${item.sheet_ref_elevation}`, m + 15, y);
       y += 20;
+    }
+
+    if (!opts?.tier || opts.tier === "community") {
+      stampBidallyBadge(doc);
     }
 
     doc.end();
