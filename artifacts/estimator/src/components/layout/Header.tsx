@@ -5,7 +5,7 @@ import {
   Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
   ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
-  DollarSign, ArrowRight, Sparkles, Zap, Gift, Users,
+  DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays,
 } from "lucide-react";
 
 const services = [
@@ -277,14 +277,14 @@ export function Header() {
               <Users className="w-3.5 h-3.5" />
               Team
             </Link>
+            <div className="h-4 w-px bg-white/15" />
+            <Link href="/meeting" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary hover:bg-secondary/20 transition-all text-xs font-semibold uppercase tracking-wider">
+              <CalendarDays className="w-3.5 h-3.5" />
+              Book a Meeting
+            </Link>
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />
               (512) 547-6984
-            </a>
-            <div className="h-4 w-px bg-white/15" />
-            <a href="mailto:support@bidally.ai" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
-              <Mail className="w-3.5 h-3.5" />
-              support@bidally.ai
             </a>
             <div className="h-4 w-px bg-white/15" />
 

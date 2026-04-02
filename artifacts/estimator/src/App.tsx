@@ -29,6 +29,7 @@ const CompanyBranding = lazy(() => import("@/pages/CompanyBranding"));
 const Verification = lazy(() => import("@/pages/Verification"));
 const Offers = lazy(() => import("@/pages/Offers"));
 const Team = lazy(() => import("@/pages/Team"));
+const Meeting = lazy(() => import("@/pages/Meeting"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,6 +75,7 @@ function Router() {
         <Route path="/verify" component={Verification} />
         <Route path="/offers" component={Offers} />
         <Route path="/team" component={Team} />
+        <Route path="/meeting" component={Meeting} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
