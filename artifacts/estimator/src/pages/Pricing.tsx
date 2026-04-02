@@ -48,40 +48,40 @@ const tierIcons: Record<string, React.ReactNode> = {
 
 const tierAccent: Record<string, { ring: string; badge: string; bg: string; cta: string; glow: string; icon: string; headerBg: string }> = {
   community: {
-    ring: "",
+    ring: "ring-1 ring-gray-200 shadow-md",
     badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
     bg: "bg-white",
     cta: "outline",
     glow: "",
-    icon: "text-emerald-600 bg-emerald-50 border-emerald-200",
+    icon: "text-emerald-700 bg-emerald-50 border-emerald-300",
     headerBg: "bg-gradient-to-br from-emerald-50 to-white",
   },
   fast_track: {
-    ring: "ring-2 ring-secondary/30 shadow-xl shadow-secondary/10",
+    ring: "ring-2 ring-secondary/40 shadow-xl shadow-secondary/15",
     badge: "bg-secondary/10 text-secondary border-secondary/20",
     bg: "bg-white",
     cta: "secondary",
     glow: "before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-b before:from-secondary/5 before:to-transparent before:pointer-events-none",
-    icon: "text-secondary bg-amber-50 border-amber-200",
-    headerBg: "bg-gradient-to-br from-amber-50/80 to-white",
+    icon: "text-secondary bg-amber-50 border-amber-300",
+    headerBg: "bg-gradient-to-br from-amber-50 to-white",
   },
   elite: {
-    ring: "ring-2 ring-primary/20 shadow-xl shadow-primary/5",
+    ring: "ring-2 ring-primary/30 shadow-xl shadow-primary/10",
     badge: "bg-primary/10 text-primary border-primary/20",
     bg: "bg-white",
     cta: "default",
     glow: "",
-    icon: "text-primary bg-indigo-50 border-indigo-200",
-    headerBg: "bg-gradient-to-br from-indigo-50/60 to-white",
+    icon: "text-primary bg-indigo-50 border-indigo-300",
+    headerBg: "bg-gradient-to-br from-indigo-50/80 to-white",
   },
   ai_human: {
-    ring: "ring-2 ring-[#C9A84C]/40 shadow-xl shadow-[#C9A84C]/10",
+    ring: "ring-2 ring-[#C9A84C]/50 shadow-xl shadow-[#C9A84C]/15",
     badge: "bg-[#C9A84C]/10 text-[#C9A84C] border-[#C9A84C]/20",
-    bg: "bg-gradient-to-b from-[#0D2B45]/[0.02] to-white",
+    bg: "bg-white",
     cta: "secondary",
     glow: "before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-b before:from-[#C9A84C]/5 before:to-transparent before:pointer-events-none",
-    icon: "text-[#C9A84C] bg-amber-50 border-[#C9A84C]/30",
-    headerBg: "bg-gradient-to-br from-[#0D2B45]/[0.06] via-amber-50/40 to-white",
+    icon: "text-[#C9A84C] bg-amber-50 border-[#C9A84C]/40",
+    headerBg: "bg-gradient-to-br from-[#0D2B45]/[0.08] via-amber-50/50 to-white",
   },
 };
 
@@ -323,7 +323,7 @@ export default function Pricing() {
                 </svg>
               </span>
             </h1>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
+            <p className="text-foreground/70 text-lg max-w-2xl mx-auto leading-relaxed">
               Every estimator starts free with 3 bids per week. Need speed?
               Skip the queue with <strong className="text-foreground">Fast Track</strong> or get guaranteed turnaround with <strong className="text-foreground">Elite Club</strong>.
             </p>
@@ -432,7 +432,7 @@ export default function Pricing() {
                       </div>
                       <div>
                         <h3 className="font-display font-bold text-primary text-base leading-none">{tier.name}</h3>
-                        <p className="text-xs text-muted-foreground mt-1">{tier.tagline}</p>
+                        <p className="text-xs text-foreground/70 mt-1">{tier.tagline}</p>
                       </div>
                     </div>
 
@@ -442,18 +442,18 @@ export default function Pricing() {
                           {price.amount}
                         </span>
                         {price.period && (
-                          <span className="text-muted-foreground text-sm font-medium">{price.period}</span>
+                          <span className="text-foreground/60 text-sm font-semibold">{price.period}</span>
                         )}
                       </div>
                       {price.subtext && (
-                        <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">{price.subtext}</p>
+                        <p className="text-[11px] text-foreground/65 mt-1.5 leading-snug font-medium">{price.subtext}</p>
                       )}
                     </div>
                   </div>
 
                   <CardContent className="p-6 pt-5 space-y-5">
-                    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-muted/40 border border-border/50">
-                      <Clock className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-muted/60 border border-border">
+                      <Clock className="w-4 h-4 text-foreground/50 shrink-0" />
                       <div className="text-xs leading-snug">
                         <span className="font-semibold text-foreground">{tier.estimatedTurnaround}</span>
                         {wait && wait.queueDepth > 0 && (
@@ -464,7 +464,7 @@ export default function Pricing() {
 
                     <ul className="space-y-3">
                       {tier.features.map((f, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-[13px] text-muted-foreground leading-snug">
+                        <li key={i} className="flex items-start gap-2.5 text-[13px] text-foreground/80 leading-snug">
                           <div className="w-4 h-4 rounded-full bg-secondary/15 flex items-center justify-center shrink-0 mt-0.5">
                             <Check className="w-2.5 h-2.5 text-secondary" />
                           </div>
@@ -598,7 +598,7 @@ export default function Pricing() {
                 {item.icon}
               </div>
               <h3 className="font-display font-bold text-primary text-lg mb-2">{item.title}</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+              <p className="text-sm text-foreground/75 leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
@@ -643,11 +643,11 @@ export default function Pricing() {
                       </td>
                     </tr>
                     {section.rows.map((row, rIdx) => (
-                      <tr key={`${sIdx}-${rIdx}`} className={rIdx % 2 === 0 ? "bg-muted/20" : ""}>
+                      <tr key={`${sIdx}-${rIdx}`} className={rIdx % 2 === 0 ? "bg-muted/40" : ""}>
                         <td className="py-3 pr-4">
                           <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground shrink-0">{row.icon}</span>
-                            <span className="text-sm text-foreground font-medium">{row.label}</span>
+                            <span className="text-foreground/50 shrink-0">{row.icon}</span>
+                            <span className="text-sm text-foreground/85 font-medium">{row.label}</span>
                             {row.tooltip && (
                               <span className="group relative">
                                 <button type="button" aria-label={row.tooltip} className="inline-flex focus:outline-none focus:ring-2 focus:ring-secondary/30 rounded-full">
@@ -677,9 +677,9 @@ export default function Pricing() {
                               ) : (
                                 <span className={`text-xs font-medium ${
                                   val === "Removed" ? "text-secondary font-semibold" :
-                                  val === "Included" || val === "Shared Queue" || val === "Summary only" || val === "Basic format" || val === "Community forum" || val === "Last 5 projects" || val === "$0.00" ? "text-muted-foreground/60" :
+                                  val === "Included" || val === "Shared Queue" || val === "Summary only" || val === "Basic format" || val === "Community forum" || val === "Last 5 projects" || val === "$0.00" ? "text-foreground/45" :
                                   (val.includes("VIP") || val.includes("guaranteed") || val.includes("Premium") || val.includes("Dedicated") || val.includes("human") || val.includes("Estimator") || val.includes("Unlimited") || val.includes("Every bid")) ? "text-primary font-bold" :
-                                  "text-foreground"
+                                  "text-foreground/80"
                                 }`}>
                                   {val}
                                 </span>
@@ -706,7 +706,7 @@ export default function Pricing() {
               <RefreshCw className="w-5 h-5 text-secondary" />
               <h3 className="font-display font-bold text-primary text-xl">Annual Plans — Credits That Last</h3>
             </div>
-            <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
+            <p className="text-sm text-foreground/75 max-w-xl leading-relaxed">
               Switch to annual billing and your unused credits carry over month to month — they
               never expire until your annual renewal. Save 17% compared to monthly billing, and buy
               additional credit packs any time at your tier's priority level.
@@ -718,9 +718,9 @@ export default function Pricing() {
                   <span className="font-bold text-sm text-primary">Fast Track Annual</span>
                 </div>
                 <p className="text-3xl font-display font-bold text-primary">
-                  $4,990<span className="text-sm font-normal text-muted-foreground">/year</span>
+                  $4,990<span className="text-sm font-normal text-foreground/50">/year</span>
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">720 estimates (60/mo) · Credits carry over</p>
+                <p className="text-xs text-foreground/55 mt-1">720 estimates (60/mo) · Credits carry over</p>
                 <p className="text-[11px] text-secondary font-medium mt-2">Save $998 vs monthly</p>
               </div>
               <div className="rounded-xl bg-white border shadow-sm p-5 hover:shadow-md transition-shadow">
@@ -729,9 +729,9 @@ export default function Pricing() {
                   <span className="font-bold text-sm text-primary">Elite Club Annual</span>
                 </div>
                 <p className="text-3xl font-display font-bold text-primary">
-                  $9,990<span className="text-sm font-normal text-muted-foreground">/year</span>
+                  $9,990<span className="text-sm font-normal text-foreground/50">/year</span>
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">1,440 estimates (120/mo) · Credits carry over</p>
+                <p className="text-xs text-foreground/55 mt-1">1,440 estimates (120/mo) · Credits carry over</p>
                 <p className="text-[11px] text-secondary font-medium mt-2">Save $1,998 vs monthly</p>
               </div>
               <div className="rounded-xl bg-gradient-to-br from-[#0D2B45]/[0.03] to-white border border-[#C9A84C]/20 shadow-sm p-5 hover:shadow-md transition-shadow">
@@ -740,9 +740,9 @@ export default function Pricing() {
                   <span className="font-bold text-sm text-primary">AI + Human Annual</span>
                 </div>
                 <p className="text-3xl font-display font-bold text-primary">
-                  $35,000<span className="text-sm font-normal text-muted-foreground">/year</span>
+                  $35,000<span className="text-sm font-normal text-foreground/50">/year</span>
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">Unlimited estimates · Dedicated estimator</p>
+                <p className="text-xs text-foreground/55 mt-1">Unlimited estimates · Dedicated estimator</p>
                 <p className="text-[11px] text-secondary font-medium mt-2">Save $7,000 vs monthly</p>
               </div>
             </div>
@@ -778,7 +778,7 @@ export default function Pricing() {
                   </button>
                   {isOpen && (
                     <div id={panelId} role="region" aria-labelledby={headingId} className="px-5 pb-4 animate-fade-up" style={{ animationDuration: "150ms" }}>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
+                      <p className="text-sm text-foreground/75 leading-relaxed">{faq.a}</p>
                     </div>
                   )}
                 </div>
@@ -794,7 +794,7 @@ export default function Pricing() {
           <h2 className="text-2xl md:text-3xl font-display font-bold text-white mb-3">
             Ready to Win More Bids?
           </h2>
-          <p className="text-white/60 text-sm mb-6 max-w-md mx-auto">
+          <p className="text-white/70 text-sm mb-6 max-w-md mx-auto">
             Join hundreds of millwork estimators using Bidally AI to produce accurate bids in minutes, not days.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
