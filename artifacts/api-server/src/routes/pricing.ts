@@ -15,7 +15,7 @@ import {
 
 export const pricingRouter = Router();
 
-const VALID_TIERS: TierSlug[] = ["community", "fast_track", "elite"];
+const VALID_TIERS: TierSlug[] = ["community", "fast_track", "elite", "ai_human"];
 
 pricingRouter.get("/tiers", async (_req: Request, res: Response) => {
   try {
@@ -123,6 +123,10 @@ pricingRouter.post("/purchase", async (req: Request, res: Response) => {
     const { tier, plan } = req.body;
     if (!VALID_TIERS.includes(tier) || tier === "community") {
       res.status(400).json({ error: "Invalid tier" });
+      return;
+    }
+    if (tier === "ai_human") {
+      res.status(400).json({ error: "The AI + Human Estimator plan requires a consultation. Please schedule a meeting to get started." });
       return;
     }
 

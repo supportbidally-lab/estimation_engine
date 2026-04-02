@@ -8,7 +8,7 @@ import {
   Check, X, Minus, Loader2, Sparkles, Clock, Zap, Crown, Users,
   CreditCard, ArrowRight, Shield, FileText, Mail, Headphones,
   BarChart3, Download, RefreshCw, HelpCircle, ChevronDown,
-  Layers, Palette, Globe, Upload,
+  Layers, Palette, Globe, Upload, UserCheck, Calendar, Phone,
 } from "lucide-react";
 
 interface TierDef {
@@ -43,6 +43,7 @@ const tierIcons: Record<string, React.ReactNode> = {
   community: <Users className="w-5 h-5" />,
   fast_track: <Zap className="w-5 h-5" />,
   elite: <Crown className="w-5 h-5" />,
+  ai_human: <UserCheck className="w-5 h-5" />,
 };
 
 const tierAccent: Record<string, { ring: string; badge: string; bg: string; cta: string; glow: string; icon: string; headerBg: string }> = {
@@ -73,6 +74,15 @@ const tierAccent: Record<string, { ring: string; badge: string; bg: string; cta:
     icon: "text-primary bg-indigo-50 border-indigo-200",
     headerBg: "bg-gradient-to-br from-indigo-50/60 to-white",
   },
+  ai_human: {
+    ring: "ring-2 ring-[#C9A84C]/40 shadow-xl shadow-[#C9A84C]/10",
+    badge: "bg-[#C9A84C]/10 text-[#C9A84C] border-[#C9A84C]/20",
+    bg: "bg-gradient-to-b from-[#0D2B45]/[0.02] to-white",
+    cta: "secondary",
+    glow: "before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-b before:from-[#C9A84C]/5 before:to-transparent before:pointer-events-none",
+    icon: "text-[#C9A84C] bg-amber-50 border-[#C9A84C]/30",
+    headerBg: "bg-gradient-to-br from-[#0D2B45]/[0.06] via-amber-50/40 to-white",
+  },
 };
 
 interface ComparisonRow {
@@ -81,6 +91,7 @@ interface ComparisonRow {
   community: string | boolean;
   fast_track: string | boolean;
   elite: string | boolean;
+  ai_human: string | boolean;
   tooltip?: string;
 }
 
@@ -93,52 +104,56 @@ const comparisonSections: ComparisonSection[] = [
   {
     title: "Pricing & Volume",
     rows: [
-      { label: "Per-Estimate Price", icon: <CreditCard className="w-4 h-4" />, community: "Free (3/wk)", fast_track: "$9.99", elite: "$17.99" },
-      { label: "Monthly Plan", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$499/mo · 60 bids", elite: "$999/mo · 120 bids" },
-      { label: "Annual Plan (Save 17%)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$4,990/yr · 720 bids", elite: "$9,990/yr · 1,440 bids" },
-      { label: "Cost Per Bid (Monthly)", icon: <BarChart3 className="w-4 h-4" />, community: "$0.00", fast_track: "$8.32/bid", elite: "$8.33/bid", tooltip: "Subscription plan price divided by included bids" },
-      { label: "Additional Credit Packs", icon: <CreditCard className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-      { label: "Credits Carry Over (Annual)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: true, elite: true, tooltip: "Unused monthly credits roll over with annual plans — never lose what you paid for" },
+      { label: "Per-Estimate Price", icon: <CreditCard className="w-4 h-4" />, community: "Free (3/wk)", fast_track: "$9.99", elite: "$17.99", ai_human: "Included" },
+      { label: "Monthly Plan", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$499/mo · 60 bids", elite: "$999/mo · 120 bids", ai_human: "$3,500/mo · Unlimited" },
+      { label: "Annual Plan (Save 17%)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$4,990/yr · 720 bids", elite: "$9,990/yr · 1,440 bids", ai_human: "$35,000/yr" },
+      { label: "Cost Per Bid (Monthly)", icon: <BarChart3 className="w-4 h-4" />, community: "$0.00", fast_track: "$8.32/bid", elite: "$8.33/bid", ai_human: "Flat rate", tooltip: "Subscription plan price divided by included bids" },
+      { label: "Additional Credit Packs", icon: <CreditCard className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: "N/A — unlimited" },
+      { label: "Credits Carry Over (Annual)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: "N/A — unlimited", tooltip: "Unused monthly credits roll over with annual plans — never lose what you paid for" },
     ],
   },
   {
     title: "Speed & Processing",
     rows: [
-      { label: "Processing Queue", icon: <BarChart3 className="w-4 h-4" />, community: "Shared Queue", fast_track: "Priority Lane", elite: "VIP — Top of Queue" },
-      { label: "Estimated Turnaround", icon: <Clock className="w-4 h-4" />, community: "3-5 hours", fast_track: "15-45 minutes", elite: "15-30 min guaranteed" },
-      { label: "Multi-Project Batch Upload", icon: <Upload className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Upload multiple plan sets at once — processed in parallel" },
+      { label: "Processing Queue", icon: <BarChart3 className="w-4 h-4" />, community: "Shared Queue", fast_track: "Priority Lane", elite: "VIP — Top of Queue", ai_human: "Managed by Estimator" },
+      { label: "Estimated Turnaround", icon: <Clock className="w-4 h-4" />, community: "3-5 hours", fast_track: "15-45 minutes", elite: "15-30 min guaranteed", ai_human: "Coordinated delivery" },
+      { label: "Multi-Project Batch Upload", icon: <Upload className="w-4 h-4" />, community: false, fast_track: false, elite: true, ai_human: true, tooltip: "Upload multiple plan sets at once — processed in parallel" },
     ],
   },
   {
     title: "AI Analysis & Reports",
     rows: [
-      { label: "AI-Powered Takeoff", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-      { label: "Scope of Work Extraction", icon: <FileText className="w-4 h-4" />, community: "Summary only", fast_track: "Full detailed scope", elite: "Full detailed scope" },
-      { label: "Online Bid Creator", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-      { label: "RFI Log Generation", icon: <FileText className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-      { label: "Risk Analysis", icon: <Shield className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-      { label: "Project Intelligence Report", icon: <FileText className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+      { label: "AI-Powered Takeoff", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true, ai_human: true },
+      { label: "Scope of Work Extraction", icon: <FileText className="w-4 h-4" />, community: "Summary only", fast_track: "Full detailed scope", elite: "Full detailed scope", ai_human: "Full + human-refined" },
+      { label: "Online Bid Creator", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true, ai_human: true },
+      { label: "RFI Log Generation", icon: <FileText className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: true },
+      { label: "Risk Analysis", icon: <Shield className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: true },
+      { label: "Project Intelligence Report", icon: <FileText className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: true },
+      { label: "Human Estimator Review", icon: <UserCheck className="w-4 h-4" />, community: false, fast_track: false, elite: false, ai_human: "Every bid reviewed", tooltip: "A real human estimator reviews and refines every estimate before delivery" },
     ],
   },
   {
     title: "Downloads & Delivery",
     rows: [
-      { label: "PDF Downloads", icon: <Download className="w-4 h-4" />, community: "Basic format", fast_track: "Professional format", elite: "Premium format" },
-      { label: "Excel / CSV Downloads", icon: <Download className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-      { label: "Email Delivery of Reports", icon: <Mail className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-      { label: "Bidally AI Branding on PDFs", icon: <Sparkles className="w-4 h-4" />, community: "Included", fast_track: "Removed", elite: "Removed" },
-      { label: "Premium PDF Formatting", icon: <Palette className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Enhanced typography, custom layouts, and polished presentation" },
-      { label: "Custom Company Branding", icon: <Palette className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Your logo, colors, and contact info on every report" },
+      { label: "PDF Downloads", icon: <Download className="w-4 h-4" />, community: "Basic format", fast_track: "Professional format", elite: "Premium format", ai_human: "Premium format" },
+      { label: "Excel / CSV Downloads", icon: <Download className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: true },
+      { label: "Email Delivery of Reports", icon: <Mail className="w-4 h-4" />, community: false, fast_track: true, elite: true, ai_human: true },
+      { label: "Bidally AI Branding on PDFs", icon: <Sparkles className="w-4 h-4" />, community: "Included", fast_track: "Removed", elite: "Removed", ai_human: "Removed" },
+      { label: "Premium PDF Formatting", icon: <Palette className="w-4 h-4" />, community: false, fast_track: false, elite: true, ai_human: true, tooltip: "Enhanced typography, custom layouts, and polished presentation" },
+      { label: "Custom Company Branding", icon: <Palette className="w-4 h-4" />, community: false, fast_track: false, elite: true, ai_human: true, tooltip: "Your logo, colors, and contact info on every report" },
     ],
   },
   {
     title: "Account & Support",
     rows: [
-      { label: "Project History", icon: <Layers className="w-4 h-4" />, community: "Last 5 projects", fast_track: "Unlimited", elite: "Unlimited" },
-      { label: "API Access", icon: <Globe className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Programmatic access to submit plans and retrieve estimates via REST API" },
-      { label: "Email Support", icon: <Mail className="w-4 h-4" />, community: "Community forum", fast_track: "Priority email", elite: "Priority email" },
-      { label: "Phone Support", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true },
-      { label: "Dedicated Account Manager", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true },
+      { label: "Project History", icon: <Layers className="w-4 h-4" />, community: "Last 5 projects", fast_track: "Unlimited", elite: "Unlimited", ai_human: "Unlimited" },
+      { label: "API Access", icon: <Globe className="w-4 h-4" />, community: false, fast_track: false, elite: true, ai_human: true, tooltip: "Programmatic access to submit plans and retrieve estimates via REST API" },
+      { label: "Email Support", icon: <Mail className="w-4 h-4" />, community: "Community forum", fast_track: "Priority email", elite: "Priority email", ai_human: "Direct to estimator" },
+      { label: "Phone Support", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true, ai_human: true },
+      { label: "Dedicated Account Manager", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true, ai_human: true },
+      { label: "Pre-Project Consultation", icon: <Calendar className="w-4 h-4" />, community: false, fast_track: false, elite: false, ai_human: true, tooltip: "A meeting with your estimator before every project to understand margins, wastage, and parameters" },
+      { label: "Custom Margin & Wastage Analysis", icon: <BarChart3 className="w-4 h-4" />, community: false, fast_track: false, elite: false, ai_human: true, tooltip: "Your estimator analyzes your specific margins and wastage factors for accurate pricing" },
+      { label: "Unlimited Revisions", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: false, elite: false, ai_human: true, tooltip: "Unlimited revisions per project until you're satisfied" },
     ],
   },
 ];
@@ -153,16 +168,24 @@ const faqs = [
     a: "Fast Track gives you priority processing (15-45 min), full report suite with Excel/CSV, RFI generation, risk analysis, and project intelligence reports. Elite Club adds guaranteed 15-30 minute turnaround, premium PDF formatting, your company branding on reports, multi-project batch uploads, API access, and a dedicated account manager.",
   },
   {
+    q: "What is the AI + Human Estimator plan?",
+    a: "The AI + Human Estimator plan ($3,500/mo) pairs our AI engine with a dedicated human estimator from A2Z Millwork. Before starting any project, your estimator holds a consultation meeting to understand your margins, wastage factors, and specific parameters. Every bid is refined and reviewed by your estimator before delivery — giving you bid-ready estimates you can submit with confidence. You also get all Elite Club features included.",
+  },
+  {
+    q: "How does the consultation meeting work with the AI + Human plan?",
+    a: "When you onboard, your assigned estimator schedules an initial meeting to understand your business: your typical margins, wastage rates, material preferences, regional labor rates, and bidding style. Before each new project, they review the scope with you to fine-tune parameters. This ensures every estimate reflects your actual costs and competitive strategy.",
+  },
+  {
     q: "Can I switch tiers at any time?",
     a: "Absolutely. You can upgrade or downgrade at any point. When you upgrade, you immediately unlock the full feature set of that tier. Any existing credits remain valid and usable.",
   },
   {
     q: "What happens to unused credits?",
-    a: "On monthly plans, unused credits expire at the end of the billing period. On annual plans, unused credits carry over month-to-month and only expire at your annual renewal — you never lose what you paid for.",
+    a: "On monthly plans, unused credits expire at the end of the billing period. On annual plans, unused credits carry over month-to-month and only expire at your annual renewal — you never lose what you paid for. The AI + Human Estimator plan has no credit limits.",
   },
   {
     q: "Can I buy a single estimate without a subscription?",
-    a: "Yes! Both Fast Track ($9.99) and Elite Club ($17.99) offer pay-per-bid options with no commitment. You get all the features of that tier for that single estimate. Subscriptions offer better value if you process multiple estimates per month.",
+    a: "Yes! Both Fast Track ($9.99) and Elite Club ($17.99) offer pay-per-bid options with no commitment. You get all the features of that tier for that single estimate. Subscriptions offer better value if you process multiple estimates per month. The AI + Human Estimator plan is subscription-only.",
   },
   {
     q: "Is there a refund policy?",
@@ -239,6 +262,21 @@ export default function Pricing() {
     if (tier.slug === "community") {
       return { amount: "Free", period: "", subtext: `${tier.freeBidsPerWeek} estimates per week` };
     }
+    if (tier.slug === "ai_human") {
+      if (billingMode === "annual") {
+        const monthly = tier.annualPrice ? Math.round(tier.annualPrice / 12) : 0;
+        return {
+          amount: `$${monthly.toLocaleString()}`,
+          period: "/mo",
+          subtext: `Billed $${tier.annualPrice?.toLocaleString()}/yr · Unlimited estimates · Dedicated estimator`,
+        };
+      }
+      return {
+        amount: `$${tier.monthlyPrice?.toLocaleString()}`,
+        period: "/mo",
+        subtext: "Unlimited estimates · Dedicated human estimator",
+      };
+    }
     if (billingMode === "single") {
       return { amount: `$${tier.perBidPrice?.toFixed(2)}`, period: "/estimate" };
     }
@@ -264,8 +302,8 @@ export default function Pricing() {
   return (
     <div className="min-h-screen bg-cream">
       <SEOHead
-        title="Pricing — Community, Fast Track & Elite Plans"
-        description="Choose your Bidally AI plan: Community Queue (free, 3/week), Fast Track ($9.99/bid or $499/mo), or Elite Club ($17.99/bid or $999/mo). AI-powered millwork estimating for every budget."
+        title="Pricing — Community, Fast Track, Elite & AI+Human Estimator Plans"
+        description="Choose your Bidally AI plan: Community Queue (free), Fast Track ($499/mo), Elite Club ($999/mo), or AI+Human Estimator ($3,500/mo) with a dedicated human estimator. AI-powered millwork estimating for every budget."
         canonical="/pricing"
       />
       <Header />
@@ -362,12 +400,13 @@ export default function Pricing() {
             <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
           </div>
         ) : (
-          <div className="grid md:grid-cols-3 gap-5 lg:gap-7 items-stretch">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-5 items-stretch">
             {tiers.map(tier => {
               const accent = tierAccent[tier.slug] || tierAccent.community;
               const price = getDisplayPrice(tier);
               const wait = waitTimes[tier.slug];
               const isFeatured = tier.slug === "fast_track";
+              const isAiHuman = tier.slug === "ai_human";
 
               return (
                 <Card key={tier.slug} className={`relative overflow-visible ${accent.ring} ${accent.bg} ${isFeatured ? "md:-mt-3 md:mb-[-12px]" : ""}`}>
@@ -375,6 +414,13 @@ export default function Pricing() {
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
                       <span className="px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.15em] gold-gradient text-primary shadow-lg whitespace-nowrap">
                         Most Popular
+                      </span>
+                    </div>
+                  )}
+                  {isAiHuman && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
+                      <span className="px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.15em] bg-[#0D2B45] text-[#C9A84C] shadow-lg whitespace-nowrap">
+                        Premium Service
                       </span>
                     </div>
                   )}
@@ -437,6 +483,21 @@ export default function Pricing() {
                         >
                           {isAuthenticated ? "Current Plan — Free" : "Sign in to Start Free"}
                         </Button>
+                      ) : isAiHuman ? (
+                        <div className="space-y-2">
+                          <Button
+                            variant="secondary"
+                            className="w-full h-12 text-sm font-semibold group"
+                            onClick={() => window.location.href = `${baseUrl}/meeting`}
+                          >
+                            <Calendar className="w-4 h-4 mr-1.5" />
+                            Schedule a Meeting
+                            <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
+                          </Button>
+                          <p className="text-[11px] text-center text-muted-foreground">
+                            Speak with our team to get started
+                          </p>
+                        </div>
                       ) : billingMode === "single" ? (
                         <Button
                           onClick={() => handlePurchase(tier.slug, "single")}
@@ -493,12 +554,12 @@ export default function Pricing() {
       </section>
 
       {/* How It Works */}
-      <section className="container mx-auto px-4 py-20 max-w-5xl">
+      <section className="container mx-auto px-4 py-20 max-w-6xl">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-display font-bold text-primary">How It Works</h2>
-          <p className="text-muted-foreground mt-2">Three tiers, one powerful AI engine</p>
+          <p className="text-muted-foreground mt-2">Four tiers, one powerful AI engine — plus human expertise when you need it</p>
         </div>
-        <div className="grid sm:grid-cols-3 gap-8">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {[
             {
               icon: <Users className="w-6 h-6 text-emerald-600" />,
@@ -521,6 +582,13 @@ export default function Pricing() {
               step: "03",
               desc: "VIP lane with guaranteed 15-30 minute turnaround. Highest priority processing, premium PDF formatting, branding removal, and dedicated support.",
             },
+            {
+              icon: <UserCheck className="w-6 h-6 text-[#C9A84C]" />,
+              bg: "bg-amber-50/80 border-[#C9A84C]/30",
+              title: "AI + Human Estimator",
+              step: "04",
+              desc: "A dedicated human estimator prepares your bid-ready estimates. Includes a consultation meeting to understand your margins, wastage, and parameters. All Elite Club features included.",
+            },
           ].map(item => (
             <div key={item.title} className="relative">
               <div className="absolute -top-3 -left-1">
@@ -538,22 +606,22 @@ export default function Pricing() {
 
       {/* Detailed Comparison Table */}
       <section ref={comparisonRef} className="bg-white border-y" id="compare">
-        <div className="container mx-auto px-4 py-16 max-w-5xl">
+        <div className="container mx-auto px-4 py-16 max-w-6xl">
           <div className="text-center mb-10">
             <h2 className="text-3xl font-display font-bold text-primary">Detailed Plan Comparison</h2>
             <p className="text-muted-foreground mt-2">Every feature, side by side</p>
           </div>
 
           <div className="overflow-x-auto -mx-4 px-4">
-            <table className="w-full min-w-[640px]">
+            <table className="w-full min-w-[800px]">
               <thead>
                 <tr>
-                  <th className="text-left py-4 pr-4 w-[40%]" />
-                  {(["community", "fast_track", "elite"] as const).map(slug => {
+                  <th className="text-left py-4 pr-4 w-[32%]" />
+                  {(["community", "fast_track", "elite", "ai_human"] as const).map(slug => {
                     const accent = tierAccent[slug];
-                    const name = slug === "community" ? "Community" : slug === "fast_track" ? "Fast Track" : "Elite Club";
+                    const name = slug === "community" ? "Community" : slug === "fast_track" ? "Fast Track" : slug === "elite" ? "Elite Club" : "AI + Human";
                     return (
-                      <th key={slug} className="text-center py-4 px-3 w-[20%]">
+                      <th key={slug} className="text-center py-4 px-2 w-[17%]">
                         <div className="flex flex-col items-center gap-1.5">
                           <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${accent.icon}`}>
                             {tierIcons[slug]}
@@ -569,7 +637,7 @@ export default function Pricing() {
                 {comparisonSections.map((section, sIdx) => (
                   <React.Fragment key={`section-${sIdx}`}>
                     <tr>
-                      <td colSpan={4} className="pt-6 pb-2">
+                      <td colSpan={5} className="pt-6 pb-2">
                         <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary/60">{section.title}</span>
                         <div className="h-px bg-border mt-1.5" />
                       </td>
@@ -592,10 +660,10 @@ export default function Pricing() {
                             )}
                           </div>
                         </td>
-                        {(["community", "fast_track", "elite"] as const).map(slug => {
+                        {(["community", "fast_track", "elite", "ai_human"] as const).map(slug => {
                           const val = row[slug];
                           return (
-                            <td key={slug} className="py-3 px-3 text-center">
+                            <td key={slug} className="py-3 px-2 text-center">
                               {typeof val === "boolean" ? (
                                 val ? (
                                   <div className="w-6 h-6 rounded-full bg-secondary/15 flex items-center justify-center mx-auto">
@@ -610,7 +678,7 @@ export default function Pricing() {
                                 <span className={`text-xs font-medium ${
                                   val === "Removed" ? "text-secondary font-semibold" :
                                   val === "Included" || val === "Shared Queue" || val === "Summary only" || val === "Basic format" || val === "Community forum" || val === "Last 5 projects" || val === "$0.00" ? "text-muted-foreground/60" :
-                                  (val.includes("VIP") || val.includes("guaranteed") || val.includes("Premium") || val.includes("Dedicated")) ? "text-primary font-bold" :
+                                  (val.includes("VIP") || val.includes("guaranteed") || val.includes("Premium") || val.includes("Dedicated") || val.includes("human") || val.includes("Estimator") || val.includes("Unlimited") || val.includes("Every bid")) ? "text-primary font-bold" :
                                   "text-foreground"
                                 }`}>
                                   {val}
@@ -630,7 +698,7 @@ export default function Pricing() {
       </section>
 
       {/* Annual Plans Highlight */}
-      <section className="container mx-auto px-4 py-16 max-w-4xl">
+      <section className="container mx-auto px-4 py-16 max-w-5xl">
         <div className="rounded-2xl border bg-gradient-to-br from-white to-amber-50/30 p-8 md:p-10 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-secondary/10 to-transparent rounded-bl-full" />
           <div className="relative">
@@ -643,7 +711,7 @@ export default function Pricing() {
               never expire until your annual renewal. Save 17% compared to monthly billing, and buy
               additional credit packs any time at your tier's priority level.
             </p>
-            <div className="grid sm:grid-cols-2 gap-5 mt-6">
+            <div className="grid sm:grid-cols-3 gap-5 mt-6">
               <div className="rounded-xl bg-white border shadow-sm p-5 hover:shadow-md transition-shadow">
                 <div className="flex items-center gap-2 mb-3">
                   <Zap className="w-4 h-4 text-secondary" />
@@ -665,6 +733,17 @@ export default function Pricing() {
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">1,440 estimates (120/mo) · Credits carry over</p>
                 <p className="text-[11px] text-secondary font-medium mt-2">Save $1,998 vs monthly</p>
+              </div>
+              <div className="rounded-xl bg-gradient-to-br from-[#0D2B45]/[0.03] to-white border border-[#C9A84C]/20 shadow-sm p-5 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-2 mb-3">
+                  <UserCheck className="w-4 h-4 text-[#C9A84C]" />
+                  <span className="font-bold text-sm text-primary">AI + Human Annual</span>
+                </div>
+                <p className="text-3xl font-display font-bold text-primary">
+                  $35,000<span className="text-sm font-normal text-muted-foreground">/year</span>
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">Unlimited estimates · Dedicated estimator</p>
+                <p className="text-[11px] text-secondary font-medium mt-2">Save $7,000 vs monthly</p>
               </div>
             </div>
           </div>

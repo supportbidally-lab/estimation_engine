@@ -1,7 +1,7 @@
 import { db, usersTable, userCreditsTable, creditTransactionsTable } from "@workspace/db";
 import { eq, and, sql, gt } from "drizzle-orm";
 
-export type TierSlug = "community" | "fast_track" | "elite";
+export type TierSlug = "community" | "fast_track" | "elite" | "ai_human";
 
 export interface TierDefinition {
   slug: TierSlug;
@@ -83,6 +83,29 @@ export const TIERS: Record<TierSlug, TierDefinition> = {
       "Dedicated account manager",
       "Priority phone & email support",
       "API access for integrations",
+    ],
+  },
+  ai_human: {
+    slug: "ai_human",
+    name: "AI + Human Estimator",
+    tagline: "A real human estimator preparing your bid-ready estimates",
+    priority: 1,
+    perBidPrice: null,
+    monthlyPrice: 3500,
+    monthlyCredits: null,
+    annualPrice: 35000,
+    annualCredits: null,
+    freeBidsPerWeek: 0,
+    estimatedTurnaround: "Managed by your estimator",
+    features: [
+      "Everything in Elite Club, plus:",
+      "Dedicated human estimator assigned to you",
+      "Pre-project consultation meeting",
+      "Custom margin & wastage analysis",
+      "Refined, bid-ready estimates",
+      "Estimator reviews every bid before delivery",
+      "Unlimited revisions per project",
+      "Direct phone/email line to your estimator",
     ],
   },
 };
