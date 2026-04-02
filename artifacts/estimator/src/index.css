@@ -149,6 +149,66 @@
   animation: fade-up 0.6s ease-out forwards;
 }
 
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(400%); opacity: 0; }
+}
+
+@keyframes count-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes border-glow {
+  0%, 100% { border-color: hsl(44 54% 54% / 0.2); box-shadow: 0 0 0 0 hsl(44 54% 54% / 0); }
+  50% { border-color: hsl(44 54% 54% / 0.5); box-shadow: 0 0 20px 0 hsl(44 54% 54% / 0.08); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-float-delay {
+  animation: float 3s ease-in-out 1s infinite;
+}
+
+.animate-float-delay-2 {
+  animation: float 3s ease-in-out 2s infinite;
+}
+
+.animate-scan-line {
+  animation: scan-line 2.5s ease-in-out infinite;
+}
+
+.animate-count-pulse {
+  animation: count-pulse 2s ease-in-out infinite;
+}
+
+.animate-border-glow {
+  animation: border-glow 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-float-delay,
+  .animate-float-delay-2,
+  .animate-scan-line,
+  .animate-count-pulse,
+  .animate-border-glow,
+  .animate-gold-pulse,
+  .animate-shimmer,
+  .animate-fade-up {
+    animation: none !important;
+  }
+}
+
 input:focus, textarea:focus, select:focus {
   border-color: hsl(44 54% 54%) !important;
   box-shadow: 0 0 0 3px hsl(44 54% 54% / 0.12) !important;
