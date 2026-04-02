@@ -34,7 +34,9 @@ The frontend (`artifacts/estimator`) features a premium design with a Navy, Gold
 
 ### A2Z Millwork Smart Estimator v2.0 (Frontend: `artifacts/estimator`)
 
-This React+Vite frontend offers seven AI-Powered Tools (Online Takeoff, Scope of Work Analysis, RFI Generation, Detailed Project Report, Online Estimation, Risk Analysis Report, Online Bid Creator) guided by a 5-step wizard. It includes a landing page, service pages, a Learning Center, account management, and project history. Key features include:
+This React+Vite frontend offers seven AI-Powered Tools (Online Takeoff, Scope of Work Analysis, RFI Generation, Detailed Project Report, Online Estimation, Risk Analysis Report, Online Bid Creator) guided by a 5-step wizard. It includes a landing page, service pages, a comprehensive Learning Center (`/learn`), account management, and project history. Key features include:
+
+-   **Learning Center (`/learn`)**: Multi-section educational hub with 6 navigable sections: Quick Start Guide (5-step onboarding), AI Tools (deep dives on all 6 tools with feature lists and links), Video Tutorials (12 videos across 4 categories with filter), Best Practices (6 expert tips), FAQ (10 expandable questions with ARIA accordion), and Glossary (12 millwork estimation terms with show/hide toggle). Smooth-scroll anchor navigation. SEO-optimised.
 
 -   **Company Profile Setup (`/setup`)**: A 6-step wizard for company details.
 -   **Custom Parameters (`/custom-parameters`)**: User-managed account-specific parameters.
