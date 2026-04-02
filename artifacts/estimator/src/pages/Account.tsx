@@ -6,7 +6,7 @@ import { Button, Card, CardContent } from "@/components/ui";
 import {
   User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
   ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
-  SlidersHorizontal, Calculator, Workflow,
+  SlidersHorizontal, Calculator, Workflow, Upload, Palette,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -254,6 +254,38 @@ export default function Account() {
                 <Link href="/flows">
                   <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
                     <Workflow className="w-3 h-3" /> Manage Flows
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Database className="w-4 h-4 text-secondary" /> Pricing Database
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Upload your own pricing data (CSV) or enter rates manually. Used when "My Pricing DB" is selected in your flow.
+                </p>
+                <Link href="/pricing-db">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Upload className="w-3 h-3" /> Manage Pricing Data
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-secondary" /> Bid Templates
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Upload existing bid templates or create from themes with editable sections — cover page, pricing table, scope, terms, and more.
+                </p>
+                <Link href="/bid-templates">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Palette className="w-3 h-3" /> Manage Templates
                   </Button>
                 </Link>
               </CardContent>

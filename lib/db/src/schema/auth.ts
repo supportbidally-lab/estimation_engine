@@ -266,6 +266,54 @@ export const flowTemplatesTable = pgTable("flow_templates", {
   index("idx_flow_templates_user").on(table.userId),
 ]);
 
+export const pricingDatabasesTable = pgTable("pricing_databases", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  items: jsonb("items").$type<Array<{
+    id: string;
+    category: string;
+    item: string;
+    unit: string;
+    unitCost: number;
+    laborHours: number | null;
+    materialCost: number | null;
+    notes: string | null;
+  }>>().notNull().default([]),
+  sourceFileName: varchar("source_file_name"),
+  itemCount: integer("item_count").notNull().default(0),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_pricing_databases_user").on(table.userId),
+]);
+
+export const bidTemplatesTable = pgTable("bid_templates", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  theme: varchar("theme").notNull().default("professional"),
+  sections: jsonb("sections").$type<Array<{
+    id: string;
+    title: string;
+    enabled: boolean;
+    order: number;
+    content: string;
+    type: "cover" | "executive-summary" | "pricing-table" | "scope" | "terms" | "exclusions" | "timeline" | "qualifications" | "custom";
+  }>>().notNull(),
+  isUploaded: boolean("is_uploaded").notNull().default(false),
+  uploadedFileName: varchar("uploaded_file_name"),
+  uploadedFileData: text("uploaded_file_data"),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_bid_templates_user").on(table.userId),
+]);
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
@@ -284,3 +332,7 @@ export type PricingScenario = typeof pricingScenariosTable.$inferSelect;
 export type InsertPricingScenario = typeof pricingScenariosTable.$inferInsert;
 export type FlowTemplate = typeof flowTemplatesTable.$inferSelect;
 export type InsertFlowTemplate = typeof flowTemplatesTable.$inferInsert;
+export type PricingDatabase = typeof pricingDatabasesTable.$inferSelect;
+export type InsertPricingDatabase = typeof pricingDatabasesTable.$inferInsert;
+export type BidTemplate = typeof bidTemplatesTable.$inferSelect;
+export type InsertBidTemplate = typeof bidTemplatesTable.$inferInsert;

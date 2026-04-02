@@ -87,7 +87,14 @@ Annual plans available with credit carry-over. Credits stored in `user_credits` 
     Each step is toggleable, reorderable, and configurable. Pricing Lookup lets users choose between built-in pricing, their own pricing database, or compare both side-by-side. Scenario Comparison links to user's pricing scenarios for cost variation analysis.
 -   **DB Tables**: `pricing_scenarios` (userId, name, description, isDefault, formulas JSONB, conditions JSONB) and `flow_templates` (userId, name, description, steps JSONB with per-step config, scenarioIds JSONB, isDefault).
 -   **API Routes**: `/api/scenarios/*` and `/api/flows/*` — full CRUD + duplicate endpoints. `/api/flows/services` returns pipeline step definitions with categories and config schemas.
--   **Account Integration**: Both features accessible from the Account page sidebar via dedicated cards.
+
+### Pricing Databases & Bid Templates
+
+-   **Pricing Databases** (`/pricing-db`): Upload custom pricing data via CSV or enter items manually. Each database has categorized items with unit cost, labor hours, and material cost. CSV parser auto-detects columns (category, item/name, unit, cost/price, labor, material, notes). When "My Pricing DB" is selected in an estimation flow's Pricing Lookup step, these rates are used instead of the built-in database. If no custom database is uploaded, the built-in pricing database is used automatically.
+-   **Bid Templates** (`/bid-templates`): Create bid documents from themes or upload existing templates (PDF/Word/Excel). Five built-in themes: Professional, Modern, Classic, Minimal, Corporate. Each template has configurable sections with editable tabs: Cover Page, Executive Summary, Scope of Work, Pricing Table, Project Timeline, Exclusions & Clarifications, Company Qualifications, Terms & Conditions, plus custom sections. Sections can be toggled on/off, reordered, and edited with default content/instructions that AI merges with project data during bid generation.
+-   **DB Tables**: `pricing_databases` (userId, name, description, items JSONB, sourceFileName, itemCount, isDefault) and `bid_templates` (userId, name, description, theme, sections JSONB, isUploaded, uploadedFileName, uploadedFileData, isDefault).
+-   **API Routes**: `/api/pricing-db/*` (CRUD + `/upload` for CSV parsing) and `/api/bid-templates/*` (CRUD + `/upload` for template files + `/themes` + `/default-sections` + duplicate).
+-   **Account Integration**: All features accessible from the Account page sidebar via dedicated cards.
 
 ## System Design Choices
 
