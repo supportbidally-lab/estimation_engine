@@ -5,18 +5,29 @@ import { Footer } from "@/components/layout/Footer";
 import { Button, Card, CardContent } from "@/components/ui";
 import {
   Plus, Loader2, Trash2, Copy, Star, StarOff, Pencil, X,
-  ArrowLeft, Save, GripVertical, ChevronDown, ChevronUp,
+  ArrowLeft, Save, ChevronDown, ChevronUp, ArrowDown,
   Workflow, Ruler, ClipboardList, MessageSquareWarning,
   BarChart3, DollarSign, ShieldAlert, ToggleLeft, ToggleRight,
+  Search, Database, GitCompareArrows, FileText, Settings2,
+  Info, CheckCircle2,
 } from "lucide-react";
 import { Link } from "wouter";
+
+interface StepConfig {
+  pricingSource?: "builtin" | "custom" | "both";
+  scenarioIds?: number[];
+  compareScenarios?: boolean;
+  includeScopeInBid?: boolean;
+  includeRFIInBid?: boolean;
+  [key: string]: any;
+}
 
 interface FlowStep {
   order: number;
   serviceType: string;
   label: string;
   enabled: boolean;
-  config: Record<string, any>;
+  config: StepConfig;
 }
 
 interface FlowTemplate {
@@ -24,44 +35,11 @@ interface FlowTemplate {
   name: string;
   description: string | null;
   steps: FlowStep[];
-  defaultScenarioId: number | null;
+  scenarioIds: number[] | null;
   isDefault: boolean;
   createdAt: string;
   updatedAt: string;
 }
-
-interface ServiceDef {
-  type: string;
-  label: string;
-  description: string;
-}
-
-const serviceIcons: Record<string, React.ReactNode> = {
-  takeoff: <Ruler className="w-4 h-4" />,
-  scope: <ClipboardList className="w-4 h-4" />,
-  rfi: <MessageSquareWarning className="w-4 h-4" />,
-  "project-report": <BarChart3 className="w-4 h-4" />,
-  bid: <DollarSign className="w-4 h-4" />,
-  risk: <ShieldAlert className="w-4 h-4" />,
-};
-
-const serviceColors: Record<string, string> = {
-  takeoff: "bg-blue-50 text-blue-600 border-blue-200",
-  scope: "bg-emerald-50 text-emerald-600 border-emerald-200",
-  rfi: "bg-amber-50 text-amber-600 border-amber-200",
-  "project-report": "bg-violet-50 text-violet-600 border-violet-200",
-  bid: "bg-secondary/10 text-secondary border-secondary/30",
-  risk: "bg-red-50 text-red-600 border-red-200",
-};
-
-const defaultSteps: FlowStep[] = [
-  { order: 1, serviceType: "takeoff", label: "Online Takeoff", enabled: true, config: {} },
-  { order: 2, serviceType: "scope", label: "Scope of Work", enabled: true, config: {} },
-  { order: 3, serviceType: "rfi", label: "RFI Log", enabled: true, config: {} },
-  { order: 4, serviceType: "project-report", label: "Project Intelligence Report", enabled: true, config: {} },
-  { order: 5, serviceType: "bid", label: "Bid Creator", enabled: true, config: {} },
-  { order: 6, serviceType: "risk", label: "Risk Analysis", enabled: true, config: {} },
-];
 
 interface Scenario {
   id: number;
@@ -69,19 +47,67 @@ interface Scenario {
   isDefault: boolean;
 }
 
+interface PipelineStepDef {
+  type: string;
+  label: string;
+  description: string;
+  category: string;
+  configurable: boolean;
+  configSchema?: Record<string, any>;
+}
+
+const serviceIcons: Record<string, React.ReactNode> = {
+  analyze: <Search className="w-4 h-4" />,
+  "pricing-lookup": <Database className="w-4 h-4" />,
+  "scenario-compare": <GitCompareArrows className="w-4 h-4" />,
+  scope: <ClipboardList className="w-4 h-4" />,
+  rfi: <MessageSquareWarning className="w-4 h-4" />,
+  risk: <ShieldAlert className="w-4 h-4" />,
+  "project-report": <BarChart3 className="w-4 h-4" />,
+  bid: <DollarSign className="w-4 h-4" />,
+  takeoff: <Ruler className="w-4 h-4" />,
+};
+
+const categoryColors: Record<string, { bg: string; border: string; text: string; accent: string }> = {
+  input: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700", accent: "bg-blue-500" },
+  pricing: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700", accent: "bg-amber-500" },
+  analysis: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700", accent: "bg-emerald-500" },
+  output: { bg: "bg-violet-50", border: "border-violet-200", text: "text-violet-700", accent: "bg-violet-500" },
+};
+
+const categoryLabels: Record<string, string> = {
+  input: "INPUT",
+  pricing: "PRICING",
+  analysis: "ANALYSIS",
+  output: "OUTPUT",
+};
+
+const defaultSteps: FlowStep[] = [
+  { order: 1, serviceType: "analyze", label: "Document Analysis", enabled: true, config: {} },
+  { order: 2, serviceType: "pricing-lookup", label: "Pricing Lookup", enabled: true, config: { pricingSource: "builtin" } },
+  { order: 3, serviceType: "scenario-compare", label: "Scenario Comparison", enabled: false, config: { compareScenarios: false, scenarioIds: [] } },
+  { order: 4, serviceType: "scope", label: "Scope of Work", enabled: true, config: {} },
+  { order: 5, serviceType: "rfi", label: "RFI Log", enabled: true, config: {} },
+  { order: 6, serviceType: "risk", label: "Risk Analysis", enabled: true, config: {} },
+  { order: 7, serviceType: "project-report", label: "Project Intelligence Report", enabled: true, config: {} },
+  { order: 8, serviceType: "bid", label: "Bid Assembly", enabled: true, config: { includeScopeInBid: true, includeRFIInBid: false } },
+];
+
 export default function FlowTemplates() {
   const { isAuthenticated, login } = useAuth();
   const [flows, setFlows] = useState<FlowTemplate[]>([]);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [pipelineDefs, setPipelineDefs] = useState<PipelineStepDef[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<FlowTemplate | null>(null);
   const [saving, setSaving] = useState(false);
+  const [expandedStep, setExpandedStep] = useState<number | null>(null);
 
   const [formName, setFormName] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [formSteps, setFormSteps] = useState<FlowStep[]>(defaultSteps);
-  const [formScenarioId, setFormScenarioId] = useState<number | null>(null);
+  const [formScenarioIds, setFormScenarioIds] = useState<number[]>([]);
   const [formIsDefault, setFormIsDefault] = useState(false);
 
   const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -89,14 +115,17 @@ export default function FlowTemplates() {
   const fetchFlows = async () => {
     setLoading(true);
     try {
-      const [flowRes, scenarioRes] = await Promise.all([
+      const [flowRes, scenarioRes, serviceRes] = await Promise.all([
         fetch(`${baseUrl}/api/flows`, { credentials: "include" }),
         fetch(`${baseUrl}/api/scenarios`, { credentials: "include" }),
+        fetch(`${baseUrl}/api/flows/services`, { credentials: "include" }),
       ]);
       const flowData = await flowRes.json();
       const scenarioData = await scenarioRes.json();
+      const serviceData = await serviceRes.json();
       setFlows(flowData.data || []);
       setScenarios(scenarioData.data || []);
+      setPipelineDefs(serviceData.data || []);
     } catch { /* empty */ }
     setLoading(false);
   };
@@ -109,8 +138,9 @@ export default function FlowTemplates() {
     setFormName("");
     setFormDescription("");
     setFormSteps(defaultSteps);
-    setFormScenarioId(null);
+    setFormScenarioIds([]);
     setFormIsDefault(false);
+    setExpandedStep(null);
   };
 
   const startCreate = () => {
@@ -123,10 +153,11 @@ export default function FlowTemplates() {
     setFormName(f.name);
     setFormDescription(f.description || "");
     setFormSteps(f.steps);
-    setFormScenarioId(f.defaultScenarioId);
+    setFormScenarioIds(f.scenarioIds || []);
     setFormIsDefault(f.isDefault);
     setEditing(f);
     setCreating(true);
+    setExpandedStep(null);
   };
 
   const handleSave = async () => {
@@ -137,7 +168,7 @@ export default function FlowTemplates() {
       name: formName.trim(),
       description: formDescription.trim() || null,
       steps: formSteps,
-      defaultScenarioId: formScenarioId,
+      scenarioIds: formScenarioIds,
       isDefault: formIsDefault,
     };
 
@@ -192,12 +223,153 @@ export default function FlowTemplates() {
   const moveStep = (index: number, direction: "up" | "down") => {
     const target = direction === "up" ? index - 1 : index + 1;
     if (target < 0 || target >= formSteps.length) return;
-
     setFormSteps(prev => {
       const newSteps = [...prev];
       [newSteps[index], newSteps[target]] = [newSteps[target], newSteps[index]];
       return newSteps.map((s, i) => ({ ...s, order: i + 1 }));
     });
+  };
+
+  const updateStepConfig = (index: number, key: string, value: any) => {
+    setFormSteps(prev => prev.map((s, i) =>
+      i === index ? { ...s, config: { ...s.config, [key]: value } } : s
+    ));
+  };
+
+  const toggleScenarioInStep = (stepIndex: number, scenarioId: number) => {
+    setFormSteps(prev => prev.map((s, i) => {
+      if (i !== stepIndex) return s;
+      const current = s.config.scenarioIds || [];
+      const updated = current.includes(scenarioId)
+        ? current.filter((id: number) => id !== scenarioId)
+        : [...current, scenarioId];
+      return { ...s, config: { ...s.config, scenarioIds: updated } };
+    }));
+  };
+
+  const getStepDef = (type: string) => pipelineDefs.find(d => d.type === type);
+
+  const renderStepConfig = (step: FlowStep, index: number) => {
+    if (step.serviceType === "pricing-lookup") {
+      return (
+        <div className="mt-3 pt-3 border-t border-dashed space-y-3">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing Source</label>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { value: "builtin", label: "Built-in DB", desc: "Standard pricing" },
+              { value: "custom", label: "My Pricing DB", desc: "Your uploaded rates" },
+              { value: "both", label: "Compare Both", desc: "Side-by-side" },
+            ].map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => updateStepConfig(index, "pricingSource", opt.value)}
+                className={`p-3 rounded-xl border text-left transition-all ${
+                  (step.config.pricingSource || "builtin") === opt.value
+                    ? "bg-amber-50 border-amber-300 ring-1 ring-amber-300"
+                    : "bg-white border-border hover:border-amber-200"
+                }`}
+              >
+                <div className="text-xs font-bold text-primary">{opt.label}</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">{opt.desc}</div>
+              </button>
+            ))}
+          </div>
+          {step.config.pricingSource === "both" && (
+            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50/50 border border-amber-100">
+              <Info className="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" />
+              <p className="text-[10px] text-amber-700">
+                Comparison mode will show your custom pricing alongside built-in rates so you can see where they differ.
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (step.serviceType === "scenario-compare") {
+      return (
+        <div className="mt-3 pt-3 border-t border-dashed space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Scenarios to Compare</label>
+            <button
+              onClick={() => updateStepConfig(index, "compareScenarios", !step.config.compareScenarios)}
+              className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border transition-colors ${
+                step.config.compareScenarios
+                  ? "bg-amber-50 border-amber-200 text-amber-700"
+                  : "bg-white border-border text-muted-foreground"
+              }`}
+            >
+              <GitCompareArrows className="w-3 h-3" />
+              {step.config.compareScenarios ? "Side-by-Side On" : "Single Result"}
+            </button>
+          </div>
+          {scenarios.length === 0 ? (
+            <div className="p-3 rounded-lg bg-muted/30 border border-dashed text-center">
+              <p className="text-xs text-muted-foreground">
+                No pricing scenarios created yet.{" "}
+                <Link href="/scenarios" className="text-secondary underline">Create one</Link>
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {scenarios.map(s => {
+                const selected = (step.config.scenarioIds || []).includes(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => toggleScenarioInStep(index, s.id)}
+                    className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                      selected
+                        ? "bg-amber-50 border-amber-300"
+                        : "bg-white border-border hover:border-amber-200"
+                    }`}
+                  >
+                    <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                      selected ? "bg-amber-500 border-amber-500" : "border-border"
+                    }`}>
+                      {selected && <CheckCircle2 className="w-3 h-3 text-white" />}
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-xs font-semibold text-primary">{s.name}</div>
+                    </div>
+                    {s.isDefault && (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-secondary/10 text-secondary font-medium">DEFAULT</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (step.serviceType === "bid") {
+      return (
+        <div className="mt-3 pt-3 border-t border-dashed space-y-2.5">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bid Document Options</label>
+          {[
+            { key: "includeScopeInBid", label: "Include Scope of Work in bid document" },
+            { key: "includeRFIInBid", label: "Include RFI Log in bid document" },
+          ].map(opt => (
+            <button
+              key={opt.key}
+              onClick={() => updateStepConfig(index, opt.key, !step.config[opt.key])}
+              className="w-full flex items-center gap-2.5 p-2.5 rounded-lg border bg-white hover:border-violet-200 transition-colors text-left"
+            >
+              <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                step.config[opt.key] ? "bg-violet-500 border-violet-500" : "border-border"
+              }`}>
+                {step.config[opt.key] && <CheckCircle2 className="w-3 h-3 text-white" />}
+              </div>
+              <span className="text-xs text-primary">{opt.label}</span>
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    return null;
   };
 
   if (!isAuthenticated) {
@@ -226,7 +398,7 @@ export default function FlowTemplates() {
           </Link>
           <div className="flex-1">
             <h1 className="text-2xl font-display font-bold text-primary">Estimation Flows</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Create reusable workflows for your estimation process</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Build your estimation pipeline — control what runs, in what order, and with which pricing data</p>
           </div>
           {!creating && (
             <Button onClick={startCreate} size="sm" className="gap-1.5">
@@ -240,7 +412,7 @@ export default function FlowTemplates() {
             <CardContent className="p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="font-display font-bold text-primary text-lg">
-                  {editing ? "Edit Flow" : "Create Estimation Flow"}
+                  {editing ? "Edit Flow" : "Build Your Pipeline"}
                 </h2>
                 <button onClick={() => { setCreating(false); setEditing(null); resetForm(); }} className="p-1.5 rounded-lg hover:bg-muted">
                   <X className="w-4 h-4" />
@@ -249,11 +421,11 @@ export default function FlowTemplates() {
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Name</label>
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Flow Name</label>
                   <input
                     value={formName}
                     onChange={e => setFormName(e.target.value)}
-                    placeholder="e.g., Full Analysis, Quick Takeoff, Bid Only"
+                    placeholder="e.g., Full Analysis, Quick Bid, Budget Comparison"
                     className="mt-1 w-full px-3 py-2.5 rounded-lg border bg-white text-sm focus:ring-2 focus:ring-secondary/30 focus:border-secondary outline-none"
                   />
                 </div>
@@ -268,88 +440,133 @@ export default function FlowTemplates() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setFormIsDefault(!formIsDefault)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                    formIsDefault ? "bg-secondary/10 border-secondary/30 text-secondary" : "bg-white border-border text-muted-foreground hover:border-secondary/30"
-                  }`}
-                >
-                  {formIsDefault ? <Star className="w-3 h-3" /> : <StarOff className="w-3 h-3" />}
-                  {formIsDefault ? "Default Flow" : "Set as Default"}
-                </button>
-
-                {scenarios.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">Pricing:</span>
-                    <select
-                      value={formScenarioId ?? ""}
-                      onChange={e => setFormScenarioId(e.target.value ? Number(e.target.value) : null)}
-                      className="px-2 py-1.5 rounded border text-xs bg-white"
-                    >
-                      <option value="">No default scenario</option>
-                      {scenarios.map(s => (
-                        <option key={s.id} value={s.id}>{s.name}{s.isDefault ? " (default)" : ""}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
+              <button
+                onClick={() => setFormIsDefault(!formIsDefault)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  formIsDefault ? "bg-secondary/10 border-secondary/30 text-secondary" : "bg-white border-border text-muted-foreground hover:border-secondary/30"
+                }`}
+              >
+                {formIsDefault ? <Star className="w-3 h-3" /> : <StarOff className="w-3 h-3" />}
+                {formIsDefault ? "Default Flow" : "Set as Default"}
+              </button>
 
               <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">
-                  Steps — drag to reorder, toggle to include/exclude
-                </label>
-                <div className="space-y-2">
-                  {formSteps.map((step, i) => (
-                    <div
-                      key={step.serviceType}
-                      className={`flex items-center gap-3 p-3.5 rounded-xl border transition-all ${
-                        step.enabled
-                          ? "bg-white border-border hover:border-secondary/30"
-                          : "bg-muted/30 border-border/50 opacity-60"
-                      }`}
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <button
-                          onClick={() => moveStep(i, "up")}
-                          disabled={i === 0}
-                          className="p-0.5 text-muted-foreground hover:text-primary disabled:opacity-20"
-                        >
-                          <ChevronUp className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={() => moveStep(i, "down")}
-                          disabled={i === formSteps.length - 1}
-                          className="p-0.5 text-muted-foreground hover:text-primary disabled:opacity-20"
-                        >
-                          <ChevronDown className="w-3 h-3" />
-                        </button>
-                      </div>
+                <div className="flex items-center justify-between mb-3">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Pipeline Steps
+                  </label>
+                  <span className="text-[10px] text-muted-foreground">
+                    {formSteps.filter(s => s.enabled).length} of {formSteps.length} active
+                  </span>
+                </div>
 
-                      <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${serviceColors[step.serviceType] || "bg-muted text-muted-foreground border-border"}`}>
-                        {serviceIcons[step.serviceType]}
-                      </div>
+                <div className="relative">
+                  {formSteps.map((step, i) => {
+                    const def = getStepDef(step.serviceType);
+                    const cat = def?.category || "analysis";
+                    const colors = categoryColors[cat] || categoryColors.analysis;
+                    const isExpanded = expandedStep === i;
+                    const hasConfig = def?.configurable;
 
-                      <div className="flex-1">
-                        <div className="text-sm font-semibold text-primary">{step.label}</div>
-                        <div className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
-                          Step {i + 1} &middot; {step.serviceType}
+                    return (
+                      <div key={step.serviceType}>
+                        {i > 0 && (
+                          <div className="flex justify-center py-1">
+                            <ArrowDown className={`w-4 h-4 ${step.enabled ? "text-primary/30" : "text-border/50"}`} />
+                          </div>
+                        )}
+                        <div
+                          className={`relative rounded-xl border-2 transition-all ${
+                            step.enabled
+                              ? `${colors.bg} ${colors.border}`
+                              : "bg-muted/20 border-border/40 opacity-50"
+                          }`}
+                        >
+                          <div className="absolute -left-0.5 top-3 bottom-3 w-1 rounded-full" style={{
+                            backgroundColor: step.enabled ? undefined : "transparent",
+                          }}>
+                            {step.enabled && <div className={`w-full h-full rounded-full ${colors.accent}`} />}
+                          </div>
+
+                          <div className="flex items-center gap-3 p-4 pl-5">
+                            <div className="flex flex-col gap-0.5">
+                              <button
+                                onClick={() => moveStep(i, "up")}
+                                disabled={i === 0}
+                                className="p-0.5 text-muted-foreground hover:text-primary disabled:opacity-20"
+                              >
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => moveStep(i, "down")}
+                                disabled={i === formSteps.length - 1}
+                                className="p-0.5 text-muted-foreground hover:text-primary disabled:opacity-20"
+                              >
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                              step.enabled ? `bg-white ${colors.border} ${colors.text}` : "bg-muted border-border text-muted-foreground"
+                            }`}>
+                              {serviceIcons[step.serviceType] || <FileText className="w-4 h-4" />}
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-primary">{step.label}</span>
+                                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                                  step.enabled ? `${colors.bg} ${colors.text} border ${colors.border}` : "bg-muted text-muted-foreground border border-border"
+                                }`}>
+                                  {categoryLabels[cat] || cat}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
+                                {def?.description || "Configure this step"}
+                              </p>
+                              {step.enabled && step.serviceType === "pricing-lookup" && step.config.pricingSource && (
+                                <div className="text-[10px] text-amber-600 mt-1 font-medium">
+                                  Source: {step.config.pricingSource === "both" ? "Compare Both" : step.config.pricingSource === "custom" ? "My Pricing DB" : "Built-in DB"}
+                                </div>
+                              )}
+                              {step.enabled && step.serviceType === "scenario-compare" && (step.config.scenarioIds?.length || 0) > 0 && (
+                                <div className="text-[10px] text-amber-600 mt-1 font-medium">
+                                  {step.config.scenarioIds!.length} scenario{step.config.scenarioIds!.length !== 1 ? "s" : ""} selected
+                                  {step.config.compareScenarios ? " (side-by-side)" : ""}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              {hasConfig && step.enabled && (
+                                <button
+                                  onClick={() => setExpandedStep(isExpanded ? null : i)}
+                                  className={`p-1.5 rounded-lg transition-colors ${
+                                    isExpanded ? "bg-white shadow-sm text-primary" : "text-muted-foreground hover:bg-white/60"
+                                  }`}
+                                >
+                                  <Settings2 className="w-4 h-4" />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => { toggleStep(i); if (isExpanded) setExpandedStep(null); }}
+                                className={`p-1 rounded transition-colors ${step.enabled ? "text-secondary" : "text-muted-foreground"}`}
+                              >
+                                {step.enabled ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
+                              </button>
+                            </div>
+                          </div>
+
+                          {isExpanded && step.enabled && (
+                            <div className="px-5 pb-4">
+                              {renderStepConfig(step, i)}
+                            </div>
+                          )}
                         </div>
                       </div>
-
-                      <button
-                        onClick={() => toggleStep(i)}
-                        className={`p-1 rounded transition-colors ${step.enabled ? "text-secondary" : "text-muted-foreground"}`}
-                      >
-                        {step.enabled ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
-                <p className="text-[10px] text-muted-foreground mt-2">
-                  {formSteps.filter(s => s.enabled).length} of {formSteps.length} steps enabled
-                </p>
               </div>
 
               <div className="flex items-center gap-3 justify-end">
@@ -372,19 +589,32 @@ export default function FlowTemplates() {
         ) : flows.length === 0 && !creating ? (
           <div className="text-center py-16 space-y-4">
             <Workflow className="w-12 h-12 mx-auto text-muted-foreground/30" />
-            <h2 className="text-lg font-display font-bold text-primary">No Flows Yet</h2>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Create estimation flows to define which AI analysis steps run and in what order. Link a pricing scenario for automatic formula application.
+            <h2 className="text-lg font-display font-bold text-primary">No Estimation Flows Yet</h2>
+            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+              Build your estimation pipeline — decide what gets analyzed first, which pricing data to use,
+              which scenarios to compare, and how the final bid gets assembled.
             </p>
-            <Button onClick={startCreate} className="gap-1.5">
-              <Plus className="w-4 h-4" /> Create Your First Flow
+            <div className="flex flex-wrap justify-center gap-2 text-[10px] font-medium text-muted-foreground mt-2">
+              <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-200">Document Analysis</span>
+              <span className="px-1">→</span>
+              <span className="px-2 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200">Pricing Lookup</span>
+              <span className="px-1">→</span>
+              <span className="px-2 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200">Scenarios</span>
+              <span className="px-1">→</span>
+              <span className="px-2 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">Scope & RFI</span>
+              <span className="px-1">→</span>
+              <span className="px-2 py-1 rounded-full bg-violet-50 text-violet-600 border border-violet-200">Bid Assembly</span>
+            </div>
+            <Button onClick={startCreate} className="gap-1.5 mt-2">
+              <Plus className="w-4 h-4" /> Build Your First Pipeline
             </Button>
           </div>
         ) : (
           <div className="grid gap-4 mt-6">
             {flows.map(f => {
               const enabledSteps = f.steps.filter(s => s.enabled);
-              const linkedScenario = scenarios.find(s => s.id === f.defaultScenarioId);
+              const pricingStep = f.steps.find(s => s.serviceType === "pricing-lookup" && s.enabled);
+              const scenarioStep = f.steps.find(s => s.serviceType === "scenario-compare" && s.enabled);
 
               return (
                 <Card key={f.id} className={`group hover:shadow-md transition-shadow ${f.isDefault ? "ring-2 ring-secondary/30" : ""}`}>
@@ -419,30 +649,47 @@ export default function FlowTemplates() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 mt-4 flex-wrap">
-                      {f.steps.map((step, i) => (
-                        <div key={i} className="flex items-center gap-1.5">
-                          {i > 0 && <div className={`w-4 h-px ${step.enabled ? "bg-secondary/40" : "bg-border"}`} />}
-                          <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
-                            step.enabled
-                              ? serviceColors[step.serviceType] || "bg-muted text-muted-foreground border-border"
-                              : "bg-muted/30 text-muted-foreground/50 border-border/30 line-through"
-                          }`}>
-                            {serviceIcons[step.serviceType]}
-                            <span className="hidden sm:inline">{step.label}</span>
+                    <div className="flex items-center gap-1.5 mt-4 flex-wrap">
+                      {f.steps.map((step, i) => {
+                        const def = getStepDef(step.serviceType);
+                        const cat = def?.category || "analysis";
+                        const colors = categoryColors[cat] || categoryColors.analysis;
+
+                        return (
+                          <div key={i} className="flex items-center gap-1.5">
+                            {i > 0 && (
+                              <ArrowDown className={`w-3 h-3 rotate-[-90deg] ${step.enabled ? "text-primary/25" : "text-border/30"}`} />
+                            )}
+                            <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
+                              step.enabled
+                                ? `${colors.bg} ${colors.text} ${colors.border}`
+                                : "bg-muted/20 text-muted-foreground/40 border-border/30 line-through"
+                            }`}>
+                              {serviceIcons[step.serviceType]}
+                              <span className="hidden sm:inline">{step.label}</span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
-                    <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground flex-wrap">
                       <span>{enabledSteps.length} steps active</span>
-                      {linkedScenario && (
+                      {pricingStep && (
                         <>
                           <span>&middot;</span>
                           <span className="flex items-center gap-1">
-                            <DollarSign className="w-3 h-3" />
-                            {linkedScenario.name}
+                            <Database className="w-3 h-3" />
+                            {pricingStep.config.pricingSource === "both" ? "Compare Both DBs" : pricingStep.config.pricingSource === "custom" ? "My Pricing" : "Built-in Pricing"}
+                          </span>
+                        </>
+                      )}
+                      {scenarioStep && (scenarioStep.config.scenarioIds?.length || 0) > 0 && (
+                        <>
+                          <span>&middot;</span>
+                          <span className="flex items-center gap-1">
+                            <GitCompareArrows className="w-3 h-3" />
+                            {scenarioStep.config.scenarioIds!.length} scenario{scenarioStep.config.scenarioIds!.length !== 1 ? "s" : ""}
                           </span>
                         </>
                       )}

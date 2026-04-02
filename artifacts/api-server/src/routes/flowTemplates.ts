@@ -4,17 +4,104 @@ import { eq, and, desc } from "drizzle-orm";
 
 export const flowTemplatesRouter = Router();
 
-const AVAILABLE_SERVICES = [
-  { type: "takeoff", label: "Online Takeoff", description: "AI-powered quantity extraction from drawings" },
-  { type: "scope", label: "Scope of Work", description: "Detailed scope breakdown with inclusions/exclusions" },
-  { type: "rfi", label: "RFI Log", description: "Request for Information generation" },
-  { type: "project-report", label: "Project Intelligence Report", description: "Executive summary with risk flags" },
-  { type: "bid", label: "Bid Creator", description: "Cost estimation and bid document generation" },
-  { type: "risk", label: "Risk Analysis", description: "Risk identification and mitigation strategies" },
+const PIPELINE_STEPS = [
+  {
+    type: "analyze",
+    label: "Document Analysis",
+    description: "AI reads and extracts quantities, materials, and dimensions from uploaded drawings",
+    category: "input",
+    configurable: false,
+  },
+  {
+    type: "pricing-lookup",
+    label: "Pricing Lookup",
+    description: "Match extracted items against a pricing database — your own, the built-in database, or both for comparison",
+    category: "pricing",
+    configurable: true,
+    configSchema: {
+      pricingSource: {
+        type: "select",
+        label: "Pricing Source",
+        options: [
+          { value: "builtin", label: "Built-in Pricing Database" },
+          { value: "custom", label: "My Pricing Database" },
+          { value: "both", label: "Compare Both (side-by-side)" },
+        ],
+        default: "builtin",
+      },
+    },
+  },
+  {
+    type: "scenario-compare",
+    label: "Scenario Comparison",
+    description: "Apply one or more pricing scenarios to see cost variations — rush vs standard, union vs non-union, budget vs premium",
+    category: "pricing",
+    configurable: true,
+    configSchema: {
+      compareScenarios: {
+        type: "boolean",
+        label: "Compare multiple scenarios side-by-side",
+        default: false,
+      },
+      scenarioIds: {
+        type: "multi-select",
+        label: "Scenarios to apply",
+        source: "pricing_scenarios",
+        default: [],
+      },
+    },
+  },
+  {
+    type: "scope",
+    label: "Scope of Work",
+    description: "Generate detailed scope breakdown with inclusions, exclusions, and assumptions",
+    category: "analysis",
+    configurable: false,
+  },
+  {
+    type: "rfi",
+    label: "RFI Log",
+    description: "Auto-generate requests for information based on ambiguities and missing specs",
+    category: "analysis",
+    configurable: false,
+  },
+  {
+    type: "risk",
+    label: "Risk Analysis",
+    description: "Identify risks, flag problem areas, and suggest mitigation strategies",
+    category: "analysis",
+    configurable: false,
+  },
+  {
+    type: "project-report",
+    label: "Project Intelligence Report",
+    description: "Executive summary with cost breakdown, risk flags, and recommendations",
+    category: "output",
+    configurable: false,
+  },
+  {
+    type: "bid",
+    label: "Bid Assembly",
+    description: "Compile final bid document with pricing, scope, and all supporting data",
+    category: "output",
+    configurable: true,
+    configSchema: {
+      includeScopeInBid: {
+        type: "boolean",
+        label: "Include scope of work in bid document",
+        default: true,
+      },
+      includeRFIInBid: {
+        type: "boolean",
+        label: "Include RFI log in bid document",
+        default: false,
+      },
+    },
+  },
 ];
 
 flowTemplatesRouter.get("/services", async (_req: Request, res: Response) => {
-  res.json({ data: AVAILABLE_SERVICES });
+  res.json({ data: PIPELINE_STEPS });
 });
 
 flowTemplatesRouter.get("/", async (req: Request, res: Response) => {
@@ -62,7 +149,7 @@ flowTemplatesRouter.post("/", async (req: Request, res: Response) => {
     return;
   }
 
-  const { name, description, steps, defaultScenarioId, isDefault } = req.body;
+  const { name, description, steps, scenarioIds, isDefault } = req.body;
 
   if (!name || !steps || !Array.isArray(steps)) {
     res.status(400).json({ error: "Name and steps array are required" });
@@ -83,7 +170,7 @@ flowTemplatesRouter.post("/", async (req: Request, res: Response) => {
       name,
       description: description || null,
       steps,
-      defaultScenarioId: defaultScenarioId || null,
+      scenarioIds: scenarioIds || [],
       isDefault: isDefault || false,
     })
     .returning();
@@ -112,7 +199,7 @@ flowTemplatesRouter.put("/:id", async (req: Request, res: Response) => {
     return;
   }
 
-  const { name, description, steps, defaultScenarioId, isDefault } = req.body;
+  const { name, description, steps, scenarioIds, isDefault } = req.body;
 
   if (isDefault) {
     await db
@@ -127,7 +214,7 @@ flowTemplatesRouter.put("/:id", async (req: Request, res: Response) => {
       ...(name !== undefined && { name }),
       ...(description !== undefined && { description }),
       ...(steps !== undefined && { steps }),
-      ...(defaultScenarioId !== undefined && { defaultScenarioId }),
+      ...(scenarioIds !== undefined && { scenarioIds }),
       ...(isDefault !== undefined && { isDefault }),
     })
     .where(eq(flowTemplatesTable.id, Number(req.params.id)))
@@ -192,7 +279,7 @@ flowTemplatesRouter.post("/:id/duplicate", async (req: Request, res: Response) =
       name: `${existing.name} (Copy)`,
       description: existing.description,
       steps: existing.steps,
-      defaultScenarioId: existing.defaultScenarioId,
+      scenarioIds: existing.scenarioIds,
       isDefault: false,
     })
     .returning();

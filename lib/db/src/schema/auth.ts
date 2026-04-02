@@ -251,9 +251,14 @@ export const flowTemplatesTable = pgTable("flow_templates", {
     serviceType: string;
     label: string;
     enabled: boolean;
-    config: Record<string, any>;
+    config: {
+      pricingSource?: "builtin" | "custom" | "both";
+      scenarioIds?: number[];
+      compareScenarios?: boolean;
+      [key: string]: any;
+    };
   }>>().notNull(),
-  defaultScenarioId: integer("default_scenario_id"),
+  scenarioIds: jsonb("scenario_ids").$type<number[]>().default([]),
   isDefault: boolean("is_default").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),

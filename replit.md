@@ -79,9 +79,14 @@ Annual plans available with credit carry-over. Credits stored in `user_credits` 
 ### Pricing Scenarios & Flow Templates
 
 -   **Pricing Scenarios** (`/scenarios`): Formula-based pricing structures for bid creation. Each scenario has configurable labor rate, labor burden, material markup, overhead, profit, contingency, rush multiplier, complexity factor, custom formulas (apply operations to specific cost fields), and conditions (rush, union, prevailing wage, weekend, night shift, plus custom conditions with multipliers). Users can set one as default and duplicate existing scenarios.
--   **Flow Templates** (`/flows`): Reusable estimation workflows that define which AI analysis steps run and in what order. Steps include takeoff, scope, rfi, project-report, bid, and risk — each toggleable. Flows can be linked to a pricing scenario for automatic formula application during bid creation. Users can reorder steps, set defaults, and duplicate flows.
--   **DB Tables**: `pricing_scenarios` (userId, name, description, isDefault, formulas JSONB, conditions JSONB) and `flow_templates` (userId, name, description, steps JSONB, defaultScenarioId, isDefault).
--   **API Routes**: `/api/scenarios/*` and `/api/flows/*` — full CRUD + duplicate endpoints.
+-   **Flow Templates / Estimation Pipelines** (`/flows`): Customizable estimation pipelines where users control the sequence, data sources, and scenario combinations. Pipeline steps by category:
+    - **Input**: Document Analysis (AI extraction from drawings)
+    - **Pricing**: Pricing Lookup (built-in DB / custom DB / compare both), Scenario Comparison (select multiple pricing scenarios, side-by-side mode)
+    - **Analysis**: Scope of Work, RFI Log, Risk Analysis
+    - **Output**: Project Intelligence Report, Bid Assembly (configurable: include scope/RFI in bid)
+    Each step is toggleable, reorderable, and configurable. Pricing Lookup lets users choose between built-in pricing, their own pricing database, or compare both side-by-side. Scenario Comparison links to user's pricing scenarios for cost variation analysis.
+-   **DB Tables**: `pricing_scenarios` (userId, name, description, isDefault, formulas JSONB, conditions JSONB) and `flow_templates` (userId, name, description, steps JSONB with per-step config, scenarioIds JSONB, isDefault).
+-   **API Routes**: `/api/scenarios/*` and `/api/flows/*` — full CRUD + duplicate endpoints. `/api/flows/services` returns pipeline step definitions with categories and config schemas.
 -   **Account Integration**: Both features accessible from the Account page sidebar via dedicated cards.
 
 ## System Design Choices
