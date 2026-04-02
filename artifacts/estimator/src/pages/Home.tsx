@@ -140,9 +140,10 @@ export default function Home() {
         <>
           <div className="w-full relative overflow-hidden">
             <div className="navy-gradient relative">
-              <div className="absolute inset-0 opacity-[0.05] bg-[url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80')] bg-cover bg-center" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(42_60%_50%/0.05),transparent_50%)]" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,hsl(210_72%_12%/0.4),transparent_60%)]" />
+              <div className="absolute inset-0 opacity-[0.12] bg-[url('https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1920&q=80')] bg-cover bg-center" />
+              <div className="absolute inset-0 bg-gradient-to-b from-primary/80 via-primary/60 to-primary" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(42_60%_50%/0.08),transparent_50%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,hsl(210_72%_12%/0.5),transparent_60%)]" />
 
               <div className="container mx-auto px-4 relative z-10 text-center pt-20 md:pt-28 pb-16">
                 <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.06] border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-8 backdrop-blur-sm animate-fade-up">
@@ -150,13 +151,18 @@ export default function Home() {
                   Trusted by Estimators Across North America
                 </div>
 
-                <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-bold text-white mb-6 leading-[1.08] max-w-5xl mx-auto animate-fade-up" style={{ animationDelay: "100ms" }}>
-                  Stop Estimating Blind.<br className="hidden md:block" />
-                  <span className="text-gold-gradient italic">Start Winning More Bids.</span>
+                <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-bold text-white mb-4 leading-[1.08] max-w-5xl mx-auto animate-fade-up" style={{ animationDelay: "100ms" }}>
+                  Upload the Plan.<br className="hidden md:block" />
+                  <span className="text-gold-gradient italic">AI Does the Scan.</span><br className="hidden md:block" />
+                  <span className="text-white/90">You Win the Gran</span><span className="text-gold-gradient italic">d.</span>
                 </h1>
 
+                <p className="text-sm md:text-base text-white/40 font-mono tracking-wider uppercase mt-2 mb-6 animate-fade-up" style={{ animationDelay: "150ms" }}>
+                  From Blueprint to Bid — Faster Than You Ever Did.
+                </p>
+
                 <p className="text-base md:text-lg text-white/55 max-w-2xl mx-auto leading-relaxed font-light animate-fade-up" style={{ animationDelay: "200ms" }}>
-                  Upload your architectural drawings and get a complete project intelligence package in minutes — takeoff, scope, RFIs, risk flags, cost estimate, and executive report. The same analysis that takes your team 2-3 days, delivered before your next coffee.
+                  Drop your architectural drawings and watch AI deliver a complete project intelligence package — takeoff, scope, RFIs, risk flags, cost estimate, and executive report. What takes your team days, we deliver in minutes.
                 </p>
 
                 <div className="flex flex-wrap items-center justify-center gap-3 mt-10 animate-fade-up" style={{ animationDelay: "300ms" }}>
