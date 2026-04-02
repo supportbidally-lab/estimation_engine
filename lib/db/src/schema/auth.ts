@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, text, timestamp, varchar, integer, boolean } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, text, timestamp, varchar, integer, boolean, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const sessionsTable = pgTable(
   "sessions",
@@ -434,6 +434,50 @@ export const offerRedemptionsTable = pgTable("offer_redemptions", {
   index("idx_offer_redemptions_offer").on(table.offerId),
 ]);
 
+export const teamsTable = pgTable("teams", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name").notNull(),
+  slug: varchar("slug").unique().notNull(),
+  ownerId: varchar("owner_id").references(() => usersTable.id).notNull(),
+  logoUrl: varchar("logo_url"),
+  description: text("description"),
+  maxMembers: integer("max_members").notNull().default(5),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_teams_owner").on(table.ownerId),
+]);
+
+export const teamMembersTable = pgTable("team_members", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  teamId: integer("team_id").references(() => teamsTable.id, { onDelete: "cascade" }).notNull(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  role: varchar("role").notNull().default("viewer"),
+  permissions: jsonb("permissions").$type<Record<string, boolean>>().notNull().default({}),
+  addedBy: varchar("added_by").references(() => usersTable.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  uniqueIndex("idx_team_members_unique").on(table.teamId, table.userId),
+  index("idx_team_members_user").on(table.userId),
+]);
+
+export const teamInvitationsTable = pgTable("team_invitations", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  teamId: integer("team_id").references(() => teamsTable.id, { onDelete: "cascade" }).notNull(),
+  email: varchar("email").notNull(),
+  role: varchar("role").notNull().default("viewer"),
+  token: varchar("token").unique().notNull(),
+  invitedBy: varchar("invited_by").references(() => usersTable.id).notNull(),
+  status: varchar("status").notNull().default("pending"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("idx_team_invitations_team").on(table.teamId),
+  index("idx_team_invitations_email").on(table.email),
+  index("idx_team_invitations_token").on(table.token),
+]);
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
@@ -460,3 +504,9 @@ export type ServiceTemplate = typeof serviceTemplatesTable.$inferSelect;
 export type InsertServiceTemplate = typeof serviceTemplatesTable.$inferInsert;
 export type VerificationCode = typeof verificationCodesTable.$inferSelect;
 export type InsertVerificationCode = typeof verificationCodesTable.$inferInsert;
+export type Team = typeof teamsTable.$inferSelect;
+export type InsertTeam = typeof teamsTable.$inferInsert;
+export type TeamMember = typeof teamMembersTable.$inferSelect;
+export type InsertTeamMember = typeof teamMembersTable.$inferInsert;
+export type TeamInvitation = typeof teamInvitationsTable.$inferSelect;
+export type InsertTeamInvitation = typeof teamInvitationsTable.$inferInsert;

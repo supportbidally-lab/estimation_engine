@@ -105,6 +105,9 @@ export function Footer() {
                   <Link href="/offers" className="block text-sm text-white/50 hover:text-secondary transition-colors">
                     Offers & Referrals
                   </Link>
+                  <Link href="/team" className="block text-sm text-white/50 hover:text-secondary transition-colors">
+                    Team Management
+                  </Link>
                 </div>
               </div>
             </div>

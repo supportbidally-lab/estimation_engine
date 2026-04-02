@@ -5,7 +5,7 @@ import {
   Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
   ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
-  DollarSign, ArrowRight, Sparkles, Zap, Gift,
+  DollarSign, ArrowRight, Sparkles, Zap, Gift, Users,
 } from "lucide-react";
 
 const services = [
@@ -272,6 +272,10 @@ export function Header() {
             <Link href="/offers" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <Gift className="w-3.5 h-3.5" />
               Offers
+            </Link>
+            <Link href="/team" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+              <Users className="w-3.5 h-3.5" />
+              Team
             </Link>
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />

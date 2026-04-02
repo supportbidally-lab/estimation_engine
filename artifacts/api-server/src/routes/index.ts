@@ -20,6 +20,7 @@ import { serviceTemplatesRouter } from "./serviceTemplates";
 import { verificationRouter } from "./verification";
 import { accountRouter } from "./account";
 import { referralsRouter } from "./referrals";
+import { teamsRouter } from "./teams";
 
 const router: IRouter = Router();
 
@@ -41,6 +42,7 @@ router.use("/service-templates", serviceTemplatesRouter);
 router.use("/verify", verificationRouter);
 router.use("/account", accountRouter);
 router.use("/referrals", referralsRouter);
+router.use("/teams", teamsRouter);
 router.use(projectsRouter);
 router.use(companyProfileRouter);
 router.use(customParametersRouter);
