@@ -12,6 +12,8 @@ import { companyProfileRouter } from "./companyProfile";
 import { customParametersRouter } from "./customParameters";
 import { pricingRouter } from "./pricing";
 import stripeRouter from "./stripe";
+import { pricingScenariosRouter } from "./pricingScenarios";
+import { flowTemplatesRouter } from "./flowTemplates";
 
 const router: IRouter = Router();
 
@@ -25,6 +27,8 @@ router.use("/project-report", projectReportRouter);
 router.use("/bid", bidRouter);
 router.use("/pricing", pricingRouter);
 router.use("/stripe", stripeRouter);
+router.use("/scenarios", pricingScenariosRouter);
+router.use("/flows", flowTemplatesRouter);
 router.use(projectsRouter);
 router.use(companyProfileRouter);
 router.use(customParametersRouter);

@@ -200,6 +200,67 @@ export const downloadTokensTable = pgTable(
   (table) => [index("idx_dl_created_at").on(table.createdAt)],
 );
 
+export const pricingScenariosTable = pgTable("pricing_scenarios", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  isDefault: boolean("is_default").notNull().default(false),
+  formulas: jsonb("formulas").$type<{
+    laborRate: number | null;
+    laborBurden: number | null;
+    materialMarkup: number | null;
+    overheadPercent: number | null;
+    profitPercent: number | null;
+    contingency: number | null;
+    rushMultiplier: number | null;
+    complexityFactor: number | null;
+    customFormulas: Array<{
+      name: string;
+      field: string;
+      operator: string;
+      value: number;
+      description?: string;
+    }>;
+  }>().notNull(),
+  conditions: jsonb("conditions").$type<{
+    rushJob: boolean;
+    unionRates: boolean;
+    prevailingWage: boolean;
+    weekendWork: boolean;
+    nightShift: boolean;
+    customConditions: Array<{
+      name: string;
+      enabled: boolean;
+      multiplier: number;
+    }>;
+  }>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_pricing_scenarios_user").on(table.userId),
+]);
+
+export const flowTemplatesTable = pgTable("flow_templates", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  steps: jsonb("steps").$type<Array<{
+    order: number;
+    serviceType: string;
+    label: string;
+    enabled: boolean;
+    config: Record<string, any>;
+  }>>().notNull(),
+  defaultScenarioId: integer("default_scenario_id"),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_flow_templates_user").on(table.userId),
+]);
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
@@ -214,3 +275,7 @@ export type UserCredits = typeof userCreditsTable.$inferSelect;
 export type InsertUserCredits = typeof userCreditsTable.$inferInsert;
 export type CreditTransaction = typeof creditTransactionsTable.$inferSelect;
 export type InsertCreditTransaction = typeof creditTransactionsTable.$inferInsert;
+export type PricingScenario = typeof pricingScenariosTable.$inferSelect;
+export type InsertPricingScenario = typeof pricingScenariosTable.$inferInsert;
+export type FlowTemplate = typeof flowTemplatesTable.$inferSelect;
+export type InsertFlowTemplate = typeof flowTemplatesTable.$inferInsert;

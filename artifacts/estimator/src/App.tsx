@@ -15,6 +15,8 @@ import ProjectDetail from "@/pages/ProjectDetail";
 import CompanySetup from "@/pages/CompanySetup";
 import CustomParameters from "@/pages/CustomParameters";
 import Pricing from "@/pages/Pricing";
+import PricingScenarios from "@/pages/PricingScenarios";
+import FlowTemplates from "@/pages/FlowTemplates";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -43,6 +45,8 @@ function Router() {
       <Route path="/pricing" component={Pricing} />
       <Route path="/setup" component={CompanySetup} />
       <Route path="/custom-parameters" component={CustomParameters} />
+      <Route path="/scenarios" component={PricingScenarios} />
+      <Route path="/flows" component={FlowTemplates} />
       <Route component={NotFound} />
     </Switch>
   );

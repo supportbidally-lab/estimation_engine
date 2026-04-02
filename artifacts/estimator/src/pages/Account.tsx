@@ -6,7 +6,7 @@ import { Button, Card, CardContent } from "@/components/ui";
 import {
   User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
   ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
-  SlidersHorizontal,
+  SlidersHorizontal, Calculator, Workflow,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -222,6 +222,38 @@ export default function Account() {
                 <Link href="/custom-parameters">
                   <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
                     <SlidersHorizontal className="w-3 h-3" /> Manage Parameters
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Calculator className="w-4 h-4 text-secondary" /> Pricing Scenarios
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Create formula-based pricing structures for different bid types — standard, rush, budget, and more.
+                </p>
+                <Link href="/scenarios">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Calculator className="w-3 h-3" /> Manage Scenarios
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Workflow className="w-4 h-4 text-secondary" /> Estimation Flows
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Define reusable estimation workflows — choose which AI steps to run and in what order.
+                </p>
+                <Link href="/flows">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Workflow className="w-3 h-3" /> Manage Flows
                   </Button>
                 </Link>
               </CardContent>

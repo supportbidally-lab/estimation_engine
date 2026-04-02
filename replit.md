@@ -76,6 +76,14 @@ Annual plans available with credit carry-over. Credits stored in `user_credits` 
 
 **Account Creation Prompt:** After AI analysis completes (Step 3), unauthenticated users see an "Unlock Your Full Analysis" card promoting account creation with benefits grid (Full Detailed Scope, RFI & Risk Reports, Project Intelligence, Priority Processing). The "Continue" button changes to "Continue as Guest" with a note about summary-only access. Implemented in `Step3Analysis.tsx`.
 
+### Pricing Scenarios & Flow Templates
+
+-   **Pricing Scenarios** (`/scenarios`): Formula-based pricing structures for bid creation. Each scenario has configurable labor rate, labor burden, material markup, overhead, profit, contingency, rush multiplier, complexity factor, custom formulas (apply operations to specific cost fields), and conditions (rush, union, prevailing wage, weekend, night shift, plus custom conditions with multipliers). Users can set one as default and duplicate existing scenarios.
+-   **Flow Templates** (`/flows`): Reusable estimation workflows that define which AI analysis steps run and in what order. Steps include takeoff, scope, rfi, project-report, bid, and risk — each toggleable. Flows can be linked to a pricing scenario for automatic formula application during bid creation. Users can reorder steps, set defaults, and duplicate flows.
+-   **DB Tables**: `pricing_scenarios` (userId, name, description, isDefault, formulas JSONB, conditions JSONB) and `flow_templates` (userId, name, description, steps JSONB, defaultScenarioId, isDefault).
+-   **API Routes**: `/api/scenarios/*` and `/api/flows/*` — full CRUD + duplicate endpoints.
+-   **Account Integration**: Both features accessible from the Account page sidebar via dedicated cards.
+
 ## System Design Choices
 
 -   **Monorepo Strategy**: Centralized dependency management and streamlined cross-package imports.
