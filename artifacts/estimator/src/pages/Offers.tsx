@@ -8,6 +8,8 @@ import {
   Gift, Users, Copy, CheckCircle, ArrowRight, Loader2, Star,
   Zap, Crown, Sparkles, Tag, Percent, CreditCard, Share2,
   Trophy, TrendingUp, Shield, Heart, Clock, Award,
+  Building2, Briefcase, Handshake, Repeat, FileText,
+  BarChart3, Hammer, CalendarClock, BadgeCheck, Layers, Target,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -500,6 +502,324 @@ export default function Offers() {
             </Card>
           </div>
         </div>
+
+        <section className="mt-16 mb-10">
+          <div className="relative rounded-2xl overflow-hidden border border-secondary/20">
+            <div className="navy-gradient relative">
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,hsl(42_60%_50%/0.06),transparent_60%)]" />
+              <div className="relative z-10 px-6 md:px-10 pt-10 pb-8 text-center">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.06] border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-5 backdrop-blur-sm">
+                  <Handshake className="w-3.5 h-3.5 text-secondary" />
+                  Strategic Collaboration
+                </div>
+                <h2 className="text-2xl md:text-4xl font-display font-bold text-white mb-3 leading-[1.15] max-w-3xl mx-auto">
+                  A2Z Millwork Design LLC <span className="text-gold-gradient italic">&times;</span> Bidally AI
+                </h2>
+                <p className="text-white/50 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
+                  As an AWI Gold Partner and the engineering force behind Bidally AI, A2Z Millwork Design LLC offers its clients exclusive estimating packages — tailored for both project-based and retainer-model engagements.
+                </p>
+                <div className="flex items-center justify-center gap-6 mt-6 flex-wrap">
+                  <div className="flex items-center gap-2 text-white/40 text-xs">
+                    <BadgeCheck className="w-4 h-4 text-secondary" />
+                    <span>AWI Gold Partner</span>
+                  </div>
+                  <div className="h-4 w-px bg-white/15 hidden sm:block" />
+                  <div className="flex items-center gap-2 text-white/40 text-xs">
+                    <Building2 className="w-4 h-4 text-secondary" />
+                    <span>Windsor, ON & Austin, TX</span>
+                  </div>
+                  <div className="h-4 w-px bg-white/15 hidden sm:block" />
+                  <div className="flex items-center gap-2 text-white/40 text-xs">
+                    <Target className="w-4 h-4 text-secondary" />
+                    <span>Commercial Millwork Specialists</span>
+                  </div>
+                </div>
+              </div>
+              <div className="h-1 w-full gold-gradient" />
+            </div>
+
+            <div className="bg-cream px-6 md:px-10 py-10">
+              <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-blue-600/10 flex items-center justify-center">
+                      <Briefcase className="w-5.5 h-5.5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-display font-bold text-primary text-lg">Project-Based Clients</h3>
+                      <p className="text-xs text-muted-foreground">Pay per project — ideal for one-off bids and occasional estimating needs</p>
+                    </div>
+                  </div>
+
+                  <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="font-display font-bold text-primary text-sm">Starter Project</div>
+                        <div className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">A2Z-PROJ-S</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        Single-project estimating with full AI takeoff, scope analysis, and a professional bid package. Perfect for GCs testing the waters.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Full AI-powered quantity takeoff",
+                          "Scope of Work analysis report",
+                          "Professional bid document (PDF)",
+                          "1 round of revisions included",
+                          "5-business-day turnaround",
+                        ].map((f, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                            <CheckCircle className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border flex items-baseline gap-1.5">
+                        <span className="text-xl font-bold text-primary font-mono">$499</span>
+                        <span className="text-xs text-muted-foreground">per project</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="font-display font-bold text-primary text-sm">Pro Project</div>
+                        <div className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">A2Z-PROJ-P</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        Comprehensive estimating suite including risk analysis, RFI generation, and detailed project intelligence — for bids that demand precision.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Everything in Starter Project",
+                          "RFI log generation",
+                          "Risk Analysis report",
+                          "Project Intelligence report",
+                          "Pricing scenario modeling (3 scenarios)",
+                          "3 rounds of revisions",
+                          "3-business-day turnaround",
+                          "Dedicated A2Z project coordinator",
+                        ].map((f, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                            <CheckCircle className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border flex items-baseline gap-1.5">
+                        <span className="text-xl font-bold text-primary font-mono">$1,299</span>
+                        <span className="text-xs text-muted-foreground">per project</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                    <div className="absolute top-0 right-0 bg-secondary text-primary text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase tracking-wider">Most Popular</div>
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="font-display font-bold text-primary text-sm">Enterprise Project</div>
+                        <div className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">A2Z-PROJ-E</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        White-glove end-to-end estimating for large-scale commercial millwork projects. A2Z's senior estimators work alongside Bidally AI.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Everything in Pro Project",
+                          "Unlimited revisions",
+                          "Custom bid templates with your branding",
+                          "Multi-phase project breakdown",
+                          "Value engineering recommendations",
+                          "Subcontractor bid comparison matrix",
+                          "24-hour priority turnaround",
+                          "Direct line to A2Z senior estimator",
+                          "Post-award shop drawing review (1 hour)",
+                        ].map((f, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                            <CheckCircle className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border flex items-baseline gap-1.5">
+                        <span className="text-xl font-bold text-primary font-mono">$2,999</span>
+                        <span className="text-xs text-muted-foreground">per project</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-600/10 flex items-center justify-center">
+                      <Repeat className="w-5.5 h-5.5 text-emerald-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-display font-bold text-primary text-lg">Retainer Model Clients</h3>
+                      <p className="text-xs text-muted-foreground">Monthly engagement — for firms with ongoing estimating volume</p>
+                    </div>
+                  </div>
+
+                  <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="font-display font-bold text-primary text-sm">Growth Retainer</div>
+                        <div className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">A2Z-RET-G</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        Monthly estimating support for growing shops. Covers up to 5 project estimates per month with full AI-powered analysis and A2Z oversight.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Up to 5 project estimates per month",
+                          "Full AI takeoff + scope analysis per project",
+                          "Professional bid documents",
+                          "RFI generation on all projects",
+                          "2 rounds of revisions per project",
+                          "Monthly estimating insights report",
+                          "Dedicated A2Z account manager",
+                          "Unused estimates roll over (up to 3)",
+                        ].map((f, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border flex items-baseline gap-1.5">
+                        <span className="text-xl font-bold text-primary font-mono">$3,499</span>
+                        <span className="text-xs text-muted-foreground">/month</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                    <div className="absolute top-0 right-0 bg-secondary text-primary text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase tracking-wider">Best Value</div>
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="font-display font-bold text-primary text-sm">Scale Retainer</div>
+                        <div className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">A2Z-RET-S</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        High-volume estimating partnership for established firms. Includes 12 projects per month, priority turnaround, and strategic estimating support.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Up to 12 project estimates per month",
+                          "Everything in Growth Retainer",
+                          "Risk Analysis on all projects",
+                          "Project Intelligence reports",
+                          "Pricing scenario modeling (unlimited)",
+                          "Unlimited revisions per project",
+                          "24-hour priority turnaround",
+                          "Quarterly business review with A2Z leadership",
+                          "Custom bid templates with your company branding",
+                          "Unused estimates roll over (up to 6)",
+                        ].map((f, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border flex items-baseline gap-1.5">
+                        <span className="text-xl font-bold text-primary font-mono">$6,499</span>
+                        <span className="text-xs text-muted-foreground">/month</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="font-display font-bold text-primary text-sm">Enterprise Retainer</div>
+                        <div className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">A2Z-RET-E</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        Full-service estimating department as a service. Unlimited projects, embedded A2Z estimators, and complete bid management — your estimating department, outsourced.
+                      </p>
+                      <div className="space-y-2">
+                        {[
+                          "Unlimited project estimates",
+                          "Everything in Scale Retainer",
+                          "Embedded A2Z senior estimator (part-time)",
+                          "Subcontractor bid management",
+                          "Value engineering on every project",
+                          "Post-award support (shop drawing review)",
+                          "Custom API integration with your systems",
+                          "Same-day turnaround on standard projects",
+                          "Direct Slack/Teams channel with A2Z team",
+                          "Annual strategic estimating workshop",
+                        ].map((f, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-xl font-bold text-primary font-mono">Custom</span>
+                          <span className="text-xs text-muted-foreground">pricing based on volume</span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-1">Starting at $9,999/month — contact A2Z for a tailored quote</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+
+              <div className="mt-10 max-w-5xl mx-auto">
+                <Card className="bg-gradient-to-br from-primary to-primary/95 text-white border-0">
+                  <CardContent className="p-6 md:p-8">
+                    <div className="grid md:grid-cols-2 gap-8 items-center">
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          <Handshake className="w-6 h-6 text-secondary" />
+                          <span className="text-xs font-mono uppercase tracking-widest text-white/40">Why This Collaboration Matters</span>
+                        </div>
+                        <h3 className="font-display font-bold text-xl md:text-2xl leading-tight">
+                          Industry Expertise <span className="text-gold-gradient italic">Meets</span> AI Precision
+                        </h3>
+                        <p className="text-sm text-white/60 leading-relaxed">
+                          A2Z Millwork Design LLC brings decades of commercial millwork estimating experience. Bidally AI brings cutting-edge artificial intelligence. Together, we deliver estimates that are faster, more accurate, and more competitive than anything either could produce alone.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        {[
+                          { icon: Hammer, val: "20+", label: "Years of Millwork Expertise" },
+                          { icon: BarChart3, val: "500+", label: "Projects Estimated Annually" },
+                          { icon: FileText, val: "98%", label: "Bid Accuracy Rate" },
+                          { icon: CalendarClock, val: "3x", label: "Faster Than Manual Estimating" },
+                        ].map((stat, i) => {
+                          const Icon = stat.icon;
+                          return (
+                            <div key={i} className="text-center p-3 rounded-lg bg-white/[0.04]">
+                              <Icon className="w-5 h-5 mx-auto text-secondary mb-1.5" />
+                              <div className="text-xl font-bold font-mono text-white">{stat.val}</div>
+                              <div className="text-[10px] text-white/40 leading-tight mt-0.5">{stat.label}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                      <p className="text-xs text-white/40 max-w-lg">
+                        All A2Z Millwork plans include Bidally AI Elite Club access. Project-based clients receive credits valid for 90 days. Retainer clients enjoy unlimited platform access throughout their engagement.
+                      </p>
+                      <a href="mailto:support@bidally.ai?subject=A2Z%20Millwork%20Client%20Inquiry" className="shrink-0">
+                        <Button variant="secondary" className="gap-2 font-semibold">
+                          Get Started with A2Z <ArrowRight className="w-4 h-4" />
+                        </Button>
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section className="mt-16 mb-8">
           <div className="text-center mb-10">

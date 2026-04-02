@@ -47,6 +47,7 @@ This React+Vite frontend offers seven AI-Powered Tools (Online Takeoff, Scope of
 -   **Company Branding (`/branding`)**: Upload company logo, set brand colors, fonts, and taglines with live previews.
 -   **OTP Verification (`/verify`)**: Email and phone verification via 6-digit OTP codes. HMAC-hashed code storage, timing-safe comparison, atomic attempt counting (max 5), 60s resend cooldown, 5-min expiry, target binding at check time. Phone OTP delivered via email until SMS provider configured.
 -   **Special Offers & Referrals (`/offers`)**: Referral program with unique BID-XXXXXXXX codes. Referrer earns 2 credits, referee earns 3 credits per successful referral. Special offers system with promo codes (WELCOME5, FIRSTFREE, BUNDLE25, ANNUAL2FREE, ELITEWEEK, BATCH5). Transactional redemption with DB uniqueness constraints, tier-restriction enforcement, and start/expiry date validation. Tables: `referral_codes`, `referral_usages`, `special_offers`, `offer_redemptions`.
+-   **A2Z Millwork Strategic Collaboration (`/offers` section)**: Branded partnership section showing A2Z Millwork Design LLC as the engineering force behind Bidally AI. Two-column layout with Project-Based plans (Starter $499, Pro $1,299, Enterprise $2,999 per project) and Retainer Model plans (Growth $3,499/mo, Scale $6,499/mo, Enterprise Custom). AWI Gold Partner branding, collaboration stats, and CTA to support@bidally.ai.
 
 ### API Server (`artifacts/api-server`)
 
