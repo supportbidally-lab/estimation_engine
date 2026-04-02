@@ -58,6 +58,17 @@ Three tiers control bid priority in the DB-backed job queue (lower priority numb
 
 Annual plans available with credit carry-over. Credits stored in `user_credits` table; transactions in `credit_transactions`. Tier logic in `artifacts/api-server/src/services/tierService.ts`. Pricing API at `/api/pricing/*` (routes in `artifacts/api-server/src/routes/pricing.ts`). Frontend pricing page at `/pricing` (`artifacts/estimator/src/pages/Pricing.tsx`) with 5-section comparison table (Pricing & Volume, Speed & Processing, AI Analysis & Reports, Downloads & Delivery, Account & Support). Stripe Checkout used for purchases via dynamic `price_data`.
 
+### Stripe Integration
+
+-   **Connection**: Replit Stripe integration (`stripe-replit-sync`). Connection ID: `connection:conn_stripe_01KN0P2GPCTPCZ6VH88NJ6A17J`.
+-   **Initialization** (`artifacts/api-server/src/index.ts`): `runMigrations` → `findOrCreateManagedWebhook` → `syncBackfill` (fire-and-forget).
+-   **Webhook** (`artifacts/api-server/src/app.ts`): `POST /api/stripe/webhook` registered BEFORE `express.json()` middleware with `express.raw()`.
+-   **Webhook Handlers** (`artifacts/api-server/src/lib/webhookHandlers.ts`): Processes `checkout.session.completed` (provisions credits via `addCredits`) and `invoice.paid` (handles subscription renewals). Delegates data sync to `stripe-replit-sync`.
+-   **Stripe Routes** (`artifacts/api-server/src/routes/stripe.ts`): Mounted at `/api/stripe/*` — subscription info, checkout, customer portal, products listing.
+-   **Pricing Routes** (`artifacts/api-server/src/routes/pricing.ts`): Mounted at `/api/pricing/*` — tier info, credits, purchase (creates Stripe Checkout sessions with inline `price_data`), credit provisioning.
+-   **Seeded Products** (`scripts/src/seed-products.ts`): Fast Track and Elite Club products with per-bid, monthly, and annual prices in Stripe. Run via `pnpm --filter @workspace/scripts exec tsx src/seed-products.ts`.
+-   **Payment Flow**: Pricing page → `/api/pricing/purchase` → Stripe Checkout → webhook `checkout.session.completed` → `addCredits()` → user credits table updated.
+
 **Tier Differentiation (Competitive):**
 - Community (free): Summary-only scope, basic PDF, no RFI/risk/project intel reports, no Excel/CSV, Bidally branding, last 5 projects, community forum support
 - Fast Track: Full detailed scope, all reports (RFI, risk, project intel), Excel/CSV, professional PDF, email delivery, no branding, unlimited history, priority email support

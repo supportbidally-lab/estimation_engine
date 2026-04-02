@@ -3,98 +3,108 @@ import { getUncachableStripeClient } from './stripeClient';
 async function createProducts() {
   try {
     const stripe = await getUncachableStripeClient();
-    console.log('Creating products and prices in Stripe...');
+    console.log('Creating Bidally AI products and prices in Stripe...\n');
 
-    const existingFree = await stripe.products.search({ query: "name:'Free' AND active:'true'" });
-    const existingPro = await stripe.products.search({ query: "name:'Pro Plan' AND active:'true'" });
-    const existingEnterprise = await stripe.products.search({ query: "name:'Enterprise' AND active:'true'" });
+    const existingFT = await stripe.products.search({ query: "name:'Fast Track' AND active:'true'" });
+    const existingElite = await stripe.products.search({ query: "name:'Elite Club' AND active:'true'" });
 
-    if (existingFree.data.length > 0 && existingPro.data.length > 0 && existingEnterprise.data.length > 0) {
+    if (existingFT.data.length > 0 && existingElite.data.length > 0) {
       console.log('All products already exist. Skipping creation.');
+      console.log(`Fast Track: ${existingFT.data[0].id}`);
+      console.log(`Elite Club: ${existingElite.data[0].id}`);
       return;
     }
 
-    if (existingFree.data.length === 0) {
-      const freeProduct = await stripe.products.create({
-        name: 'Free',
-        description: 'Try the estimator with limited uploads per month',
-        metadata: { tier: 'free', order: '1' },
-      });
-      console.log(`Created product: ${freeProduct.name} (${freeProduct.id})`);
-
-      const freePrice = await stripe.prices.create({
-        product: freeProduct.id,
-        unit_amount: 0,
-        currency: 'usd',
-        recurring: { interval: 'month' },
-      });
-      console.log(`Created free price: $0/month (${freePrice.id})`);
-    }
-
-    if (existingPro.data.length === 0) {
-      const proProduct = await stripe.products.create({
-        name: 'Pro Plan',
-        description: 'Unlimited AI estimates, priority support, and full report downloads',
+    if (existingFT.data.length === 0) {
+      const ftProduct = await stripe.products.create({
+        name: 'Fast Track',
+        description: 'Priority AI processing, 60 bids/month, all 6 reports, email delivery',
         metadata: {
-          tier: 'pro',
+          tier: 'fast_track',
           order: '2',
-          features: 'Unlimited estimates,Priority AI processing,Full report suite (PDF + Excel),Email delivery,Project history,Priority support',
+          priority: '50',
+          monthlyCredits: '60',
+          annualCredits: '720',
+          features: 'Priority AI processing,60 bids/month,All 6 AI reports,PDF + Excel downloads,Email delivery,Project history,Priority support',
         },
       });
-      console.log(`Created product: ${proProduct.name} (${proProduct.id})`);
+      console.log(`Created product: ${ftProduct.name} (${ftProduct.id})`);
 
-      const proMonthly = await stripe.prices.create({
-        product: proProduct.id,
-        unit_amount: 9900,
+      const ftPerBid = await stripe.prices.create({
+        product: ftProduct.id,
+        unit_amount: 999,
+        currency: 'usd',
+        metadata: { label: 'Per Bid', type: 'one_time' },
+      });
+      console.log(`  Per-bid price: $9.99 (${ftPerBid.id})`);
+
+      const ftMonthly = await stripe.prices.create({
+        product: ftProduct.id,
+        unit_amount: 49900,
         currency: 'usd',
         recurring: { interval: 'month' },
-        metadata: { label: 'Monthly' },
+        metadata: { label: 'Monthly', credits: '60' },
       });
-      console.log(`Created Pro monthly price: $99/month (${proMonthly.id})`);
+      console.log(`  Monthly price: $499/month — 60 bids (${ftMonthly.id})`);
 
-      const proAnnual = await stripe.prices.create({
-        product: proProduct.id,
-        unit_amount: 99000,
+      const ftAnnual = await stripe.prices.create({
+        product: ftProduct.id,
+        unit_amount: 499000,
         currency: 'usd',
         recurring: { interval: 'year' },
-        metadata: { label: 'Annual' },
+        metadata: { label: 'Annual', credits: '720' },
       });
-      console.log(`Created Pro annual price: $990/year (${proAnnual.id})`);
+      console.log(`  Annual price: $4,990/year — 720 bids (${ftAnnual.id})`);
     }
 
-    if (existingEnterprise.data.length === 0) {
-      const enterpriseProduct = await stripe.products.create({
-        name: 'Enterprise',
-        description: 'Custom volume pricing, dedicated account manager, API access',
+    if (existingElite.data.length === 0) {
+      const eliteProduct = await stripe.products.create({
+        name: 'Elite Club',
+        description: 'VIP queue, 120 bids/month, custom branding, API access, dedicated support',
         metadata: {
-          tier: 'enterprise',
+          tier: 'elite',
           order: '3',
-          features: 'Everything in Pro,Custom volume pricing,Dedicated account manager,API access,White-label reports,Custom integrations',
+          priority: '10',
+          monthlyCredits: '120',
+          annualCredits: '1440',
+          features: 'VIP priority queue,120 bids/month,All 6 AI reports,Custom company branding,API access,Dedicated account manager,White-label reports,Priority phone support',
         },
       });
-      console.log(`Created product: ${enterpriseProduct.name} (${enterpriseProduct.id})`);
+      console.log(`Created product: ${eliteProduct.name} (${eliteProduct.id})`);
 
-      const enterpriseMonthly = await stripe.prices.create({
-        product: enterpriseProduct.id,
-        unit_amount: 29900,
+      const elitePerBid = await stripe.prices.create({
+        product: eliteProduct.id,
+        unit_amount: 1799,
+        currency: 'usd',
+        metadata: { label: 'Per Bid', type: 'one_time' },
+      });
+      console.log(`  Per-bid price: $17.99 (${elitePerBid.id})`);
+
+      const eliteMonthly = await stripe.prices.create({
+        product: eliteProduct.id,
+        unit_amount: 99900,
         currency: 'usd',
         recurring: { interval: 'month' },
-        metadata: { label: 'Monthly' },
+        metadata: { label: 'Monthly', credits: '120' },
       });
-      console.log(`Created Enterprise monthly price: $299/month (${enterpriseMonthly.id})`);
+      console.log(`  Monthly price: $999/month — 120 bids (${eliteMonthly.id})`);
 
-      const enterpriseAnnual = await stripe.prices.create({
-        product: enterpriseProduct.id,
-        unit_amount: 299000,
+      const eliteAnnual = await stripe.prices.create({
+        product: eliteProduct.id,
+        unit_amount: 999000,
         currency: 'usd',
         recurring: { interval: 'year' },
-        metadata: { label: 'Annual' },
+        metadata: { label: 'Annual', credits: '1440' },
       });
-      console.log(`Created Enterprise annual price: $2990/year (${enterpriseAnnual.id})`);
+      console.log(`  Annual price: $9,990/year — 1,440 bids (${eliteAnnual.id})`);
     }
 
-    console.log('✓ Products and prices created successfully!');
+    console.log('\n✓ Bidally AI products and prices created successfully!');
     console.log('Webhooks will sync this data to your database automatically.');
+    console.log('\nTier summary:');
+    console.log('  Community Queue — Free (3 bids/week, no Stripe product needed)');
+    console.log('  Fast Track     — $9.99/bid | $499/mo (60) | $4,990/yr (720)');
+    console.log('  Elite Club     — $17.99/bid | $999/mo (120) | $9,990/yr (1,440)');
   } catch (error: any) {
     console.error('Error creating products:', error.message);
     process.exit(1);
