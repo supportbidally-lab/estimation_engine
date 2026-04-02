@@ -55,6 +55,8 @@ interface BidSettings {
   labor_rate_shop: number;
   labor_rate_field: number;
   labor_rate_finish: number;
+  labor_burden_pct: number;
+  overtime_multiplier: number;
   overhead_pct: number;
   profit_pct: number;
   escalation_pct: number;
@@ -62,6 +64,12 @@ interface BidSettings {
   contingency_pct: number;
   delivery_pct: number;
   insurance_pct: number;
+  sales_tax_pct: number;
+  small_tools_pct: number;
+  supervision_pct: number;
+  permit_fees_pct: number;
+  design_fee_pct: number;
+  fuel_surcharge_pct: number;
 }
 
 interface ExistingProject {
@@ -117,8 +125,11 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
 const INITIAL_SETTINGS: BidSettings = {
   awi_grade: "Premium", primary_material: "Maple Plywood", primary_finish: "Paint",
   hardware_tier: "Mid-Grade", labor_rate_shop: 48, labor_rate_field: 55,
-  labor_rate_finish: 42, overhead_pct: 15, profit_pct: 10, escalation_pct: 0,
+  labor_rate_finish: 42, labor_burden_pct: 32, overtime_multiplier: 1.5,
+  overhead_pct: 15, profit_pct: 10, escalation_pct: 0,
   waste_factor_pct: 10, contingency_pct: 5, delivery_pct: 3, insurance_pct: 4,
+  sales_tax_pct: 0, small_tools_pct: 2, supervision_pct: 5,
+  permit_fees_pct: 0, design_fee_pct: 0, fuel_surcharge_pct: 0,
 };
 
 const INITIAL: WizardState = {
@@ -703,6 +714,77 @@ function Step3Analysis({ state, setState }: { state: WizardState; setState: Reac
   );
 }
 
+interface ParamDef {
+  key: keyof BidSettings;
+  label: string;
+  formula: string;
+  description: string;
+  defaultVal: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  typical: string;
+}
+
+const PARAM_REGISTRY: { category: string; color: string; icon: string; params: ParamDef[] }[] = [
+  {
+    category: "Labor Rates",
+    color: "blue",
+    icon: "wrench",
+    params: [
+      { key: "labor_rate_shop", label: "Shop Labor Rate", formula: "Shop Hours x Rate = Shop Labor Cost", description: "Hourly rate for in-shop fabrication work including CNC, assembly, sanding, and preparation. Based on local carpenter wage + shop overhead.", defaultVal: 48, min: 20, max: 150, step: 1, unit: "$/hr", typical: "$35-$75/hr" },
+      { key: "labor_rate_finish", label: "Finish Labor Rate", formula: "Finish Hours x Rate = Finish Labor Cost", description: "Hourly rate for finishing operations: staining, lacquering, painting, UV coating, and quality inspection.", defaultVal: 42, min: 20, max: 150, step: 1, unit: "$/hr", typical: "$30-$65/hr" },
+      { key: "labor_rate_field", label: "Field/Install Rate", formula: "Install Hours x Rate = Field Labor Cost", description: "Hourly rate for on-site installation including travel, site conditions premium, and field modifications.", defaultVal: 55, min: 25, max: 200, step: 1, unit: "$/hr", typical: "$45-$95/hr" },
+      { key: "labor_burden_pct", label: "Labor Burden", formula: "Total Labor x (Burden% / 100) = Burden Cost", description: "Employer-paid taxes and insurance on labor: FICA (7.65%), Workers Comp (5-15%), State Unemployment (2-4%), health insurance contributions.", defaultVal: 32, min: 0, max: 60, step: 0.5, unit: "%", typical: "25-40%" },
+      { key: "overtime_multiplier", label: "Overtime Multiplier", formula: "Base Rate x Multiplier = OT Rate (reference only — not auto-applied)", description: "Reference multiplier for overtime labor when accelerated schedule is required. Standard OT is 1.5x; double-time is 2.0x. Not applied automatically — use for schedule risk planning and manual rate adjustments.", defaultVal: 1.5, min: 1.0, max: 3.0, step: 0.1, unit: "x", typical: "1.5x-2.0x" },
+    ],
+  },
+  {
+    category: "Material & Production",
+    color: "emerald",
+    icon: "package",
+    params: [
+      { key: "waste_factor_pct", label: "Material Waste Factor", formula: "Quantity x (1 + Waste%/100) = Adjusted Qty", description: "Additional material to account for cutting waste, defects, damage in transit, and field modifications. AWI standard ranges 8-15%.", defaultVal: 10, min: 0, max: 30, step: 0.5, unit: "%", typical: "8-15%" },
+      { key: "delivery_pct", label: "Delivery & Freight", formula: "(Material + Hardware + Subcontract) x Delivery% / 100", description: "Transportation cost as percentage of material subtotal. Includes trucking, loading/unloading, site delivery logistics, and protection during transit.", defaultVal: 3, min: 0, max: 15, step: 0.5, unit: "%", typical: "2-5%" },
+      { key: "fuel_surcharge_pct", label: "Fuel Surcharge", formula: "Delivery Cost x Fuel% / 100", description: "Additional fuel cost applied on top of delivery charges. Fluctuates with diesel prices. Common on projects with long haul distances.", defaultVal: 0, min: 0, max: 25, step: 0.5, unit: "%", typical: "0-10%" },
+      { key: "small_tools_pct", label: "Small Tools & Consumables", formula: "Total Labor x SmallTools% / 100", description: "Blades, bits, sandpaper, adhesives, fasteners, caulk, touch-up materials, and disposable tools consumed during fabrication and installation.", defaultVal: 2, min: 0, max: 10, step: 0.5, unit: "%", typical: "1-3%" },
+      { key: "sales_tax_pct", label: "Sales / Use Tax", formula: "Direct Material x SalesTax% / 100", description: "State and local sales or use tax on materials. Varies by jurisdiction. Some states exempt materials for commercial construction; verify with your accountant.", defaultVal: 0, min: 0, max: 15, step: 0.25, unit: "%", typical: "0-10% (varies by state)" },
+    ],
+  },
+  {
+    category: "Indirect Costs",
+    color: "violet",
+    icon: "building",
+    params: [
+      { key: "overhead_pct", label: "Overhead / G&A", formula: "Total Direct Cost x Overhead% / 100", description: "General & Administrative expenses: rent, utilities, office staff, accounting, legal, IT, vehicle fleet, shop maintenance, and corporate overhead.", defaultVal: 15, min: 0, max: 40, step: 0.5, unit: "%", typical: "10-25%" },
+      { key: "insurance_pct", label: "General Liability Insurance", formula: "Total Direct Cost x Insurance% / 100", description: "General liability (GL), umbrella policy, professional liability, and auto insurance allocated to the project. Rate depends on your experience modifier (EMR).", defaultVal: 4, min: 0, max: 15, step: 0.5, unit: "%", typical: "3-8%" },
+      { key: "supervision_pct", label: "Supervision / Project Mgmt", formula: "Total Labor x Supervision% / 100", description: "Dedicated project manager, site superintendent, and foreman time allocated to this project. Includes scheduling, coordination, and quality control oversight.", defaultVal: 5, min: 0, max: 20, step: 0.5, unit: "%", typical: "3-8%" },
+      { key: "permit_fees_pct", label: "Permit & Inspection Fees", formula: "Total Direct Cost x Permit% / 100", description: "Building permits, plan review fees, fire marshal inspections, and specialty permits required by the jurisdiction. Some are flat fees converted to percentage.", defaultVal: 0, min: 0, max: 5, step: 0.1, unit: "%", typical: "0.5-2%" },
+    ],
+  },
+  {
+    category: "Markup & Profit",
+    color: "amber",
+    icon: "trending",
+    params: [
+      { key: "profit_pct", label: "Profit Margin", formula: "Subtotal Before Markup x Profit% / 100", description: "Net profit target after all costs. Competitive millwork bids typically 8-12%. Higher for specialty/custom work. Adjust based on market conditions and competition.", defaultVal: 10, min: 0, max: 30, step: 0.5, unit: "%", typical: "8-15%" },
+      { key: "contingency_pct", label: "Contingency", formula: "Subtotal Before Markup x Contingency% / 100", description: "Risk buffer for unforeseen conditions: scope gaps, field modifications, design changes, coordination issues, and material price fluctuations during project.", defaultVal: 5, min: 0, max: 20, step: 0.5, unit: "%", typical: "3-10%" },
+      { key: "escalation_pct", label: "Price Escalation", formula: "Subtotal Before Markup x Escalation% / 100", description: "Material and labor price increases expected between bid date and installation. Critical for projects with long lead times (6-18 months). Based on PPI index trends.", defaultVal: 0, min: 0, max: 20, step: 0.5, unit: "%", typical: "0-8% (based on project timeline)" },
+      { key: "design_fee_pct", label: "Design / Engineering Fee", formula: "Subtotal Before Markup x Design% / 100", description: "Shop drawing preparation, engineering calculations, design-build coordination, and value engineering services. Higher for complex architectural millwork.", defaultVal: 0, min: 0, max: 15, step: 0.5, unit: "%", typical: "3-8% (design-build projects)" },
+    ],
+  },
+];
+
+const COLOR_MAP: Record<string, { bg: string; border: string; text: string; accent: string; badge: string }> = {
+  blue: { bg: "bg-blue-50/50", border: "border-blue-100", text: "text-blue-800", accent: "text-blue-600", badge: "bg-blue-100 text-blue-700" },
+  emerald: { bg: "bg-emerald-50/50", border: "border-emerald-100", text: "text-emerald-800", accent: "text-emerald-600", badge: "bg-emerald-100 text-emerald-700" },
+  violet: { bg: "bg-violet-50/50", border: "border-violet-100", text: "text-violet-800", accent: "text-violet-600", badge: "bg-violet-100 text-violet-700" },
+  amber: { bg: "bg-amber-50/50", border: "border-amber-100", text: "text-amber-800", accent: "text-amber-600", badge: "bg-amber-100 text-amber-700" },
+};
+
+const ICON_MAP: Record<string, any> = { wrench: Wrench, package: Package, building: Building2, trending: TrendingUp };
+
 function Step4Pricing({ state, setState, onCalculate }: {
   state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>>; onCalculate: () => void;
 }) {
@@ -712,6 +794,13 @@ function Step4Pricing({ state, setState, onCalculate }: {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const pricingInputRef = useRef<HTMLInputElement>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpError, setOtpError] = useState("");
 
   const setN = (field: keyof BidSettings) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setState(s => ({ ...s, settings: { ...s.settings, [field]: parseFloat(e.target.value) || 0 } }));
@@ -745,17 +834,77 @@ function Step4Pricing({ state, setState, onCalculate }: {
     }
   };
 
+  const handleSendOtp = async () => {
+    setOtpSending(true);
+    setOtpError("");
+    try {
+      const res = await fetch(`${BASE_URL}/api/bid/reset-defaults/send-otp`, {
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send code");
+      setOtpSent(true);
+    } catch (err: any) {
+      setOtpError(err.message);
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setOtpVerifying(true);
+    setOtpError("");
+    try {
+      const res = await fetch(`${BASE_URL}/api/bid/reset-defaults/verify-otp`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: otpCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Verification failed");
+      if (data.defaults) {
+        setState(s => ({ ...s, settings: { ...data.defaults } }));
+      } else {
+        setState(s => ({ ...s, settings: { ...INITIAL_SETTINGS } }));
+      }
+      setShowResetModal(false);
+      setOtpCode("");
+      setOtpSent(false);
+    } catch (err: any) {
+      setOtpError(err.message);
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const toggleCategory = (cat: string) => setCollapsed(p => ({ ...p, [cat]: !p[cat] }));
+
+  const isModified = (key: keyof BidSettings) => {
+    return settings[key] !== INITIAL_SETTINGS[key];
+  };
+
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-3xl mx-auto">
       <div className="text-center mb-8">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4"><DollarSign size={26} className="text-[#C9A84C]" /></div>
-        <h2 className="text-2xl font-bold text-[#0D2B45]">Pricing Configuration</h2>
-        <p className="text-gray-500 mt-1 text-sm">AI extracted {itemCount} line items and {hwCount} hardware items. Configure rates to calculate your bid.</p>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">Pricing & Formulation Engine</h2>
+        <p className="text-gray-500 mt-1 text-sm">AI extracted {itemCount} line items and {hwCount} hardware items. Each parameter shows its formula — edit values or adjust formulations to match your company rates.</p>
       </div>
 
       <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6">
         <div className="flex items-center gap-2 mb-1"><CheckCircle2 size={14} className="text-emerald-600" /><span className="text-xs font-bold text-emerald-700">Scope Extraction Complete</span></div>
         <p className="text-[10px] text-emerald-600">{itemCount} items extracted | {hwCount} hardware items | {state.extracted?.exclusions?.length || 0} exclusions | {state.extracted?.clarifications?.length || 0} clarifications</p>
+      </div>
+
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-2">
+          <Settings size={14} className="text-gray-400" />
+          <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Formulation Parameters</span>
+        </div>
+        <button onClick={() => { setShowResetModal(true); setOtpError(""); setOtpCode(""); setOtpSent(false); }}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-all uppercase tracking-wider">
+          <AlertTriangle size={11} /> Reset All to Default
+        </button>
       </div>
 
       <div className="bg-gradient-to-r from-[#0D2B45]/5 to-[#C9A84C]/5 border border-[#0D2B45]/15 rounded-xl p-5 mb-6">
@@ -764,46 +913,33 @@ function Step4Pricing({ state, setState, onCalculate }: {
           <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Company Pricing Database</span>
           <span className="text-[9px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full ml-1">Optional</span>
         </div>
-        <p className="text-[11px] text-gray-500 mb-3">Upload your own material and pricing database (.xlsx) to override AI-estimated pricing with your company rates. Items are matched by name and category.</p>
-
+        <p className="text-[11px] text-gray-500 mb-3">Upload your own material and pricing database (.xlsx) to override AI-estimated pricing with your company rates.</p>
         {state.pricingDb ? (
           <div className="bg-white border border-emerald-200 rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-600" />
-                <span className="text-xs font-bold text-emerald-700">{state.pricingDb.filename}</span>
-              </div>
-              <button onClick={() => setState(s => ({ ...s, pricingDb: null }))}
-                className="text-gray-400 hover:text-red-500 transition-colors"><X size={14} /></button>
+              <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-600" /><span className="text-xs font-bold text-emerald-700">{state.pricingDb.filename}</span></div>
+              <button onClick={() => setState(s => ({ ...s, pricingDb: null }))} className="text-gray-400 hover:text-red-500 transition-colors"><X size={14} /></button>
             </div>
             <p className="text-[10px] text-emerald-600 mb-2">{state.pricingDb.total_entries} pricing entries loaded</p>
             {state.pricingDb.sample.length > 0 && (
               <div className="border-t border-gray-100 pt-2">
                 <p className="text-[9px] text-gray-400 uppercase tracking-wider mb-1">Preview</p>
-                <div className="space-y-1">
-                  {state.pricingDb.sample.map((s, i) => (
-                    <div key={i} className="flex justify-between text-[10px]">
-                      <span className="text-gray-600 truncate max-w-[200px]">{s.item_name}</span>
-                      <span className="text-[#0D2B45] font-medium">${s.material_unit_cost.toFixed(2)}/{s.unit}</span>
-                    </div>
-                  ))}
-                </div>
+                <div className="space-y-1">{state.pricingDb.sample.map((s, i) => (
+                  <div key={i} className="flex justify-between text-[10px]"><span className="text-gray-600 truncate max-w-[200px]">{s.item_name}</span><span className="text-[#0D2B45] font-medium">${s.material_unit_cost.toFixed(2)}/{s.unit}</span></div>
+                ))}</div>
               </div>
             )}
           </div>
         ) : (
           <div>
-            <input ref={pricingInputRef} type="file" accept=".xlsx,.xls" hidden
-              onChange={e => { if (e.target.files?.[0]) handlePricingUpload(e.target.files[0]); e.target.value = ""; }} />
+            <input ref={pricingInputRef} type="file" accept=".xlsx,.xls" hidden onChange={e => { if (e.target.files?.[0]) handlePricingUpload(e.target.files[0]); e.target.value = ""; }} />
             <button onClick={() => pricingInputRef.current?.click()} disabled={uploading}
               className="flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-[#0D2B45]/20 rounded-lg text-sm text-[#0D2B45] font-medium hover:border-[#C9A84C] hover:bg-[#C9A84C]/5 transition-all disabled:opacity-50 w-full justify-center">
               {uploading ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} className="text-[#C9A84C]" />}
               {uploading ? "Parsing pricing data..." : "Upload Pricing Database (.xlsx)"}
             </button>
             {uploadError && <p className="text-[10px] text-red-500 mt-2">{uploadError}</p>}
-            <div className="mt-2 text-[10px] text-gray-400">
-              Expected columns: Item Name, Category, Unit Cost, Unit, Shop Hours, Finish Hours, Install Hours, Hardware Cost
-            </div>
+            <div className="mt-2 text-[10px] text-gray-400">Expected columns: Item Name, Category, Unit Cost, Unit, Shop Hours, Finish Hours, Install Hours, Hardware Cost</div>
           </div>
         )}
       </div>
@@ -815,28 +951,68 @@ function Step4Pricing({ state, setState, onCalculate }: {
         <div><FieldLabel>Primary Finish</FieldLabel><select className={inputCls} value={settings.primary_finish} onChange={setS("primary_finish")}>{FINISHES.map(f => <option key={f}>{f}</option>)}</select></div>
       </div>
 
-      <SectionDivider title="Hardware" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+      <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div><FieldLabel>Hardware Tier</FieldLabel><select className={inputCls} value={settings.hardware_tier} onChange={setS("hardware_tier")}>{HARDWARE_TIERS.map(t => <option key={t}>{t}</option>)}</select></div>
       </div>
 
-      <SectionDivider title="Labor Rates ($/hr)" />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-        <div><FieldLabel>Shop Rate</FieldLabel><input type="number" step="1" className={inputCls} value={settings.labor_rate_shop} onChange={setN("labor_rate_shop")} /></div>
-        <div><FieldLabel>Finish Rate</FieldLabel><input type="number" step="1" className={inputCls} value={settings.labor_rate_finish} onChange={setN("labor_rate_finish")} /></div>
-        <div><FieldLabel>Field/Install Rate</FieldLabel><input type="number" step="1" className={inputCls} value={settings.labor_rate_field} onChange={setN("labor_rate_field")} /></div>
-      </div>
-
-      <SectionDivider title="Overhead, Profit & Factors (%)" />
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-        <div><FieldLabel>Overhead</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.overhead_pct} onChange={setN("overhead_pct")} /></div>
-        <div><FieldLabel>Profit</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.profit_pct} onChange={setN("profit_pct")} /></div>
-        <div><FieldLabel>Waste Factor</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.waste_factor_pct} onChange={setN("waste_factor_pct")} /></div>
-        <div><FieldLabel>Contingency</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.contingency_pct} onChange={setN("contingency_pct")} /></div>
-        <div><FieldLabel>Escalation</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.escalation_pct} onChange={setN("escalation_pct")} /></div>
-        <div><FieldLabel>Delivery</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.delivery_pct} onChange={setN("delivery_pct")} /></div>
-        <div><FieldLabel>Insurance</FieldLabel><input type="number" step="0.5" className={inputCls} value={settings.insurance_pct} onChange={setN("insurance_pct")} /></div>
-      </div>
+      {PARAM_REGISTRY.map(group => {
+        const colors = COLOR_MAP[group.color];
+        const Icon = ICON_MAP[group.icon] || Settings;
+        const isOpen = !collapsed[group.category];
+        const modifiedCount = group.params.filter(p => isModified(p.key)).length;
+        return (
+          <div key={group.category} className="mt-6">
+            <button onClick={() => toggleCategory(group.category)}
+              className={`w-full flex items-center justify-between p-3 rounded-xl border ${colors.border} ${colors.bg} hover:shadow-sm transition-all`}>
+              <div className="flex items-center gap-2.5">
+                <Icon size={15} className={colors.accent} />
+                <span className={`text-xs font-bold uppercase tracking-wider ${colors.text}`}>{group.category}</span>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${colors.badge}`}>{group.params.length} params</span>
+                {modifiedCount > 0 && <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold bg-orange-100 text-orange-700">{modifiedCount} modified</span>}
+              </div>
+              <ChevronDown size={14} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+            </button>
+            {isOpen && (
+              <div className="mt-3 space-y-3">
+                {group.params.map(p => {
+                  const modified = isModified(p.key);
+                  return (
+                    <div key={p.key} className={`border rounded-xl p-4 transition-all ${modified ? "border-orange-200 bg-orange-50/30" : "border-gray-100 bg-white"}`}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-sm font-bold text-[#0D2B45]">{p.label}</span>
+                            {modified && <span className="text-[8px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-600 font-bold uppercase">Modified</span>}
+                          </div>
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Zap size={10} className="text-[#C9A84C] shrink-0" />
+                            <code className="text-[10px] font-mono text-[#0D2B45]/70 bg-gray-100 px-2 py-0.5 rounded">{p.formula}</code>
+                          </div>
+                          <p className="text-[11px] text-gray-500 leading-relaxed">{p.description}</p>
+                          <div className="flex items-center gap-3 mt-1.5">
+                            <span className="text-[9px] text-gray-400">Default: <strong>{p.defaultVal}{p.unit === "$/hr" ? "" : p.unit === "x" ? "x" : p.unit}</strong></span>
+                            <span className="text-[9px] text-gray-400">Typical: <strong>{p.typical}</strong></span>
+                            <span className="text-[9px] text-gray-400">Range: {p.min}–{p.max}</span>
+                          </div>
+                        </div>
+                        <div className="shrink-0 w-28">
+                          <div className="relative">
+                            <input type="number" step={p.step} min={p.min} max={p.max}
+                              className={`w-full border rounded-lg px-3 py-2.5 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent ${modified ? "border-orange-300 bg-orange-50" : "border-gray-200 bg-white"}`}
+                              value={settings[p.key] as number}
+                              onChange={setN(p.key)} />
+                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-gray-400 font-bold pointer-events-none">{p.unit}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       <div className="mt-8 flex justify-between">
         <button onClick={() => setState(s => ({ ...s, step: 2 }))} className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium"><ChevronLeft size={16} /> Back</button>
@@ -845,6 +1021,54 @@ function Step4Pricing({ state, setState, onCalculate }: {
           <DollarSign size={16} /> Calculate Bid
         </button>
       </div>
+
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowResetModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="bg-red-50 border-b border-red-100 p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center"><AlertTriangle size={20} className="text-red-600" /></div>
+                <div>
+                  <h3 className="text-sm font-bold text-red-800">Reset All Parameters to Default</h3>
+                  <p className="text-[11px] text-red-600 mt-0.5">This action requires email verification</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-5">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                <p className="text-[11px] text-amber-800 font-medium">This will reset ALL {PARAM_REGISTRY.reduce((s, g) => s + g.params.length, 0)} pricing parameters back to factory defaults. Any custom rates, multipliers, and formulations you have configured will be permanently lost.</p>
+              </div>
+
+              {!otpSent ? (
+                <div className="text-center">
+                  <p className="text-xs text-gray-500 mb-4">A verification code will be sent to your account email to confirm this reset.</p>
+                  <button onClick={handleSendOtp} disabled={otpSending}
+                    className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-lg font-bold text-sm hover:bg-red-700 transition-all mx-auto disabled:opacity-50">
+                    {otpSending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                    {otpSending ? "Sending Code..." : "Send Verification Code"}
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-xs text-gray-500 mb-3 text-center">Enter the 6-digit code sent to your email:</p>
+                  <input type="text" maxLength={6} placeholder="000000" value={otpCode} onChange={e => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                    className="w-full text-center text-2xl font-mono font-bold tracking-[8px] border-2 border-gray-200 rounded-xl px-4 py-4 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent" />
+                  <button onClick={handleVerifyOtp} disabled={otpVerifying || otpCode.length !== 6}
+                    className="w-full mt-4 flex items-center justify-center gap-2 px-6 py-3 bg-red-600 text-white rounded-lg font-bold text-sm hover:bg-red-700 transition-all disabled:opacity-50">
+                    {otpVerifying ? <Loader2 size={14} className="animate-spin" /> : <Shield size={14} />}
+                    {otpVerifying ? "Verifying..." : "Verify & Reset to Defaults"}
+                  </button>
+                </div>
+              )}
+
+              {otpError && <p className="text-[11px] text-red-500 text-center mt-3">{otpError}</p>}
+            </div>
+            <div className="border-t border-gray-100 p-4 flex justify-end">
+              <button onClick={() => setShowResetModal(false)} className="text-xs text-gray-500 hover:text-gray-700 font-medium">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -906,9 +1130,16 @@ function Step5Results({ state, onDownload, downloading }: {
             {cb.indirect_union_labor > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Union Labor</span><span className="text-gray-600">{fmt(cb.indirect_union_labor)}</span></div>}
             {cb.indirect_union_benefits > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Union Benefits</span><span className="text-gray-600">{fmt(cb.indirect_union_benefits)}</span></div>}
             {cb.indirect_liquidated_damages > 0 && <div className="flex justify-between text-xs"><span className="text-red-500">Liquidated Damages</span><span className="text-gray-600">{fmt(cb.indirect_liquidated_damages)}</span></div>}
+            {cb.indirect_labor_burden > 0 && <div className="flex justify-between text-xs"><span className="text-blue-500">Labor Burden</span><span className="text-gray-600">{fmt(cb.indirect_labor_burden)}</span></div>}
+            {cb.indirect_sales_tax > 0 && <div className="flex justify-between text-xs"><span className="text-emerald-500">Sales Tax</span><span className="text-gray-600">{fmt(cb.indirect_sales_tax)}</span></div>}
+            {cb.indirect_small_tools > 0 && <div className="flex justify-between text-xs"><span className="text-gray-500">Small Tools</span><span className="text-gray-600">{fmt(cb.indirect_small_tools)}</span></div>}
+            {cb.indirect_supervision > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Supervision</span><span className="text-gray-600">{fmt(cb.indirect_supervision)}</span></div>}
+            {cb.indirect_permit_fees > 0 && <div className="flex justify-between text-xs"><span className="text-gray-500">Permit Fees</span><span className="text-gray-600">{fmt(cb.indirect_permit_fees)}</span></div>}
+            {cb.indirect_fuel_surcharge > 0 && <div className="flex justify-between text-xs"><span className="text-gray-500">Fuel Surcharge</span><span className="text-gray-600">{fmt(cb.indirect_fuel_surcharge)}</span></div>}
             <div className="border-t border-gray-200 pt-1.5 flex justify-between text-xs"><span className="text-gray-500">Profit</span><span className="text-gray-600">{fmt(cb.markup_profit)}</span></div>
             {cb.markup_escalation > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Escalation</span><span className="text-gray-600">{fmt(cb.markup_escalation)}</span></div>}
             {cb.markup_contingency > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Contingency</span><span className="text-gray-600">{fmt(cb.markup_contingency)}</span></div>}
+            {cb.indirect_design_fee > 0 && <div className="flex justify-between text-xs"><span className="text-amber-500">Design Fee</span><span className="text-gray-600">{fmt(cb.indirect_design_fee)}</span></div>}
             <div className="border-t-2 border-[#0D2B45] pt-2 flex justify-between text-sm font-black"><span className="text-[#0D2B45]">BASE BID</span><span className="text-[#C9A84C]">{fmt(cb.base_bid)}</span></div>
           </div>
         </div>

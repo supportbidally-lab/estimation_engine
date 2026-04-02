@@ -34,9 +34,13 @@ export interface BidSettings {
   primary_material: string;
   primary_finish: string;
   hardware_tier: "Builder Grade" | "Mid-Grade" | "Premium" | "Specified";
+
   labor_rate_shop: number;
   labor_rate_field: number;
   labor_rate_finish: number;
+  labor_burden_pct: number;
+  overtime_multiplier: number;
+
   overhead_pct: number;
   profit_pct: number;
   escalation_pct: number;
@@ -44,6 +48,13 @@ export interface BidSettings {
   contingency_pct: number;
   delivery_pct: number;
   insurance_pct: number;
+
+  sales_tax_pct: number;
+  small_tools_pct: number;
+  supervision_pct: number;
+  permit_fees_pct: number;
+  design_fee_pct: number;
+  fuel_surcharge_pct: number;
 }
 
 export const DEFAULT_BID_SETTINGS: BidSettings = {
@@ -51,9 +62,13 @@ export const DEFAULT_BID_SETTINGS: BidSettings = {
   primary_material: "Maple Plywood",
   primary_finish: "Paint",
   hardware_tier: "Mid-Grade",
+
   labor_rate_shop: 48,
   labor_rate_field: 55,
   labor_rate_finish: 42,
+  labor_burden_pct: 32,
+  overtime_multiplier: 1.5,
+
   overhead_pct: 15,
   profit_pct: 10,
   escalation_pct: 0,
@@ -61,6 +76,13 @@ export const DEFAULT_BID_SETTINGS: BidSettings = {
   contingency_pct: 5,
   delivery_pct: 3,
   insurance_pct: 4,
+
+  sales_tax_pct: 0,
+  small_tools_pct: 2,
+  supervision_pct: 5,
+  permit_fees_pct: 0,
+  design_fee_pct: 0,
+  fuel_surcharge_pct: 0,
 };
 
 export type ScopeCategory =
@@ -194,6 +216,13 @@ export interface CostBuildup {
   indirect_union_labor: number;
   indirect_union_benefits: number;
   indirect_liquidated_damages: number;
+  indirect_labor_burden: number;
+  indirect_sales_tax: number;
+  indirect_small_tools: number;
+  indirect_supervision: number;
+  indirect_permit_fees: number;
+  indirect_design_fee: number;
+  indirect_fuel_surcharge: number;
   total_indirect: number;
 
   subtotal_before_markup: number;

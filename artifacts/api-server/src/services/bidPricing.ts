@@ -186,14 +186,25 @@ function buildCostBreakdown(
     ? roundTo2(ldPerDay * ldDays)
     : 0;
 
-  const totalIndirect = roundTo2(overhead + insurance + bond + unionBenefitsCost + liquidatedDamagesCost);
+  const laborBurden = roundTo2(totalLabor * ((settings.labor_burden_pct ?? 0) / 100));
+  const salesTax = roundTo2(directMaterial * ((settings.sales_tax_pct ?? 0) / 100));
+  const smallTools = roundTo2(totalLabor * ((settings.small_tools_pct ?? 0) / 100));
+  const supervision = roundTo2(totalLabor * ((settings.supervision_pct ?? 0) / 100));
+  const permitFees = roundTo2(totalDirect * ((settings.permit_fees_pct ?? 0) / 100));
+  const fuelSurcharge = roundTo2(delivery * ((settings.fuel_surcharge_pct ?? 0) / 100));
+
+  const totalIndirect = roundTo2(
+    overhead + insurance + bond + unionBenefitsCost + liquidatedDamagesCost +
+    laborBurden + salesTax + smallTools + supervision + permitFees + fuelSurcharge
+  );
 
   const subtotalBeforeMarkup = roundTo2(totalDirect + totalIndirect);
 
+  const designFee = roundTo2(subtotalBeforeMarkup * ((settings.design_fee_pct ?? 0) / 100));
   const profit = roundTo2(subtotalBeforeMarkup * (settings.profit_pct / 100));
   const escalation = roundTo2(subtotalBeforeMarkup * (settings.escalation_pct / 100));
   const contingency = roundTo2(subtotalBeforeMarkup * (settings.contingency_pct / 100));
-  const totalMarkup = roundTo2(profit + escalation + contingency);
+  const totalMarkup = roundTo2(profit + escalation + contingency + designFee);
 
   const baseBid = roundTo50(subtotalBeforeMarkup + totalMarkup);
 
@@ -216,6 +227,13 @@ function buildCostBreakdown(
     indirect_union_labor: unionLaborCost,
     indirect_union_benefits: unionBenefitsCost,
     indirect_liquidated_damages: liquidatedDamagesCost,
+    indirect_labor_burden: laborBurden,
+    indirect_sales_tax: salesTax,
+    indirect_small_tools: smallTools,
+    indirect_supervision: supervision,
+    indirect_permit_fees: permitFees,
+    indirect_design_fee: designFee,
+    indirect_fuel_surcharge: fuelSurcharge,
     total_indirect: totalIndirect,
     subtotal_before_markup: subtotalBeforeMarkup,
     markup_profit: profit,

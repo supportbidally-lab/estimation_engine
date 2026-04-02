@@ -77,7 +77,7 @@ The Express API server manages:
 -   **Monorepo Strategy**: Centralized dependency management.
 -   **Database Schema**: Comprehensive tables for users, sessions, projects, company profiles, pricing scenarios, flow templates, pricing databases, bid templates, and service templates, utilizing `jsonb` for complex data structures.
 -   **AI Analysis Output**: Standardized JSON schema for AI results.
--   **Bid Creator Enhancements**: Supports pricing database uploads, prompt-based analysis mode for text-based scope descriptions, and four compliance cost strategies (Bond, Prevailing Wage, Union Labor, Liquidated Damages) with configurable multipliers/rates that automatically adjust the cost buildup.
+-   **Bid Creator Enhancements**: Supports pricing database uploads, prompt-based analysis mode for text-based scope descriptions, and four compliance cost strategies (Bond, Prevailing Wage, Union Labor, Liquidated Damages) with configurable multipliers/rates that automatically adjust the cost buildup. Comprehensive **Pricing & Formulation Engine** with 18 industry-standard parameters across 4 categories (Labor Rates, Material & Production, Indirect Costs, Markup & Profit), each displaying its calculation formula, description, typical range, default value, and "modified" indicator. Parameters include labor burden, sales tax, small tools, supervision, permit fees, fuel surcharge, design fee, and overtime reference multiplier. **Reset All to Default** button requires OTP email verification (6-digit code, 5-minute expiry, max 5 attempts) before resetting parameters.
 -   **Security**: SSRF protection for website fetching and input validation for branding and templates.
 
 # External Dependencies

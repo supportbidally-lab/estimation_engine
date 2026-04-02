@@ -3,6 +3,7 @@ import multer from "multer";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import crypto from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AIExtractedScope, BidProjectInfo, BidSettings } from "../services/bidTypes";
 import { DEFAULT_BID_SETTINGS } from "../services/bidTypes";
@@ -655,6 +656,90 @@ bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
     res.json({ token, filename });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+const resetOtpStore = new Map<string, { code: string; expiresAt: number; email: string; attempts: number }>();
+
+bidRouter.post("/reset-defaults/send-otp", async (req: Request, res: Response) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: "Authentication required" });
+    const email = req.user.email;
+    if (!email) return res.status(400).json({ error: "No email on account" });
+
+    const userId = req.user.id;
+    const existing = resetOtpStore.get(userId);
+    if (existing && existing.expiresAt > Date.now() && existing.expiresAt - Date.now() > 4 * 60 * 1000) {
+      return res.status(429).json({ error: "OTP already sent. Please wait before requesting again." });
+    }
+
+    const code = crypto.randomInt(100000, 999999).toString();
+    const expiresAt = Date.now() + 5 * 60 * 1000;
+    resetOtpStore.set(userId, { code, expiresAt, email, attempts: 0 });
+
+    const { Resend } = await import("resend");
+    const resend = new Resend(process.env.RESEND_API_KEY);
+    await resend.emails.send({
+      from: "Bidally AI <noreply@bidally.ai>",
+      to: email,
+      subject: "Reset to Default Settings — Verification Code",
+      html: `
+        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px;">
+          <div style="text-align: center; margin-bottom: 32px;">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: #0D2B45; color: #C9A84C; font-weight: 900; font-size: 20px; line-height: 48px; margin: 0 auto;">B</div>
+            <h2 style="color: #0D2B45; margin: 16px 0 4px; font-size: 18px;">Reset to Default Settings</h2>
+          </div>
+          <div style="background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+            <p style="color: #9A3412; font-size: 13px; margin: 0; font-weight: 600;">&#9888; Warning</p>
+            <p style="color: #9A3412; font-size: 12px; margin: 8px 0 0;">This action will reset ALL pricing parameters to their factory default values. Any custom rates, multipliers, and formulations you have configured will be lost.</p>
+          </div>
+          <p style="color: #666; font-size: 13px; margin: 0 0 24px;">Enter this verification code to confirm the reset:</p>
+          <div style="text-align: center; background: #F3F4F6; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+            <span style="font-family: 'Courier New', monospace; font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #0D2B45;">${code}</span>
+          </div>
+          <p style="color: #999; font-size: 11px; margin: 0;">This code expires in 5 minutes. If you did not request this, ignore this email.</p>
+        </div>
+      `,
+    });
+
+    res.json({ success: true, message: "Verification code sent to your email" });
+  } catch (err: any) {
+    console.error("Reset OTP send error:", err);
+    res.status(500).json({ error: "Failed to send verification code" });
+  }
+});
+
+bidRouter.post("/reset-defaults/verify-otp", async (req: Request, res: Response) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: "Authentication required" });
+    const { code } = req.body;
+    if (!code || typeof code !== "string") return res.status(400).json({ error: "Verification code is required" });
+
+    const userId = req.user.id;
+    const stored = resetOtpStore.get(userId);
+    if (!stored) return res.status(400).json({ error: "No verification code found. Please request a new one." });
+    if (stored.expiresAt < Date.now()) {
+      resetOtpStore.delete(userId);
+      return res.status(400).json({ error: "Verification code has expired. Please request a new one." });
+    }
+    if (stored.attempts >= 5) {
+      resetOtpStore.delete(userId);
+      return res.status(429).json({ error: "Too many failed attempts. Please request a new verification code." });
+    }
+
+    const inputHash = crypto.createHmac("sha256", process.env.SESSION_SECRET || "bidally-otp").update(code.trim()).digest("hex");
+    const storedHash = crypto.createHmac("sha256", process.env.SESSION_SECRET || "bidally-otp").update(stored.code).digest("hex");
+
+    if (!crypto.timingSafeEqual(Buffer.from(inputHash), Buffer.from(storedHash))) {
+      stored.attempts++;
+      return res.status(400).json({ error: `Invalid verification code. ${5 - stored.attempts} attempts remaining.` });
+    }
+
+    resetOtpStore.delete(userId);
+    res.json({ success: true, defaults: DEFAULT_BID_SETTINGS });
+  } catch (err: any) {
+    console.error("Reset OTP verify error:", err);
+    res.status(500).json({ error: "Verification failed" });
   }
 });
 
