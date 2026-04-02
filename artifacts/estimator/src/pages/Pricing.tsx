@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
+import { SEOHead } from "@/components/seo/SEOHead";
 import { Button, Card, CardContent } from "@/components/ui";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import {
@@ -262,6 +263,11 @@ export default function Pricing() {
 
   return (
     <div className="min-h-screen bg-cream">
+      <SEOHead
+        title="Pricing — Community, Fast Track & Elite Plans"
+        description="Choose your Bidally AI plan: Community Queue (free, 3/week), Fast Track ($9.99/bid or $499/mo), or Elite Club ($17.99/bid or $999/mo). AI-powered millwork estimating for every budget."
+        canonical="/pricing"
+      />
       <Header />
 
       {/* Hero */}

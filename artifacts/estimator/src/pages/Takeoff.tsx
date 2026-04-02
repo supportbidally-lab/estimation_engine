@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
+import { SEOHead } from "@/components/seo/SEOHead";
 import {
   Upload, FileText, Cpu, Download, ChevronRight,
   ChevronLeft, CheckCircle2, AlertCircle, Loader2,
@@ -1195,6 +1196,11 @@ export default function Takeoff() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF8]">
+      <SEOHead
+        title="Online Takeoff — AI-Powered Quantity Extraction"
+        description="Upload architectural PDFs and get a detailed item-by-item millwork takeoff with quantities, dimensions, units, and drawing references — extracted by AI in minutes."
+        canonical="/takeoff"
+      />
       <nav className="bg-[#0D2B45] border-b border-[#C9A84C]/20 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <button onClick={() => navigate("/")} className="flex items-center gap-2.5">

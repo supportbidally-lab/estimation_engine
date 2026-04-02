@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { SEOHead } from "@/components/seo/SEOHead";
+import { HomeFAQStructuredData } from "@/components/seo/StructuredData";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ProgressBar } from "@/components/wizard/ProgressBar";
@@ -109,6 +111,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background relative">
+      <SEOHead
+        canonical="/"
+        title="AI-Powered Millwork Estimating Platform"
+        description="Upload architectural PDF drawings and get complete project intelligence — takeoff, scope of work, RFIs, risk analysis, cost estimates, and bid documents — in minutes. Built by A2Z Millwork Design LLC, AWI Gold Partner."
+      />
+      <HomeFAQStructuredData />
       <Header />
 
       <div className="w-full bg-gradient-to-r from-primary via-primary/95 to-primary border-b border-secondary/20">

@@ -56,6 +56,15 @@ The Express API server manages:
 -   **Authentication**: Replit OIDC.
 -   **Tiered Pricing**: Implements a three-tier pricing model (Community, Fast Track, Elite) controlling job queue priority and feature access, integrated with Stripe for purchases and subscription management.
 
+## SEO/AEO/GEO Optimization
+
+-   **SEO Infrastructure**: `react-helmet-async` for dynamic per-page meta tags (title, description, canonical, OG, Twitter cards). SEOHead component used on all indexed pages.
+-   **Structured Data (JSON-LD)**: Organization schema (with A2Z Millwork as parentOrganization), SoftwareApplication schema, WebSite schema. FAQ schema on homepage only.
+-   **AEO/GEO**: FAQ structured data for AI answer engines, AI crawler-friendly robots.txt (GPTBot, Google-Extended, ChatGPT-User, Anthropic-AI all allowed).
+-   **Hidden A2Z Linkup**: Footer microdata (schema.org Organization with parentOrganization), JSON-LD parentOrganization/sameAs, and subtle footer links to a2zmillwork.com.
+-   **Speed**: Route-level lazy loading via React.lazy/Suspense, Vite manual chunks (vendor/query/ui), font preloading with display=swap, preconnect hints.
+-   **Static Assets**: robots.txt, sitemap.xml (10 indexed URLs), branded favicon.svg.
+
 ## System Design Choices
 
 -   **Monorepo Strategy**: Centralized dependency management.

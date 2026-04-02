@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEOHead } from "@/components/seo/SEOHead";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ProgressBar } from "@/components/wizard/ProgressBar";
@@ -79,6 +80,15 @@ const serviceConfig = {
   },
 } as const;
 
+const seoMap: Record<string, { canonical: string; seoDesc: string }> = {
+  takeoff: { canonical: "/takeoff", seoDesc: "AI-powered quantity takeoff from architectural PDF drawings. Get item-by-item millwork extraction with quantities, dimensions, and drawing references in minutes." },
+  scope: { canonical: "/scope-of-work", seoDesc: "Automated scope of work analysis for millwork projects. Level-room-item hierarchy breakdown with categories, quantities, and base hour estimates." },
+  rfi: { canonical: "/rfi-log", seoDesc: "AI-generated RFI log from architectural drawings. Automatically identify missing information, ambiguous details, and coordination gaps." },
+  "project-report": { canonical: "/project-report", seoDesc: "Comprehensive project intelligence report with complexity rating, drawing coverage matrix, scope analysis, and strategic recommendations for millwork bids." },
+  estimation: { canonical: "/estimation", seoDesc: "AI-powered ballpark cost estimation for millwork projects. Adjustable multipliers for detailing level, AWI grade, urgency, and software preference." },
+  "risk-analysis": { canonical: "/risk-analysis", seoDesc: "Risk analysis and mitigation report for millwork projects. Identify coordination issues, material risks, long-lead items, and constructability concerns." },
+};
+
 export type ServiceType = keyof typeof serviceConfig;
 
 const initialWizardState: WizardState = {
@@ -119,6 +129,11 @@ export default function ServicePage({ serviceType }: { serviceType: ServiceType 
 
   return (
     <div className="min-h-screen flex flex-col bg-background relative">
+      <SEOHead
+        title={config.title + " — AI-Powered Millwork Analysis"}
+        description={seoMap[serviceType]?.seoDesc || config.description}
+        canonical={seoMap[serviceType]?.canonical}
+      />
       <Header />
 
       {state.step === 1 && (

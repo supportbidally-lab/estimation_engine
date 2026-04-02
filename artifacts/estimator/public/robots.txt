@@ -1,0 +1,30 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /setup
+Disallow: /custom-parameters
+Disallow: /scenarios
+Disallow: /flows
+Disallow: /pricing-db
+Disallow: /bid-templates
+Disallow: /service-templates
+Disallow: /branding
+Disallow: /verify
+Disallow: /account
+
+Sitemap: https://bidally.ai/sitemap.xml
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Anthropic-AI
+Allow: /

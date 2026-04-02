@@ -112,16 +112,54 @@ export function Footer() {
 
             <div className="flex flex-col md:flex-row justify-between items-center gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-7 w-7 items-center justify-center rounded gold-gradient font-display font-bold text-primary text-[10px]">
+                <a
+                  href="https://www.a2zmillwork.com"
+                  target="_blank"
+                  rel="noopener"
+                  className="flex h-7 w-7 items-center justify-center rounded gold-gradient font-display font-bold text-primary text-[10px]"
+                  aria-label="A2Z Millwork Design LLC"
+                >
                   A2Z
-                </div>
+                </a>
                 <p className="text-[11px] text-white/35 font-mono">
-                  &copy; {new Date().getFullYear()} A2Z Millwork Design LLC. All rights reserved.
+                  &copy; {new Date().getFullYear()} <a href="https://www.a2zmillwork.com" target="_blank" rel="noopener" className="hover:text-secondary/60 transition-colors">A2Z Millwork Design LLC</a>. All rights reserved.
                 </p>
               </div>
               <p className="text-[11px] text-white/30 font-mono text-center md:text-right">
-                Bidally AI &middot; Your Ally in Bidding &middot; An initiative by A2Z Millwork Design LLC
+                Bidally AI &middot; Your Ally in Bidding &middot; An initiative by <a href="https://www.a2zmillwork.com" target="_blank" rel="noopener" className="hover:text-secondary/60 transition-colors">A2Z Millwork Design LLC</a>
               </p>
+            </div>
+
+            <div
+              itemScope
+              itemType="https://schema.org/Organization"
+              className="sr-only"
+              aria-hidden="true"
+            >
+              <meta itemProp="name" content="Bidally AI" />
+              <meta itemProp="url" content="https://bidally.ai" />
+              <meta itemProp="description" content="AI-powered millwork estimating platform for commercial and architectural woodwork professionals." />
+              <meta itemProp="email" content="support@bidally.ai" />
+              <meta itemProp="telephone" content="+1-512-547-6984" />
+              <div itemProp="parentOrganization" itemScope itemType="https://schema.org/Organization">
+                <meta itemProp="name" content="A2Z Millwork Design LLC" />
+                <link itemProp="url" href="https://www.a2zmillwork.com" />
+                <meta itemProp="description" content="Full-service millwork design and estimation firm, AWI Gold Partner, serving commercial and architectural markets across North America." />
+                <div itemProp="address" itemScope itemType="https://schema.org/PostalAddress">
+                  <meta itemProp="streetAddress" content="3800 N Lamar Blvd #200" />
+                  <meta itemProp="addressLocality" content="Austin" />
+                  <meta itemProp="addressRegion" content="TX" />
+                  <meta itemProp="postalCode" content="78756" />
+                  <meta itemProp="addressCountry" content="US" />
+                </div>
+              </div>
+              <div itemProp="address" itemScope itemType="https://schema.org/PostalAddress">
+                <meta itemProp="streetAddress" content="3800 N Lamar Blvd #200" />
+                <meta itemProp="addressLocality" content="Austin" />
+                <meta itemProp="addressRegion" content="TX" />
+                <meta itemProp="postalCode" content="78756" />
+                <meta itemProp="addressCountry" content="US" />
+              </div>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEOHead } from "@/components/seo/SEOHead";
 import { Card, CardContent } from "@/components/ui";
 import { Play, Clock, BookOpen } from "lucide-react";
 import { useState } from "react";
@@ -108,6 +109,11 @@ export default function Learn() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <SEOHead
+        title="Learning Center"
+        description="Learn how to use Bidally AI for millwork estimating. Tutorials, guides, and best practices for AI-powered takeoff, scope analysis, RFI generation, and bid creation."
+        canonical="/learn"
+      />
       <Header />
 
       <div className="navy-gradient py-16 relative overflow-hidden">
