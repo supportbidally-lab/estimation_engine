@@ -129,6 +129,13 @@ export const companyProfilesTable = pgTable("company_profiles", {
   overheadPercent: integer("overhead_percent"),
   profitPercent: integer("profit_percent"),
 
+  logoData: text("logo_data"),
+  logoFileName: varchar("logo_file_name"),
+  brandPrimaryColor: varchar("brand_primary_color"),
+  brandAccentColor: varchar("brand_accent_color"),
+  brandFont: varchar("brand_font"),
+  brandTagline: varchar("brand_tagline"),
+
   pastProjects: jsonb("past_projects").$type<Array<{
     name: string;
     value: number;
@@ -314,6 +321,44 @@ export const bidTemplatesTable = pgTable("bid_templates", {
   index("idx_bid_templates_user").on(table.userId),
 ]);
 
+export const serviceTemplatesTable = pgTable("service_templates", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id).notNull(),
+  serviceType: varchar("service_type").notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  theme: varchar("theme").notNull().default("professional"),
+  sections: jsonb("sections").$type<Array<{
+    id: string;
+    title: string;
+    enabled: boolean;
+    order: number;
+    content: string;
+    type: string;
+  }>>().notNull(),
+  visibility: jsonb("visibility").$type<{
+    showCompanyLogo: boolean;
+    showCompanyName: boolean;
+    showProjectName: boolean;
+    showDate: boolean;
+    showRefNumber: boolean;
+    showClientInfo: boolean;
+    showPageNumbers: boolean;
+    showWatermark: boolean;
+    showConfidentialNotice: boolean;
+    customVisibility: Array<{ key: string; label: string; enabled: boolean }>;
+  }>().notNull(),
+  isUploaded: boolean("is_uploaded").notNull().default(false),
+  uploadedFileName: varchar("uploaded_file_name"),
+  uploadedFileData: text("uploaded_file_data"),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_service_templates_user").on(table.userId),
+  index("idx_service_templates_type").on(table.serviceType),
+]);
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
@@ -336,3 +381,5 @@ export type PricingDatabase = typeof pricingDatabasesTable.$inferSelect;
 export type InsertPricingDatabase = typeof pricingDatabasesTable.$inferInsert;
 export type BidTemplate = typeof bidTemplatesTable.$inferSelect;
 export type InsertBidTemplate = typeof bidTemplatesTable.$inferInsert;
+export type ServiceTemplate = typeof serviceTemplatesTable.$inferSelect;
+export type InsertServiceTemplate = typeof serviceTemplatesTable.$inferInsert;

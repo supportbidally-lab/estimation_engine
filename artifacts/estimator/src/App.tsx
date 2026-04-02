@@ -19,6 +19,8 @@ import PricingScenarios from "@/pages/PricingScenarios";
 import FlowTemplates from "@/pages/FlowTemplates";
 import PricingDatabases from "@/pages/PricingDatabases";
 import BidTemplates from "@/pages/BidTemplates";
+import ServiceTemplates from "@/pages/ServiceTemplates";
+import CompanyBranding from "@/pages/CompanyBranding";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -51,6 +53,8 @@ function Router() {
       <Route path="/flows" component={FlowTemplates} />
       <Route path="/pricing-db" component={PricingDatabases} />
       <Route path="/bid-templates" component={BidTemplates} />
+      <Route path="/service-templates" component={ServiceTemplates} />
+      <Route path="/branding" component={CompanyBranding} />
       <Route component={NotFound} />
     </Switch>
   );

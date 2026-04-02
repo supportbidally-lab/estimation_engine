@@ -6,7 +6,7 @@ import { Button, Card, CardContent } from "@/components/ui";
 import {
   User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
   ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
-  SlidersHorizontal, Calculator, Workflow, Upload, Palette,
+  SlidersHorizontal, Calculator, Workflow, Upload, Palette, Ruler, Paintbrush,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -286,6 +286,38 @@ export default function Account() {
                 <Link href="/bid-templates">
                   <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
                     <Palette className="w-3 h-3" /> Manage Templates
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Ruler className="w-4 h-4 text-secondary" /> Service Templates
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Customize report templates per service type — takeoff, scope, RFI, project report, bid, and risk analysis.
+                </p>
+                <Link href="/service-templates">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Ruler className="w-3 h-3" /> Manage Service Templates
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Paintbrush className="w-4 h-4 text-secondary" /> Company Branding
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Upload your logo, set brand colors and fonts — applied across all your reports and bids.
+                </p>
+                <Link href="/branding">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Paintbrush className="w-3 h-3" /> Manage Branding
                   </Button>
                 </Link>
               </CardContent>

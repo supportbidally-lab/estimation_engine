@@ -96,6 +96,14 @@ Annual plans available with credit carry-over. Credits stored in `user_credits` 
 -   **API Routes**: `/api/pricing-db/*` (CRUD + `/upload` for CSV parsing) and `/api/bid-templates/*` (CRUD + `/upload` for template files + `/themes` + `/default-sections` + duplicate).
 -   **Account Integration**: All features accessible from the Account page sidebar via dedicated cards.
 
+### Service Templates & Company Branding
+
+-   **Service Templates** (`/service-templates`): Per-service-type report templates for each of the 6 analysis types (Online Takeoff, Scope of Work, RFI Log, Project Intelligence Report, Bid Document, Risk Analysis). Each template has customizable sections with toggle on/off, theme selection (Professional/Modern/Classic/Minimal/Corporate), visibility controls (company logo, company name, project name, date, ref number, client info, page numbers, watermark, confidential notice), upload existing templates (PDF/Word/Excel), and default-per-service-type.
+-   **Company Branding** (`/branding`): Upload company logo (base64, max 2MB), set brand primary/accent colors via color picker, select brand font (Inter, Roboto, Playfair Display, Montserrat, Lato, Open Sans, Merriweather, Poppins, Georgia, Arial), set company tagline. Auto-fetch from company website (scrapes title, description, theme-color, OG image/favicon). Live preview of branding applied to report headers.
+-   **DB Fields**: `company_profiles` extended with `logo_data`, `logo_file_name`, `brand_primary_color`, `brand_accent_color`, `brand_font`, `brand_tagline`. New table `service_templates` (userId, serviceType, name, description, theme, sections JSONB, visibility JSONB, isUploaded, uploadedFileName, uploadedFileData, isDefault).
+-   **API Routes**: `/api/service-templates/*` (CRUD + `/upload` + `/themes` + `/service-types` + `/defaults/:serviceType` + duplicate) and `/api/company-profile/branding` (GET/PUT) + `/api/company-profile/fetch-website` (POST with SSRF protection).
+-   **Security**: Website fetch endpoint has SSRF protection (blocks private IPs, localhost, internal/local domains, metadata endpoints). Branding and template inputs validated (file size limits, color format, font allowlist, name length limits). All mutation routes wrapped in try/catch.
+
 ## System Design Choices
 
 -   **Monorepo Strategy**: Centralized dependency management and streamlined cross-package imports.

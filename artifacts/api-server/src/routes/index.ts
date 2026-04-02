@@ -16,6 +16,7 @@ import { pricingScenariosRouter } from "./pricingScenarios";
 import { flowTemplatesRouter } from "./flowTemplates";
 import { pricingDatabasesRouter } from "./pricingDatabases";
 import { bidTemplatesRouter } from "./bidTemplates";
+import { serviceTemplatesRouter } from "./serviceTemplates";
 
 const router: IRouter = Router();
 
@@ -33,6 +34,7 @@ router.use("/scenarios", pricingScenariosRouter);
 router.use("/flows", flowTemplatesRouter);
 router.use("/pricing-db", pricingDatabasesRouter);
 router.use("/bid-templates", bidTemplatesRouter);
+router.use("/service-templates", serviceTemplatesRouter);
 router.use(projectsRouter);
 router.use(companyProfileRouter);
 router.use(customParametersRouter);
