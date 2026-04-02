@@ -21,6 +21,7 @@ import {
   Clock, DollarSign, Shield, Zap, Award, TrendingUp, FlaskConical, Users,
 } from "lucide-react";
 import { Disclaimer } from "@/components/ui/Disclaimer";
+import { SetupPromoBanner } from "@/components/wizard/SetupPromoBanner";
 
 export type WizardState = {
   step: number;
@@ -188,6 +189,8 @@ export default function Home() {
                   <p className="text-[11px] text-white/30 mt-4 font-mono">
                     No credit card required &middot; 3 free estimates per week &middot; Results in under 15 minutes
                   </p>
+
+                  <SetupPromoBanner variant="hero" className="mt-8 animate-fade-up" />
                 </div>
               </div>
 
@@ -338,10 +341,13 @@ export default function Home() {
 
       <main className="flex-1 container mx-auto px-4 py-12">
         {state.step === 1 && (
-          <Step1Info 
-            initialData={state.projectInfo}
-            onNext={(info) => updateState({ projectInfo: info, step: 2 })} 
-          />
+          <>
+            <SetupPromoBanner variant="wizard" className="max-w-3xl mx-auto mb-8" />
+            <Step1Info 
+              initialData={state.projectInfo}
+              onNext={(info) => updateState({ projectInfo: info, step: 2 })} 
+            />
+          </>
         )}
         
         {state.step === 2 && (

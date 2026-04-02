@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
+import { SetupPromoBanner } from "@/components/wizard/SetupPromoBanner";
 import { SEOHead } from "@/components/seo/SEOHead";
 import {
   Upload, FileText, Cpu, Download, ChevronRight,
@@ -1251,6 +1252,9 @@ export default function Takeoff() {
       )}
 
       <div className="max-w-5xl mx-auto px-4 py-10">
+        {state.step === 1 && (
+          <SetupPromoBanner variant="compact" className="max-w-3xl mx-auto mb-6" />
+        )}
         {state.step !== 3 && <StepBar current={state.step} />}
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">

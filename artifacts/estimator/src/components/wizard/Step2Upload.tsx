@@ -12,6 +12,7 @@ import {
 import { toBase64 } from "@/lib/utils";
 import type { FileData } from "@workspace/api-client-react";
 import { sampleProjects, type SampleProject } from "@/lib/sample-projects";
+import { SetupPromoBanner } from "./SetupPromoBanner";
 
 interface Step2UploadProps {
   initialArchFiles: FileData[];
@@ -162,6 +163,10 @@ export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBa
           Drop your architectural drawings and our AI will deliver a complete estimating package
           — scope, takeoff, RFIs, risk flags, and cost estimate — in minutes, not days.
         </p>
+      </motion.div>
+
+      <motion.div variants={stagger.item}>
+        <SetupPromoBanner variant="compact" className="mb-6" />
       </motion.div>
 
       <motion.div variants={stagger.item} className="grid grid-cols-3 gap-4">
