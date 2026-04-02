@@ -4,88 +4,95 @@ import { useAuth } from "@workspace/replit-auth-web";
 import {
   Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
-  Calculator, ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
-  DollarSign,
+  ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
+  DollarSign, ArrowRight, Sparkles, Zap,
 } from "lucide-react";
 
 const services = [
   {
     icon: <Ruler className="w-5 h-5" />,
     title: "Online Takeoff",
-    desc: "AI-powered quantity extraction from architectural drawings",
+    desc: "AI-powered quantity extraction from your architectural drawings",
+    outcome: "Never miss a line item",
     color: "text-blue-400",
     bg: "bg-blue-500/10",
+    hoverBg: "group-hover/item:bg-blue-500/[0.08]",
     href: "/takeoff",
   },
   {
     icon: <ClipboardList className="w-5 h-5" />,
     title: "Scope of Work",
     desc: "Structured Level → Room → Item breakdown with quantities",
+    outcome: "Airtight scope in minutes",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
+    hoverBg: "group-hover/item:bg-emerald-500/[0.08]",
     href: "/scope-of-work",
   },
   {
     icon: <MessageSquareWarning className="w-5 h-5" />,
     title: "RFI Generation",
     desc: "Auto-identify missing info, ambiguities & coordination gaps",
+    outcome: "Ask the right questions first",
     color: "text-violet-400",
     bg: "bg-violet-500/10",
+    hoverBg: "group-hover/item:bg-violet-500/[0.08]",
     href: "/rfi-log",
   },
   {
     icon: <BarChart3 className="w-5 h-5" />,
     title: "Project Report",
     desc: "Executive summary, complexity rating & drawing coverage",
+    outcome: "See the full picture before you bid",
     color: "text-amber-400",
     bg: "bg-amber-500/10",
+    hoverBg: "group-hover/item:bg-amber-500/[0.08]",
     href: "/project-report",
   },
   {
     icon: <DollarSign className="w-5 h-5" />,
     title: "Online Bid Creator",
     desc: "AI scope extraction, pricing engine & professional bid package",
+    outcome: "Price with confidence",
     color: "text-yellow-400",
     bg: "bg-yellow-500/10",
+    hoverBg: "group-hover/item:bg-yellow-500/[0.08]",
     href: "/bid-creator",
   },
   {
     icon: <ShieldAlert className="w-5 h-5" />,
     title: "Risk Analysis",
     desc: "Coordination issues, material risks & constructability flags",
+    outcome: "Catch problems early",
     color: "text-cyan-400",
     bg: "bg-cyan-500/10",
+    hoverBg: "group-hover/item:bg-cyan-500/[0.08]",
     href: "/risk-analysis",
   },
 ];
-
 
 const upcomingProducts = [
   {
     icon: <FileCheck className="w-4 h-4" />,
     title: "Submittal Management",
-    desc: "Track, review & manage millwork submittals end-to-end",
     color: "text-indigo-400",
     bg: "bg-indigo-500/10",
   },
   {
     icon: <MapPin className="w-4 h-4" />,
     title: "Field Verification",
-    desc: "Digital field measurement & verification workflows",
     color: "text-teal-400",
     bg: "bg-teal-500/10",
   },
   {
     icon: <FileEdit className="w-4 h-4" />,
     title: "Online PDF Editor",
-    desc: "Mark up, annotate & redline drawings in the browser",
     color: "text-orange-400",
     bg: "bg-orange-500/10",
   },
   {
     icon: <MessageCircle className="w-4 h-4" />,
     title: "RFI Management",
-    desc: "Create, track & resolve RFIs with full audit trail",
     color: "text-pink-400",
     bg: "bg-pink-500/10",
   },
@@ -118,7 +125,7 @@ export function Header() {
   };
 
   const handleMouseLeave = () => {
-    timeoutRef.current = setTimeout(() => setOpen(false), 200);
+    timeoutRef.current = setTimeout(() => setOpen(false), 250);
   };
 
   return (
@@ -160,71 +167,95 @@ export function Header() {
               </button>
 
               {open && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[640px] rounded-xl border border-white/10 bg-[#0a2239]/98 backdrop-blur-xl shadow-2xl shadow-black/40 overflow-hidden animate-fade-up"
-                  style={{ animationDuration: "150ms" }}
+                <div
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[780px] rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#081e36] to-[#061828] backdrop-blur-xl shadow-2xl shadow-black/50 overflow-hidden"
+                  style={{ animation: "fade-up 180ms ease-out forwards" }}
                 >
-                  <div className="p-5">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1">
-                      AI-Powered Tools
+                  <div className="absolute top-0 left-0 right-0 h-px gold-gradient opacity-60" />
+
+                  <div className="p-6">
+                    <div className="flex items-center justify-between mb-5">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-secondary" />
+                        <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-secondary/80 font-semibold">
+                          AI-Powered Estimating Suite
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-white/25 font-mono">6 tools, 1 upload</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+
+                    <div className="grid grid-cols-2 gap-2">
                       {services.map((s) => (
                         <Link
                           key={s.title}
                           href={s.href}
-                          className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 hover:bg-white/5 transition-colors group/item"
+                          className={`group/item flex items-start gap-3.5 rounded-xl px-4 py-3.5 transition-all duration-200 hover:bg-white/[0.04] ${s.hoverBg}`}
                         >
-                          <div className={`flex-shrink-0 w-8 h-8 rounded-lg ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform`}>
+                          <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform duration-200 shadow-sm`}>
                             {s.icon}
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-[13px] font-semibold text-white/90 group-hover/item:text-secondary transition-colors">
-                              {s.title}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[13px] font-bold text-white/90 group-hover/item:text-white transition-colors">
+                                {s.title}
+                              </span>
+                              <ArrowRight className="w-3 h-3 text-white/0 group-hover/item:text-secondary group-hover/item:translate-x-0.5 transition-all duration-200" />
                             </div>
-                            <div className="text-[10px] text-white/35 leading-snug truncate">
+                            <p className="text-[11px] text-white/35 leading-relaxed mt-0.5 group-hover/item:text-white/45 transition-colors">
                               {s.desc}
-                            </div>
+                            </p>
+                            <span className="text-[10px] font-semibold text-secondary/60 group-hover/item:text-secondary/80 transition-colors mt-1 inline-block">
+                              {s.outcome}
+                            </span>
                           </div>
                         </Link>
                       ))}
                     </div>
                   </div>
 
-                  <div className="border-t border-white/5 p-5">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3 px-1 flex items-center gap-2">
-                      <Clock className="w-3 h-3" />
-                      Coming Soon
+                  <div className="border-t border-white/[0.04] mx-6" />
+
+                  <div className="px-6 py-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Clock className="w-3.5 h-3.5 text-white/25" />
+                      <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/25 font-medium">
+                        Coming Soon
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="flex items-center gap-2">
                       {upcomingProducts.map((p) => (
                         <div
                           key={p.title}
-                          className="flex items-center gap-2.5 rounded-lg px-3 py-2 opacity-60"
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/[0.02] border border-white/[0.04]"
                         >
-                          <div className={`flex-shrink-0 w-7 h-7 rounded-lg ${p.bg} ${p.color} flex items-center justify-center`}>
+                          <div className={`w-6 h-6 rounded-md ${p.bg} ${p.color} flex items-center justify-center`}>
                             {p.icon}
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-[12px] font-semibold text-white/70 flex items-center gap-1.5">
-                              {p.title}
-                              <span className="text-[8px] font-mono uppercase tracking-wider text-secondary/70 bg-secondary/10 px-1.5 py-0.5 rounded-full">Soon</span>
-                            </div>
-                            <div className="text-[10px] text-white/30 leading-snug truncate">
-                              {p.desc}
-                            </div>
-                          </div>
+                          <span className="text-[11px] text-white/40 font-medium">{p.title}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="border-t border-white/5 px-5 py-3 bg-white/[0.02] flex items-center justify-between">
-                    <span className="text-[11px] text-white/30">
-                      3 free estimates per week — upgrade for priority processing
-                    </span>
-                    <Link href="/pricing" className="text-[11px] font-semibold text-secondary hover:text-secondary/80 transition-colors">
-                      View Plans →
-                    </Link>
+                  <div className="border-t border-white/[0.04]">
+                    <div className="px-6 py-3.5 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10">
+                          <Zap className="w-3 h-3 text-secondary" />
+                          <span className="text-[10px] font-semibold text-secondary">Free</span>
+                        </div>
+                        <span className="text-[11px] text-white/30">
+                          3 estimates per week — no credit card required
+                        </span>
+                      </div>
+                      <Link
+                        href="/pricing"
+                        className="flex items-center gap-1.5 text-[11px] font-bold text-secondary hover:text-secondary/80 transition-colors group/link"
+                      >
+                        View All Plans
+                        <ArrowRight className="w-3 h-3 group-hover/link:translate-x-0.5 transition-transform" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               )}
@@ -272,7 +303,7 @@ export function Header() {
             ) : (
               <button
                 onClick={login}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-secondary/20 text-secondary hover:bg-secondary/30 transition-colors text-xs font-semibold"
+                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-secondary/20 text-secondary hover:bg-secondary/30 transition-colors text-xs font-semibold border border-secondary/15"
               >
                 <User className="w-3.5 h-3.5" />
                 Log In
