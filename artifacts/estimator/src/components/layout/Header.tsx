@@ -220,10 +220,10 @@ export function Header() {
 
                   <div className="border-t border-white/5 px-5 py-3 bg-white/[0.02] flex items-center justify-between">
                     <span className="text-[11px] text-white/30">
-                      All tools are free — no subscription required
+                      3 free estimates per week — upgrade for priority processing
                     </span>
-                    <Link href="/" className="text-[11px] font-semibold text-secondary hover:text-secondary/80 transition-colors">
-                      Get Started →
+                    <Link href="/pricing" className="text-[11px] font-semibold text-secondary hover:text-secondary/80 transition-colors">
+                      View Plans →
                     </Link>
                   </div>
                 </div>
@@ -233,6 +233,10 @@ export function Header() {
             <Link href="/learn" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <BookOpen className="w-3.5 h-3.5" />
               Learn
+            </Link>
+            <Link href="/pricing" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+              <DollarSign className="w-3.5 h-3.5" />
+              Pricing
             </Link>
             <a href="tel:+15125476984" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-mono">
               <Phone className="w-3.5 h-3.5" />

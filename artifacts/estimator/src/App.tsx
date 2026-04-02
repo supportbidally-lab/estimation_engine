@@ -14,6 +14,7 @@ import ServicePage from "@/pages/ServicePage";
 import ProjectDetail from "@/pages/ProjectDetail";
 import CompanySetup from "@/pages/CompanySetup";
 import CustomParameters from "@/pages/CustomParameters";
+import Pricing from "@/pages/Pricing";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -39,6 +40,7 @@ function Router() {
       <Route path="/estimation">{() => <ServicePage serviceType="estimation" />}</Route>
       <Route path="/risk-analysis">{() => <ServicePage serviceType="risk-analysis" />}</Route>
       <Route path="/project/:id">{(params) => <ProjectDetail projectId={params.id} />}</Route>
+      <Route path="/pricing" component={Pricing} />
       <Route path="/setup" component={CompanySetup} />
       <Route path="/custom-parameters" component={CustomParameters} />
       <Route component={NotFound} />

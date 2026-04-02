@@ -19,9 +19,48 @@ export const usersTable = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
+  tier: varchar("tier").notNull().default("community"),
+  freeBidsUsedThisWeek: integer("free_bids_used_this_week").notNull().default(0),
+  freeBidsWeekStart: timestamp("free_bids_week_start", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
+
+export const userCreditsTable = pgTable("user_credits", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => usersTable.id),
+  tier: varchar("tier").notNull(),
+  creditsRemaining: integer("credits_remaining").notNull().default(0),
+  creditsTotal: integer("credits_total").notNull().default(0),
+  subscriptionType: varchar("subscription_type"),
+  billingCycle: varchar("billing_cycle"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  periodStart: timestamp("period_start", { withTimezone: true }),
+  periodEnd: timestamp("period_end", { withTimezone: true }),
+  carryOver: boolean("carry_over").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_user_credits_user").on(table.userId),
+  index("idx_user_credits_active").on(table.active),
+]);
+
+export const creditTransactionsTable = pgTable("credit_transactions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => usersTable.id),
+  type: varchar("type").notNull(),
+  amount: integer("amount").notNull(),
+  tier: varchar("tier").notNull(),
+  balanceAfter: integer("balance_after"),
+  stripePaymentId: varchar("stripe_payment_id"),
+  description: text("description"),
+  jobId: varchar("job_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("idx_credit_tx_user").on(table.userId),
+  index("idx_credit_tx_created").on(table.createdAt),
+]);
 
 export const projectsTable = pgTable("projects", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -171,3 +210,7 @@ export type InsertCustomParameter = typeof customParametersTable.$inferInsert;
 export type CustomParameter = typeof customParametersTable.$inferSelect;
 export type AnalysisJob = typeof analysisJobsTable.$inferSelect;
 export type DownloadToken = typeof downloadTokensTable.$inferSelect;
+export type UserCredits = typeof userCreditsTable.$inferSelect;
+export type InsertUserCredits = typeof userCreditsTable.$inferInsert;
+export type CreditTransaction = typeof creditTransactionsTable.$inferSelect;
+export type InsertCreditTransaction = typeof creditTransactionsTable.$inferInsert;
