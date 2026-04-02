@@ -127,9 +127,32 @@ function buildCostBreakdown(
   const directHardware = includedItems.reduce((s, i) => s + i.line_total_hardware, 0);
   const directSubcontract = includedItems.reduce((s, i) => s + i.line_total_subcontract, 0);
 
-  const shopLabor = includedItems.reduce((s, i) => s + i.shop_hours_total * settings.labor_rate_shop, 0);
-  const finishLabor = includedItems.reduce((s, i) => s + i.finish_hours_total * settings.labor_rate_finish, 0);
-  const fieldLabor = includedItems.reduce((s, i) => s + i.install_hours_total * settings.labor_rate_field, 0);
+  const baseShopRate = settings.labor_rate_shop;
+  const baseFinishRate = settings.labor_rate_finish;
+  const baseFieldRate = settings.labor_rate_field;
+
+  let effectiveShopRate = baseShopRate;
+  let effectiveFinishRate = baseFinishRate;
+  let effectiveFieldRate = baseFieldRate;
+
+  if (projectInfo.prevailing_wage) {
+    const pwMult = projectInfo.prevailing_wage_multiplier ?? 1.35;
+    effectiveShopRate = roundTo2(effectiveShopRate * pwMult);
+    effectiveFinishRate = roundTo2(effectiveFinishRate * pwMult);
+    effectiveFieldRate = roundTo2(effectiveFieldRate * pwMult);
+  }
+
+  if (projectInfo.union_labor) {
+    const ulMult = projectInfo.union_labor_multiplier ?? 1.25;
+    effectiveShopRate = roundTo2(effectiveShopRate * ulMult);
+    effectiveFinishRate = roundTo2(effectiveFinishRate * ulMult);
+    effectiveFieldRate = roundTo2(effectiveFieldRate * ulMult);
+  }
+
+  const shopLabor = includedItems.reduce((s, i) => s + i.shop_hours_total * effectiveShopRate, 0);
+  const finishLabor = includedItems.reduce((s, i) => s + i.finish_hours_total * effectiveFinishRate, 0);
+  const fieldLabor = includedItems.reduce((s, i) => s + i.install_hours_total * effectiveFieldRate, 0);
+  const totalLabor = shopLabor + finishLabor + fieldLabor;
 
   const materialSubtotal = directMaterial + directHardware + directSubcontract;
   const delivery = roundTo2(materialSubtotal * (settings.delivery_pct / 100));
@@ -138,11 +161,32 @@ function buildCostBreakdown(
 
   const overhead = roundTo2(totalDirect * (settings.overhead_pct / 100));
   const insurance = roundTo2(totalDirect * (settings.insurance_pct / 100));
+
   const bondBase = totalDirect + overhead + insurance;
   const bond = projectInfo.bond_required
     ? roundTo2(bondBase * (projectInfo.bond_rate || 1.5) / 100)
     : 0;
-  const totalIndirect = roundTo2(overhead + insurance + bond);
+
+  const baseLaborTotal = includedItems.reduce((s, i) => s + i.shop_hours_total * baseShopRate + i.finish_hours_total * baseFinishRate + i.install_hours_total * baseFieldRate, 0);
+  const prevailingWageCost = projectInfo.prevailing_wage
+    ? roundTo2(totalLabor - (projectInfo.union_labor ? baseLaborTotal * (projectInfo.union_labor_multiplier ?? 1.25) : baseLaborTotal))
+    : 0;
+
+  const unionLaborCost = projectInfo.union_labor
+    ? roundTo2(baseLaborTotal * ((projectInfo.union_labor_multiplier ?? 1.25) - 1))
+    : 0;
+
+  const unionBenefitsCost = projectInfo.union_labor
+    ? roundTo2(totalLabor * ((projectInfo.union_benefits_pct ?? 35) / 100))
+    : 0;
+
+  const ldPerDay = projectInfo.liquidated_damages_per_day ?? 500;
+  const ldDays = projectInfo.liquidated_damages_days ?? 0;
+  const liquidatedDamagesCost = projectInfo.liquidated_damages
+    ? roundTo2(ldPerDay * ldDays)
+    : 0;
+
+  const totalIndirect = roundTo2(overhead + insurance + bond + unionBenefitsCost + liquidatedDamagesCost);
 
   const subtotalBeforeMarkup = roundTo2(totalDirect + totalIndirect);
 
@@ -168,6 +212,10 @@ function buildCostBreakdown(
     indirect_overhead: overhead,
     indirect_insurance: insurance,
     indirect_bond: bond,
+    indirect_prevailing_wage: prevailingWageCost,
+    indirect_union_labor: unionLaborCost,
+    indirect_union_benefits: unionBenefitsCost,
+    indirect_liquidated_damages: liquidatedDamagesCost,
     total_indirect: totalIndirect,
     subtotal_before_markup: subtotalBeforeMarkup,
     markup_profit: profit,

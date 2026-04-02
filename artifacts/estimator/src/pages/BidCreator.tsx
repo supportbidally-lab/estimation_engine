@@ -27,12 +27,17 @@ interface ProjectInfo {
   bond_required: boolean;
   bond_rate: number;
   prevailing_wage: boolean;
+  prevailing_wage_multiplier: number;
   union_labor: boolean;
+  union_labor_multiplier: number;
+  union_benefits_pct: number;
   project_location_city: string;
   project_location_state: string;
   construction_start_date: string;
   installation_date: string;
   liquidated_damages: boolean;
+  liquidated_damages_per_day: number;
+  liquidated_damages_days: number;
   dbe_mbe_wbe: string;
   client_name: string;
   client_email: string;
@@ -98,9 +103,12 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
   gc_name: "", gc_contact: "", architect_name: "", architect_contact: "",
   bid_date: "", bid_number: "", bid_validity_days: 30,
   bond_required: false, bond_rate: 1.5, prevailing_wage: false,
-  union_labor: false, project_location_city: "", project_location_state: "",
+  prevailing_wage_multiplier: 1.35,
+  union_labor: false, union_labor_multiplier: 1.25, union_benefits_pct: 35,
+  project_location_city: "", project_location_state: "",
   construction_start_date: "", installation_date: "",
-  liquidated_damages: false, dbe_mbe_wbe: "",
+  liquidated_damages: false, liquidated_damages_per_day: 500, liquidated_damages_days: 0,
+  dbe_mbe_wbe: "",
   client_name: "", client_email: "",
   scope_inclusions: [], scope_exclusions: "", notes: "",
   linked_project_id: null,
@@ -154,10 +162,11 @@ function FieldLabel({ children, required }: { children: React.ReactNode; require
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <label className="flex items-center gap-2.5 cursor-pointer">
-      <div onClick={() => onChange(!checked)}
+      <button type="button" role="switch" aria-checked={checked} aria-label={label}
+        onClick={() => onChange(!checked)}
         className={`w-9 h-5 rounded-full relative transition-colors ${checked ? "bg-[#0D2B45]" : "bg-gray-300"}`}>
         <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : "translate-x-0.5"}`} />
-      </div>
+      </button>
       <span className="text-xs text-gray-600">{label}</span>
     </label>
   );
@@ -294,10 +303,81 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
         <Toggle checked={projectInfo.union_labor} onChange={setBool("union_labor")} label="Union Labor" />
         <Toggle checked={projectInfo.liquidated_damages} onChange={setBool("liquidated_damages")} label="Liquidated Damages" />
       </div>
-      {projectInfo.bond_required && (
-        <div className="mt-3 max-w-xs">
-          <FieldLabel>Bond Rate (%)</FieldLabel>
-          <input type="number" step="0.1" className={inputCls} value={projectInfo.bond_rate} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, bond_rate: parseFloat(e.target.value) || 0 } }))} />
+
+      {(projectInfo.bond_required || projectInfo.prevailing_wage || projectInfo.union_labor || projectInfo.liquidated_damages) && (
+        <div className="mt-4 space-y-4">
+          {projectInfo.bond_required && (
+            <div className="p-4 rounded-xl border border-blue-100 bg-blue-50/50">
+              <div className="flex items-center gap-2 mb-3">
+                <Shield size={14} className="text-blue-600" />
+                <span className="text-xs font-bold text-blue-800 uppercase tracking-wider">Bond Strategy</span>
+              </div>
+              <p className="text-[11px] text-blue-600/70 mb-3">Applied as a percentage of (Direct Costs + Overhead + Insurance). Typical range: 1–3%.</p>
+              <div className="max-w-xs">
+                <FieldLabel>Bond Rate (%)</FieldLabel>
+                <input type="number" step="0.1" min="0" max="10" className={inputCls} value={projectInfo.bond_rate} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, bond_rate: parseFloat(e.target.value) || 0 } }))} />
+              </div>
+            </div>
+          )}
+
+          {projectInfo.prevailing_wage && (
+            <div className="p-4 rounded-xl border border-amber-100 bg-amber-50/50">
+              <div className="flex items-center gap-2 mb-3">
+                <DollarSign size={14} className="text-amber-600" />
+                <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">Prevailing Wage Strategy</span>
+              </div>
+              <p className="text-[11px] text-amber-600/70 mb-3">Multiplier applied to all labor rates (shop, finish, field). Government/public projects typically require 1.25x–1.50x base rates.</p>
+              <div className="max-w-xs">
+                <FieldLabel>Labor Rate Multiplier</FieldLabel>
+                <input type="number" step="0.05" min="1" max="3" className={inputCls} value={projectInfo.prevailing_wage_multiplier} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, prevailing_wage_multiplier: parseFloat(e.target.value) || 1.35 } }))} />
+                <p className="text-[10px] text-gray-400 mt-1">e.g. 1.35 = 35% increase on base labor rates</p>
+              </div>
+            </div>
+          )}
+
+          {projectInfo.union_labor && (
+            <div className="p-4 rounded-xl border border-violet-100 bg-violet-50/50">
+              <div className="flex items-center gap-2 mb-3">
+                <Hammer size={14} className="text-violet-600" />
+                <span className="text-xs font-bold text-violet-800 uppercase tracking-wider">Union Labor Strategy</span>
+              </div>
+              <p className="text-[11px] text-violet-600/70 mb-3">Union rates include a wage multiplier and mandatory benefit contributions (health, pension, training funds).</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel>Wage Rate Multiplier</FieldLabel>
+                  <input type="number" step="0.05" min="1" max="3" className={inputCls} value={projectInfo.union_labor_multiplier} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, union_labor_multiplier: parseFloat(e.target.value) || 1.25 } }))} />
+                  <p className="text-[10px] text-gray-400 mt-1">e.g. 1.25 = 25% above base wage</p>
+                </div>
+                <div>
+                  <FieldLabel>Benefits & Contributions (%)</FieldLabel>
+                  <input type="number" step="1" min="0" max="100" className={inputCls} value={projectInfo.union_benefits_pct} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, union_benefits_pct: parseFloat(e.target.value) || 0 } }))} />
+                  <p className="text-[10px] text-gray-400 mt-1">Health, pension, training — typically 30–40%</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {projectInfo.liquidated_damages && (
+            <div className="p-4 rounded-xl border border-red-100 bg-red-50/50">
+              <div className="flex items-center gap-2 mb-3">
+                <AlertTriangle size={14} className="text-red-600" />
+                <span className="text-xs font-bold text-red-800 uppercase tracking-wider">Liquidated Damages Strategy</span>
+              </div>
+              <p className="text-[11px] text-red-600/70 mb-3">Daily penalty for late completion. Include estimated risk days in your bid to cover potential exposure.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel>Penalty Per Day ($)</FieldLabel>
+                  <input type="number" step="50" min="0" className={inputCls} value={projectInfo.liquidated_damages_per_day} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, liquidated_damages_per_day: parseFloat(e.target.value) || 0 } }))} />
+                  <p className="text-[10px] text-gray-400 mt-1">Contract-specified daily rate</p>
+                </div>
+                <div>
+                  <FieldLabel>Risk Days to Cover</FieldLabel>
+                  <input type="number" step="1" min="0" max="365" className={inputCls} value={projectInfo.liquidated_damages_days} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, liquidated_damages_days: parseInt(e.target.value) || 0 } }))} />
+                  <p className="text-[10px] text-gray-400 mt-1">Estimated delay days to include in bid</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -822,6 +902,10 @@ function Step5Results({ state, onDownload, downloading }: {
             <div className="flex justify-between text-xs"><span className="text-gray-400">Overhead</span><span className="text-gray-600">{fmt(cb.indirect_overhead)}</span></div>
             <div className="flex justify-between text-xs"><span className="text-gray-400">Insurance</span><span className="text-gray-600">{fmt(cb.indirect_insurance)}</span></div>
             {cb.indirect_bond > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Bond</span><span className="text-gray-600">{fmt(cb.indirect_bond)}</span></div>}
+            {cb.indirect_prevailing_wage > 0 && <div className="flex justify-between text-xs"><span className="text-amber-500">Prevailing Wage</span><span className="text-gray-600">{fmt(cb.indirect_prevailing_wage)}</span></div>}
+            {cb.indirect_union_labor > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Union Labor</span><span className="text-gray-600">{fmt(cb.indirect_union_labor)}</span></div>}
+            {cb.indirect_union_benefits > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Union Benefits</span><span className="text-gray-600">{fmt(cb.indirect_union_benefits)}</span></div>}
+            {cb.indirect_liquidated_damages > 0 && <div className="flex justify-between text-xs"><span className="text-red-500">Liquidated Damages</span><span className="text-gray-600">{fmt(cb.indirect_liquidated_damages)}</span></div>}
             <div className="border-t border-gray-200 pt-1.5 flex justify-between text-xs"><span className="text-gray-500">Profit</span><span className="text-gray-600">{fmt(cb.markup_profit)}</span></div>
             {cb.markup_escalation > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Escalation</span><span className="text-gray-600">{fmt(cb.markup_escalation)}</span></div>}
             {cb.markup_contingency > 0 && <div className="flex justify-between text-xs"><span className="text-gray-400">Contingency</span><span className="text-gray-600">{fmt(cb.markup_contingency)}</span></div>}

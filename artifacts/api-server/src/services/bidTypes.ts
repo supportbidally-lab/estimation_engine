@@ -13,12 +13,17 @@ export interface BidProjectInfo {
   bond_required: boolean;
   bond_rate: number;
   prevailing_wage: boolean;
+  prevailing_wage_multiplier: number;
   union_labor: boolean;
+  union_labor_multiplier: number;
+  union_benefits_pct: number;
   project_location_city: string;
   project_location_state: string;
   construction_start_date: string;
   installation_date: string;
   liquidated_damages: boolean;
+  liquidated_damages_per_day: number;
+  liquidated_damages_days: number;
   dbe_mbe_wbe: string;
   client_name: string;
   client_email: string;
@@ -185,6 +190,10 @@ export interface CostBuildup {
   indirect_overhead: number;
   indirect_insurance: number;
   indirect_bond: number;
+  indirect_prevailing_wage: number;
+  indirect_union_labor: number;
+  indirect_union_benefits: number;
+  indirect_liquidated_damages: number;
   total_indirect: number;
 
   subtotal_before_markup: number;
