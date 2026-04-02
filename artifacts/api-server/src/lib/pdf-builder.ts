@@ -178,7 +178,7 @@ export async function buildPdf(
 
     doc.fontSize(7).fillColor("rgba(255,255,255,0.5)").text("AWI GOLD PARTNER  ·  EST. 2020", L, 56, { characterSpacing: 1 });
     doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text(
-      "3800 N Lamar Blvd #200, Austin TX 78756  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984",
+      "3800 N Lamar Blvd #200, Austin TX 78756  ·  support@bidally.ai  ·  +1 (512) 547-6984",
       L, 70
     );
 
@@ -543,7 +543,7 @@ export async function buildPdf(
     y = ensureSpace(34, y);
     doc.rect(L, y, PW, 30).fill(NAVY);
     doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text(
-      `A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984  ·  Ref: ${refNum}`,
+      `A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  support@bidally.ai  ·  +1 (512) 547-6984  ·  Ref: ${refNum}`,
       L + 14, y + 10, { width: PW - 28 }
     );
 

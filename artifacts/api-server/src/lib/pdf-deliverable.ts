@@ -145,7 +145,7 @@ function drawHeader(
   doc.fontSize(9).fillColor("rgba(255,255,255,0.4)").text("  by A2Z Millwork Design LLC");
 
   doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text(
-    "3800 N Lamar Blvd #200, Austin TX 78756  ·  estimate@a2zmillwork.com  ·  +1 (512) 547-6984",
+    "3800 N Lamar Blvd #200, Austin TX 78756  ·  support@bidally.ai  ·  +1 (512) 547-6984",
     L, 55
   );
 

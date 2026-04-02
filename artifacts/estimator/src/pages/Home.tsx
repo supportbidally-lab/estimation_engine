@@ -121,7 +121,7 @@ export default function Home() {
             Mode Zero — We're building in the open.
             <span className="hidden sm:inline"> Contributors, analysts & early adopters welcome.</span>
           </span>
-          <a href="mailto:estimate@a2zmillwork.com" className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-white/80 hover:text-white transition-all text-xs font-medium">
+          <a href="mailto:support@bidally.ai" className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-white/80 hover:text-white transition-all text-xs font-medium">
             <Users className="w-3 h-3" />
             Join Us
           </a>
