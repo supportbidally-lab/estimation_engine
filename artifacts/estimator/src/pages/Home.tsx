@@ -16,7 +16,7 @@ import { Button } from "@/components/ui";
 import {
   ArrowRight, Ruler, ClipboardList, MessageSquareWarning, BarChart3,
   ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle,
-  Clock, DollarSign, Shield, Zap, Award, TrendingUp,
+  Clock, DollarSign, Shield, Zap, Award, TrendingUp, FlaskConical, Users,
 } from "lucide-react";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 
@@ -110,6 +110,23 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col bg-background relative">
       <Header />
+
+      <div className="w-full bg-gradient-to-r from-primary via-primary/95 to-primary border-b border-secondary/20">
+        <div className="container mx-auto px-4 py-2.5 flex items-center justify-center gap-3 text-white text-xs md:text-sm">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary/20 border border-secondary/30">
+            <FlaskConical className="w-3 h-3 text-secondary" />
+            <span className="font-bold text-secondary text-[10px] uppercase tracking-wider">Beta</span>
+          </div>
+          <span className="text-white/70">
+            Mode Zero — We're building in the open.
+            <span className="hidden sm:inline"> Contributors, analysts & early adopters welcome.</span>
+          </span>
+          <a href="mailto:estimate@a2zmillwork.com" className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-white/80 hover:text-white transition-all text-xs font-medium">
+            <Users className="w-3 h-3" />
+            Join Us
+          </a>
+        </div>
+      </div>
       
       {state.step === 1 && (
         <>
