@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
 import { Button, Card, CardContent } from "@/components/ui";
 import {
-  Check, X, Loader2, Sparkles, Clock, Zap, Crown, Users,
+  Check, X, Minus, Loader2, Sparkles, Clock, Zap, Crown, Users,
   CreditCard, ArrowRight, Shield, FileText, Mail, Headphones,
   BarChart3, Download, RefreshCw, HelpCircle, ChevronDown,
+  Layers, Palette, Globe, Upload,
 } from "lucide-react";
 
 interface TierDef {
@@ -81,49 +82,85 @@ interface ComparisonRow {
   tooltip?: string;
 }
 
-const comparisonData: ComparisonRow[] = [
-  { label: "Per-Estimate Price", icon: <CreditCard className="w-4 h-4" />, community: "Free (3/wk)", fast_track: "$9.99", elite: "$17.99" },
-  { label: "Monthly Subscription", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$499/mo (60 bids)", elite: "$999/mo (120 bids)" },
-  { label: "Annual Subscription", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$4,990/yr (720 bids)", elite: "$9,990/yr (1,440 bids)" },
-  { label: "Processing Priority", icon: <BarChart3 className="w-4 h-4" />, community: "Standard Queue", fast_track: "Priority Queue", elite: "VIP — Highest Priority" },
-  { label: "Estimated Turnaround", icon: <Clock className="w-4 h-4" />, community: "3-5 hours", fast_track: "15-45 minutes", elite: "15-30 min guaranteed" },
-  { label: "AI-Powered Takeoff", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "Scope of Work", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "RFI Generation", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "Project Intelligence Report", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "Risk Analysis", icon: <Shield className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "Online Bid Creator", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "PDF Downloads", icon: <Download className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "Excel Downloads", icon: <Download className="w-4 h-4" />, community: true, fast_track: true, elite: true },
-  { label: "Bidally AI Branding on PDFs", icon: <Sparkles className="w-4 h-4" />, community: "Yes", fast_track: "Removed", elite: "Removed" },
-  { label: "Premium Formatting", icon: <Sparkles className="w-4 h-4" />, community: false, fast_track: false, elite: true },
-  { label: "Project History & Tracking", icon: <FileText className="w-4 h-4" />, community: "Last 5 projects", fast_track: "Unlimited", elite: "Unlimited" },
-  { label: "Email Delivery", icon: <Mail className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-  { label: "Credits Carry Over (Annual)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: true, elite: true, tooltip: "Unused monthly credits roll over with annual plans" },
-  { label: "Additional Credit Packs", icon: <CreditCard className="w-4 h-4" />, community: false, fast_track: true, elite: true },
-  { label: "Dedicated Support", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true },
+interface ComparisonSection {
+  title: string;
+  rows: ComparisonRow[];
+}
+
+const comparisonSections: ComparisonSection[] = [
+  {
+    title: "Pricing & Volume",
+    rows: [
+      { label: "Per-Estimate Price", icon: <CreditCard className="w-4 h-4" />, community: "Free (3/wk)", fast_track: "$9.99", elite: "$17.99" },
+      { label: "Monthly Plan", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$499/mo · 60 bids", elite: "$999/mo · 120 bids" },
+      { label: "Annual Plan (Save 17%)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$4,990/yr · 720 bids", elite: "$9,990/yr · 1,440 bids" },
+      { label: "Cost Per Bid (Monthly)", icon: <BarChart3 className="w-4 h-4" />, community: "$0.00", fast_track: "$8.32/bid", elite: "$8.33/bid", tooltip: "Subscription plan price divided by included bids" },
+      { label: "Additional Credit Packs", icon: <CreditCard className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+      { label: "Credits Carry Over (Annual)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: true, elite: true, tooltip: "Unused monthly credits roll over with annual plans — never lose what you paid for" },
+    ],
+  },
+  {
+    title: "Speed & Processing",
+    rows: [
+      { label: "Processing Queue", icon: <BarChart3 className="w-4 h-4" />, community: "Shared Queue", fast_track: "Priority Lane", elite: "VIP — Top of Queue" },
+      { label: "Estimated Turnaround", icon: <Clock className="w-4 h-4" />, community: "3-5 hours", fast_track: "15-45 minutes", elite: "15-30 min guaranteed" },
+      { label: "Multi-Project Batch Upload", icon: <Upload className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Upload multiple plan sets at once — processed in parallel" },
+    ],
+  },
+  {
+    title: "AI Analysis & Reports",
+    rows: [
+      { label: "AI-Powered Takeoff", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+      { label: "Scope of Work Extraction", icon: <FileText className="w-4 h-4" />, community: "Summary only", fast_track: "Full detailed scope", elite: "Full detailed scope" },
+      { label: "Online Bid Creator", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+      { label: "RFI Log Generation", icon: <FileText className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+      { label: "Risk Analysis", icon: <Shield className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+      { label: "Project Intelligence Report", icon: <FileText className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+    ],
+  },
+  {
+    title: "Downloads & Delivery",
+    rows: [
+      { label: "PDF Downloads", icon: <Download className="w-4 h-4" />, community: "Basic format", fast_track: "Professional format", elite: "Premium format" },
+      { label: "Excel / CSV Downloads", icon: <Download className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+      { label: "Email Delivery of Reports", icon: <Mail className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+      { label: "Bidally AI Branding on PDFs", icon: <Sparkles className="w-4 h-4" />, community: "Included", fast_track: "Removed", elite: "Removed" },
+      { label: "Premium PDF Formatting", icon: <Palette className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Enhanced typography, custom layouts, and polished presentation" },
+      { label: "Custom Company Branding", icon: <Palette className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Your logo, colors, and contact info on every report" },
+    ],
+  },
+  {
+    title: "Account & Support",
+    rows: [
+      { label: "Project History", icon: <Layers className="w-4 h-4" />, community: "Last 5 projects", fast_track: "Unlimited", elite: "Unlimited" },
+      { label: "API Access", icon: <Globe className="w-4 h-4" />, community: false, fast_track: false, elite: true, tooltip: "Programmatic access to submit plans and retrieve estimates via REST API" },
+      { label: "Email Support", icon: <Mail className="w-4 h-4" />, community: "Community forum", fast_track: "Priority email", elite: "Priority email" },
+      { label: "Phone Support", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true },
+      { label: "Dedicated Account Manager", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true },
+    ],
+  },
 ];
 
 const faqs = [
   {
+    q: "What do I get with the free Community Queue?",
+    a: "Community Queue gives you 3 estimates per week with AI-powered takeoff, scope summary, and a basic PDF report. It's a great way to try the platform. For full reports including RFI logs, risk analysis, Excel downloads, and faster turnaround, upgrade to Fast Track or Elite Club.",
+  },
+  {
+    q: "What's the difference between Fast Track and Elite Club?",
+    a: "Fast Track gives you priority processing (15-45 min), full report suite with Excel/CSV, RFI generation, risk analysis, and project intelligence reports. Elite Club adds guaranteed 15-30 minute turnaround, premium PDF formatting, your company branding on reports, multi-project batch uploads, API access, and a dedicated account manager.",
+  },
+  {
     q: "Can I switch tiers at any time?",
-    a: "Absolutely. You can upgrade or downgrade at any point. When you upgrade, you immediately get access to the faster processing queue. Any existing credits remain valid.",
+    a: "Absolutely. You can upgrade or downgrade at any point. When you upgrade, you immediately unlock the full feature set of that tier. Any existing credits remain valid and usable.",
   },
   {
     q: "What happens to unused credits?",
-    a: "On monthly plans, unused credits expire at the end of the billing period. On annual plans, unused credits carry over month-to-month and only expire at your annual renewal.",
-  },
-  {
-    q: "Do free Community Queue bids expire?",
-    a: "Free bids reset every Monday at midnight UTC. You get 3 fresh bids each week regardless of whether you used the previous week's allocation.",
+    a: "On monthly plans, unused credits expire at the end of the billing period. On annual plans, unused credits carry over month-to-month and only expire at your annual renewal — you never lose what you paid for.",
   },
   {
     q: "Can I buy a single estimate without a subscription?",
-    a: "Yes! Both Fast Track ($9.99) and Elite Club ($17.99) offer pay-per-bid options. No commitment needed — just purchase and use when you need priority processing.",
-  },
-  {
-    q: "What's included in every estimate?",
-    a: "Every tier includes full AI analysis: scope extraction, quantity takeoff, material scheduling, risk analysis, and professional PDF and Excel reports. The difference is processing speed, formatting, and support.",
+    a: "Yes! Both Fast Track ($9.99) and Elite Club ($17.99) offer pay-per-bid options with no commitment. You get all the features of that tier for that single estimate. Subscriptions offer better value if you process multiple estimates per month.",
   },
   {
     q: "Is there a refund policy?",
@@ -504,9 +541,7 @@ export default function Pricing() {
             <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
-                  <th className="text-left py-4 pr-4 w-[40%]">
-                    <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Feature</span>
-                  </th>
+                  <th className="text-left py-4 pr-4 w-[40%]" />
                   {(["community", "fast_track", "elite"] as const).map(slug => {
                     const accent = tierAccent[slug];
                     const name = slug === "community" ? "Community" : slug === "fast_track" ? "Fast Track" : "Elite Club";
@@ -524,51 +559,62 @@ export default function Pricing() {
                 </tr>
               </thead>
               <tbody>
-                {comparisonData.map((row, idx) => (
-                  <tr key={idx} className={idx % 2 === 0 ? "bg-muted/20" : ""}>
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground shrink-0">{row.icon}</span>
-                        <span className="text-sm text-foreground font-medium">{row.label}</span>
-                        {row.tooltip && (
-                          <span className="group relative">
-                            <button type="button" aria-label={row.tooltip} className="inline-flex focus:outline-none focus:ring-2 focus:ring-secondary/30 rounded-full">
-                              <HelpCircle className="w-3.5 h-3.5 text-muted-foreground/50 cursor-help" />
-                            </button>
-                            <span role="tooltip" className="hidden group-hover:block group-focus-within:block absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 rounded-lg bg-primary text-white text-xs w-48 text-center shadow-lg z-20">
-                              {row.tooltip}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    {(["community", "fast_track", "elite"] as const).map(slug => {
-                      const val = row[slug];
-                      return (
-                        <td key={slug} className="py-3 px-3 text-center">
-                          {typeof val === "boolean" ? (
-                            val ? (
-                              <div className="w-6 h-6 rounded-full bg-secondary/15 flex items-center justify-center mx-auto">
-                                <Check className="w-3.5 h-3.5 text-secondary" />
-                              </div>
-                            ) : (
-                              <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto">
-                                <X className="w-3 h-3 text-muted-foreground/40" />
-                              </div>
-                            )
-                          ) : (
-                            <span className={`text-xs font-medium ${
-                              val === "Removed" ? "text-secondary" :
-                              val.includes("VIP") || val.includes("guaranteed") ? "text-primary font-bold" :
-                              "text-muted-foreground"
-                            }`}>
-                              {val}
-                            </span>
-                          )}
+                {comparisonSections.map((section, sIdx) => (
+                  <React.Fragment key={`section-${sIdx}`}>
+                    <tr>
+                      <td colSpan={4} className="pt-6 pb-2">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary/60">{section.title}</span>
+                        <div className="h-px bg-border mt-1.5" />
+                      </td>
+                    </tr>
+                    {section.rows.map((row, rIdx) => (
+                      <tr key={`${sIdx}-${rIdx}`} className={rIdx % 2 === 0 ? "bg-muted/20" : ""}>
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground shrink-0">{row.icon}</span>
+                            <span className="text-sm text-foreground font-medium">{row.label}</span>
+                            {row.tooltip && (
+                              <span className="group relative">
+                                <button type="button" aria-label={row.tooltip} className="inline-flex focus:outline-none focus:ring-2 focus:ring-secondary/30 rounded-full">
+                                  <HelpCircle className="w-3.5 h-3.5 text-muted-foreground/50 cursor-help" />
+                                </button>
+                                <span role="tooltip" className="hidden group-hover:block group-focus-within:block absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 rounded-lg bg-primary text-white text-xs w-48 text-center shadow-lg z-20">
+                                  {row.tooltip}
+                                </span>
+                              </span>
+                            )}
+                          </div>
                         </td>
-                      );
-                    })}
-                  </tr>
+                        {(["community", "fast_track", "elite"] as const).map(slug => {
+                          const val = row[slug];
+                          return (
+                            <td key={slug} className="py-3 px-3 text-center">
+                              {typeof val === "boolean" ? (
+                                val ? (
+                                  <div className="w-6 h-6 rounded-full bg-secondary/15 flex items-center justify-center mx-auto">
+                                    <Check className="w-3.5 h-3.5 text-secondary" />
+                                  </div>
+                                ) : (
+                                  <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto">
+                                    <Minus className="w-3 h-3 text-muted-foreground/30" />
+                                  </div>
+                                )
+                              ) : (
+                                <span className={`text-xs font-medium ${
+                                  val === "Removed" ? "text-secondary font-semibold" :
+                                  val === "Included" || val === "Shared Queue" || val === "Summary only" || val === "Basic format" || val === "Community forum" || val === "Last 5 projects" || val === "$0.00" ? "text-muted-foreground/60" :
+                                  (val.includes("VIP") || val.includes("guaranteed") || val.includes("Premium") || val.includes("Dedicated")) ? "text-primary font-bold" :
+                                  "text-foreground"
+                                }`}>
+                                  {val}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
