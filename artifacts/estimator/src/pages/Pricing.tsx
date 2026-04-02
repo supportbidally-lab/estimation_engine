@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
 import { Button, Card, CardContent } from "@/components/ui";
+import { Disclaimer } from "@/components/ui/Disclaimer";
 import {
   Check, X, Minus, Loader2, Sparkles, Clock, Zap, Crown, Users,
   CreditCard, ArrowRight, Shield, FileText, Mail, Headphones,
@@ -723,6 +724,7 @@ export default function Pricing() {
             </Button>
             <span className="text-white/40 text-xs">No credit card required for free tier</span>
           </div>
+          <Disclaimer variant="dark-subtle" className="mt-8 max-w-lg" />
         </div>
       </section>
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card, CardContent } from "@/components/ui";
-import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle, UserPlus, Zap, FileText, Shield, BarChart3, Lock } from "lucide-react";
+import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle, UserPlus, Zap, FileText, Shield, BarChart3, Lock, Info } from "lucide-react";
 import { WaitingAnimation } from "./WaitingAnimation";
 import type { FileData, ProjectInfo, ScopeData } from "@workspace/api-client-react";
 
@@ -250,6 +250,13 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
                     <p className="text-sm text-white/70 leading-relaxed italic">{scopeData.projectCrux}</p>
                   </div>
                 )}
+
+                <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+                  <Info className="w-4 h-4 text-secondary/60 shrink-0 mt-0.5" />
+                  <p className="text-[10.5px] text-white/40 leading-relaxed">
+                    <span className="font-semibold text-secondary/70">Note:</span> AI-extracted scope is a powerful starting point — not a final estimate. Have your estimator cross-check quantities and specs before bidding.
+                  </p>
+                </div>
               </motion.div>
             </AnimatePresence>
           )}

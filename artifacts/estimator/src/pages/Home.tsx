@@ -18,6 +18,7 @@ import {
   ShieldAlert, CheckCircle, FileCheck, MapPin, FileEdit, MessageCircle,
   Clock, DollarSign, Shield, Zap, Award, TrendingUp,
 } from "lucide-react";
+import { Disclaimer } from "@/components/ui/Disclaimer";
 
 export type WizardState = {
   step: number;
@@ -291,6 +292,8 @@ export default function Home() {
                   <p className="text-[11px] text-white/25 mt-4 font-mono">
                     No credit card &middot; No signup required &middot; Results in minutes
                   </p>
+
+                  <Disclaimer variant="dark-subtle" className="mt-8" />
                 </div>
               </div>
             </div>
