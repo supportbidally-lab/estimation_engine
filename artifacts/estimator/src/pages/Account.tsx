@@ -7,6 +7,7 @@ import {
   User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
   ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
   SlidersHorizontal, Calculator, Workflow, Upload, Palette, Ruler, Paintbrush,
+  Shield,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -158,6 +159,22 @@ export default function Account() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm text-primary flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-secondary" /> Verification
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Verify your email and phone number for account security and trusted bidding.
+                </p>
+                <Link href="/verify">
+                  <Button variant="ghost" size="sm" className="w-full gap-1.5 text-xs">
+                    <Shield className="w-3 h-3" /> Verify Identity
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
 

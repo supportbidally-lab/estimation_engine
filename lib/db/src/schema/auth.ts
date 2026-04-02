@@ -22,9 +22,27 @@ export const usersTable = pgTable("users", {
   tier: varchar("tier").notNull().default("community"),
   freeBidsUsedThisWeek: integer("free_bids_used_this_week").notNull().default(0),
   freeBidsWeekStart: timestamp("free_bids_week_start", { withTimezone: true }),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  phoneNumber: varchar("phone_number"),
+  phoneVerified: boolean("phone_verified").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
+
+export const verificationCodesTable = pgTable("verification_codes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => usersTable.id),
+  type: varchar("type").notNull(),
+  target: varchar("target").notNull(),
+  code: varchar("code").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  verified: boolean("verified").notNull().default(false),
+  attempts: integer("attempts").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("idx_verification_codes_user").on(table.userId),
+  index("idx_verification_codes_target").on(table.target),
+]);
 
 export const userCreditsTable = pgTable("user_credits", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -383,3 +401,5 @@ export type BidTemplate = typeof bidTemplatesTable.$inferSelect;
 export type InsertBidTemplate = typeof bidTemplatesTable.$inferInsert;
 export type ServiceTemplate = typeof serviceTemplatesTable.$inferSelect;
 export type InsertServiceTemplate = typeof serviceTemplatesTable.$inferInsert;
+export type VerificationCode = typeof verificationCodesTable.$inferSelect;
+export type InsertVerificationCode = typeof verificationCodesTable.$inferInsert;

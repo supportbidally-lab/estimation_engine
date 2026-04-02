@@ -21,6 +21,7 @@ import PricingDatabases from "@/pages/PricingDatabases";
 import BidTemplates from "@/pages/BidTemplates";
 import ServiceTemplates from "@/pages/ServiceTemplates";
 import CompanyBranding from "@/pages/CompanyBranding";
+import Verification from "@/pages/Verification";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -55,6 +56,7 @@ function Router() {
       <Route path="/bid-templates" component={BidTemplates} />
       <Route path="/service-templates" component={ServiceTemplates} />
       <Route path="/branding" component={CompanyBranding} />
+      <Route path="/verify" component={Verification} />
       <Route component={NotFound} />
     </Switch>
   );
