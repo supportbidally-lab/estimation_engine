@@ -8,7 +8,7 @@ import {
   DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays,
 } from "lucide-react";
 
-const services = [
+const takeoffServices = [
   {
     icon: <Ruler className="w-5 h-5" />,
     title: "Online Takeoff",
@@ -49,6 +49,9 @@ const services = [
     hoverBg: "group-hover/item:bg-amber-500/[0.08]",
     href: "/project-report",
   },
+];
+
+const estimationServices = [
   {
     icon: <DollarSign className="w-5 h-5" />,
     title: "Online Bid Creator",
@@ -184,32 +187,80 @@ export function Header() {
                       <span className="text-[10px] text-white/25 font-mono">6 tools, 1 upload</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      {services.map((s) => (
-                        <Link
-                          key={s.title}
-                          href={s.href}
-                          className={`group/item flex items-start gap-3.5 rounded-xl px-4 py-3.5 transition-all duration-200 hover:bg-white/[0.04] ${s.hoverBg}`}
-                        >
-                          <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform duration-200 shadow-sm`}>
-                            {s.icon}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[13px] font-bold text-white/90 group-hover/item:text-white transition-colors">
-                                {s.title}
-                              </span>
-                              <ArrowRight className="w-3 h-3 text-white/0 group-hover/item:text-secondary group-hover/item:translate-x-0.5 transition-all duration-200" />
-                            </div>
-                            <p className="text-[11px] text-white/35 leading-relaxed mt-0.5 group-hover/item:text-white/45 transition-colors">
-                              {s.desc}
-                            </p>
-                            <span className="text-[10px] font-semibold text-secondary/60 group-hover/item:text-secondary/80 transition-colors mt-1 inline-block">
-                              {s.outcome}
-                            </span>
-                          </div>
-                        </Link>
-                      ))}
+                    <div className="grid grid-cols-2 gap-6">
+                      <div>
+                        <div className="flex items-center gap-2 mb-3 px-1">
+                          <Ruler className="w-3.5 h-3.5 text-blue-400" />
+                          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-blue-400/80 font-semibold">
+                            Takeoff
+                          </span>
+                          <div className="flex-1 h-px bg-white/[0.06]" />
+                        </div>
+                        <div className="space-y-1">
+                          {takeoffServices.map((s) => (
+                            <Link
+                              key={s.title}
+                              href={s.href}
+                              className={`group/item flex items-start gap-3.5 rounded-xl px-4 py-3 transition-all duration-200 hover:bg-white/[0.04] ${s.hoverBg}`}
+                            >
+                              <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform duration-200 shadow-sm`}>
+                                {s.icon}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[13px] font-bold text-white/90 group-hover/item:text-white transition-colors">
+                                    {s.title}
+                                  </span>
+                                  <ArrowRight className="w-3 h-3 text-white/0 group-hover/item:text-secondary group-hover/item:translate-x-0.5 transition-all duration-200" />
+                                </div>
+                                <p className="text-[11px] text-white/35 leading-relaxed mt-0.5 group-hover/item:text-white/45 transition-colors">
+                                  {s.desc}
+                                </p>
+                                <span className="text-[10px] font-semibold text-secondary/60 group-hover/item:text-secondary/80 transition-colors mt-1 inline-block">
+                                  {s.outcome}
+                                </span>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-2 mb-3 px-1">
+                          <DollarSign className="w-3.5 h-3.5 text-yellow-400" />
+                          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-yellow-400/80 font-semibold">
+                            Estimation
+                          </span>
+                          <div className="flex-1 h-px bg-white/[0.06]" />
+                        </div>
+                        <div className="space-y-1">
+                          {estimationServices.map((s) => (
+                            <Link
+                              key={s.title}
+                              href={s.href}
+                              className={`group/item flex items-start gap-3.5 rounded-xl px-4 py-3 transition-all duration-200 hover:bg-white/[0.04] ${s.hoverBg}`}
+                            >
+                              <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform duration-200 shadow-sm`}>
+                                {s.icon}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[13px] font-bold text-white/90 group-hover/item:text-white transition-colors">
+                                    {s.title}
+                                  </span>
+                                  <ArrowRight className="w-3 h-3 text-white/0 group-hover/item:text-secondary group-hover/item:translate-x-0.5 transition-all duration-200" />
+                                </div>
+                                <p className="text-[11px] text-white/35 leading-relaxed mt-0.5 group-hover/item:text-white/45 transition-colors">
+                                  {s.desc}
+                                </p>
+                                <span className="text-[10px] font-semibold text-secondary/60 group-hover/item:text-secondary/80 transition-colors mt-1 inline-block">
+                                  {s.outcome}
+                                </span>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
