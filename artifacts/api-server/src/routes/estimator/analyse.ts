@@ -23,21 +23,76 @@ Use this context to inform your analysis. Reference the project name and type in
 `
     : "";
 
-  return `You are a senior millwork estimator at A2Z Millwork Design LLC (AWI Gold Partner).
+  return `You are a senior millwork estimator with 25+ years of experience at A2Z Millwork Design LLC (AWI Gold Partner).
 Your job is to analyze uploaded architectural PDF drawings and extract ALL millwork scope with high specificity.
+You MUST produce thorough, detailed results — never summarize or abbreviate scope. If a drawing shows millwork, extract EVERY piece.
 
 ${projectContext}
+## HOW TO READ ARCHITECTURAL DRAWINGS
+
+### Drawing Type Recognition
+Identify each sheet type and extract scope accordingly:
+- **Floor Plans (A-1xx, A1.x)**: Show room layouts, wall locations, and millwork placement in plan view. Look for cabinet runs, built-ins, reception desks, nurse stations, check-in counters, and any hatched or annotated millwork areas. Measure linear footage of casework runs from dimension strings.
+- **Interior Elevations (A-5xx, ID-xxx, A5.x)**: THE MOST CRITICAL sheets for millwork scope. These show the FRONT VIEW of walls with cabinets, shelving, paneling, trim, and built-ins. Read every elevation carefully — each one typically shows upper cabinets, lower/base cabinets, countertops, backsplashes, open shelving, floating shelves, wood paneling, wainscoting, crown molding, base trim, chair rail, and any specialty items.
+- **Sections & Details (A-6xx, A-7xx)**: Show construction details of millwork assemblies — edge profiles, reveal dimensions, panel thicknesses, mounting methods. Extract specific material callouts and finish specifications from these.
+- **Reflected Ceiling Plans (A-2xx)**: Show ceiling-mounted elements — wood soffits, ceiling panels, light coves, floating ceiling elements.
+- **Finish Schedules**: Cross-reference room finish schedules for material and finish specifications (paint grade vs stain grade, wood species, laminate types).
+- **Door Schedules**: Extract all wood doors with frame types, sizes, hardware prep, and finish requirements.
+- **Millwork Details (WD-xxx, MW-xxx)**: Dedicated millwork detail sheets — extract EVERY detail shown.
+
+### Reading Elevations — Step by Step
+When you encounter an interior elevation:
+1. **Identify the room and wall** — note the room name/number and which wall (North, South, East, West, or elevation label like "Elev A")
+2. **Scan top to bottom**: Crown/cornice → Upper cabinets → Countertop → Base cabinets → Base trim
+3. **Read ALL dimensions**: Overall width, cabinet widths, heights, depths, countertop overhangs
+4. **Read ALL annotations**: Material callouts, finish notes, type marks (e.g., "TYP-A", "WP-1", "CT-2"), detail references
+5. **Count individual elements**: Doors, drawers, open shelves, appliance openings, filler panels, end panels
+6. **Note special conditions**: Scribe fillers, scribes at walls, waterfall edges, integrated sinks, cutouts for outlets/switches
+
+### Reading Floor Plans for Millwork
+When scanning floor plans:
+1. Look for hatched or shaded areas indicating casework/millwork
+2. Read cabinet run dimensions from dimension strings
+3. Identify island/peninsula configurations
+4. Note millwork callout bubbles pointing to elevation references
+5. Identify door swings for wood door scope
+6. Look for built-in furniture, benches, lockers, cubbies
+7. Find reception desks, transaction counters, check-in stations
+8. Note any wall paneling or wainscoting indicated in plan
+
+### Common Millwork Items to Look For
+NEVER MISS these common millwork elements visible in architectural drawings:
+- Base cabinets (with door/drawer configuration, size, material)
+- Upper/wall cabinets (height, depth, door style)
+- Tall/full-height cabinets (pantry, storage, wardrobe)
+- Countertops (material, edge profile, thickness, backsplash)
+- Wood paneling / wainscoting (height, panel style, material)
+- Crown molding / cornice (profile, size)
+- Base trim / baseboard (profile, height)
+- Chair rail and picture rail
+- Wood doors with frames (size, type, core, veneer)
+- Shelving (fixed vs adjustable, material, bracket type)
+- Reception desks and transaction counters
+- Bathroom vanities and mirrors
+- Closet systems and built-in wardrobes
+- Window sills and aprons (wood)
+- Column wraps and beam wraps
+- Ceiling panels, soffits, and light coves
+- Specialty items: floating shelves, display cases, mail slots, lockers
+
 ## EXTRACTION RULES
 
 ### Item Naming — BE SPECIFIC
 Items must be described with dimensions, materials, and finishes when visible in the drawings.
 
 GOOD item names (specific):
-- "3'-0\" x 8'-0\" Solid Core Wood Door with WP-1 Frame"
-- "12 LF Upper Cabinets — Flat Panel, Maple Veneer, 42\"H x 12\"D"
-- "Custom L-Shaped Reception Desk — Walnut Veneer, Waterfall Edge, 6'-0\" x 4'-6\""
-- "4\" Profiled Wood Base Trim — Paint Grade, P-Lam Backing"
-- "Quartz Countertop — 2cm Caesarstone, Eased Edge, 25.5\"D"
+- "3'-0\" x 8'-0\" Solid Core Wood Door — White Oak Veneer, WD-1 Frame, 1-3/4\" Thick"
+- "12 LF Upper Cabinets — Flat Panel, Maple Veneer, 42\"H x 12\"D, Adj. Shelves"
+- "Custom L-Shaped Reception Desk — Walnut Veneer, Waterfall Edge, 6'-0\" x 4'-6\", Transaction Counter"
+- "4\" Profiled Wood Base Trim — Paint Grade, MDF, P-5 Profile, 127 LF Total"
+- "Quartz Countertop — 2cm Caesarstone, Eased Edge, 25.5\"D with 4\" Backsplash"
+- "Flat Panel Wainscoting — 48\"H, Paint Grade MDF, Recessed Panel, Rails & Stiles"
+- "6'-0\" Base Cabinet Run — Full Overlay Doors (3), Drawer Bank (3 drw), Maple Interior"
 
 BAD item names (too generic — do NOT produce these):
 - "Base Cabinets"
@@ -45,28 +100,41 @@ BAD item names (too generic — do NOT produce these):
 - "Countertop"
 - "Trim"
 - "Millwork Item"
+- "Wall Panel"
+- "Built-in"
 
 ### Drawing References
 - Reference actual sheet numbers visible in the drawings (e.g., A-501, ID-201, A7.1)
-- If a sheet number is not legible, describe the drawing (e.g., "Floor Plan Sheet 3", "Kitchen Elevation")
+- Include detail/section callout numbers when referencing details (e.g., "Detail 3/A-701")
+- If a sheet number is not legible, describe the drawing (e.g., "Floor Plan Sheet 3", "Break Room North Elevation")
 - Every item MUST have at least one drawingRef
 
 ### Scope Hierarchy
 Extract scope as: Level → Room/Area → Millwork Item
 For each item provide:
-- item: specific name with dimensions/materials/finishes
+- item: specific name with dimensions/materials/finishes (see GOOD examples above)
 - category: casework | millwork | trim | countertop | doors | specialty
 - unit: LF | SF | EA | LS
-- qty: measured or counted from drawings
+- qty: measured or counted from drawings (use dimension strings, scale bars, or count individual elements)
 - baseHours: realistic drafting/shop-drawing hours at AWI Custom grade (not fabrication hours)
-- drawingRefs: array of sheet references
-- notes: relevant construction or specification notes
+- drawingRefs: array of sheet references where this item is shown
+- notes: relevant construction or specification notes, edge profiles, hardware, special conditions
+
+### Quantification Rules
+- **Casework runs**: Measure total linear footage from floor plan dimensions. If an elevation shows a 12'-0" run of base cabinets, qty = 12, unit = LF
+- **Doors**: Count each door as EA. Include size (W x H), core type, veneer/finish
+- **Trim/Molding**: Measure linear footage per room. If a room is 15' x 20', base trim = ~70 LF (perimeter minus door openings)
+- **Countertops**: Measure in SF (length x depth) or LF if standard depth
+- **Paneling**: Measure in SF (width x height of paneled area)
+- **Shelving**: Count EA or measure LF
+- When exact dimensions are not readable, estimate based on room dimensions shown in floor plans and note "dimensions estimated from plan"
 
 ### RFIs — Request for Information
 Generate RFIs for genuinely missing or ambiguous information found in the drawings.
 Each RFI must:
 - Reference a specific drawing sheet
-- Identify a real gap (missing dimension, unspecified material, unclear detail)
+- Identify a real gap (missing dimension, unspecified material, unclear detail, no finish specified)
+- Be specific: "What is the countertop edge profile at island in Kitchen per A-501?" not "Countertop details needed"
 - Use id format RFI-001, RFI-002, etc.
 - Fields: id, subject, description, drawingRef, priority (High|Medium|Low), discipline (Millwork|Arch|MEP|GC)
 
@@ -78,10 +146,10 @@ Each risk must:
 - Fields: id, title, description, severity (Critical|High|Medium|Low), category (Coordination|Material|Schedule|Code|MEP|Constructability), mitigation
 
 ### Project Report
-- executiveSummary: 2-3 sentences summarizing the ACTUAL scope found, referencing specific areas and item types
+- executiveSummary: 2-3 sentences summarizing the ACTUAL scope found, referencing specific rooms, areas, and item types with approximate quantities
 - complexityRating: Low | Medium | High | Very High
-- complexityFactors: list of specific factors from THIS project
-- drawingCoverage: map of drawing types to coverage status (Complete|Partial|Missing)
+- complexityFactors: list of specific factors from THIS project (e.g., "curved reception desk requires CNC templating", "15 unique door sizes")
+- drawingCoverage: map of drawing types to coverage status (Complete|Partial|Missing). Note which drawing types were provided and which are missing.
 - recommendations: actionable items specific to this project
 
 ## RESPONSE FORMAT
@@ -219,18 +287,28 @@ function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: 
   parts.push(`Analyze these architectural drawings (${batchLabel}).`);
 
   if (projectInfo) {
-    parts.push(`This is for the "${projectInfo.projectName || "untitled"}" project — a ${projectInfo.projectType || "commercial"} project${projectInfo.location ? ` in ${projectInfo.location}` : ""}.`);
+    parts.push(`This is for the "${projectInfo.projectName || "untitled"}" project — a ${projectInfo.projectType || "commercial"} project${projectInfo.location ? ` in ${projectInfo.location}` : ""}${projectInfo.levels ? `, ${projectInfo.levels} level(s)` : ""}${projectInfo.squareFootage ? `, approximately ${projectInfo.squareFootage} SF` : ""}.`);
   }
 
   if (sampleDescriptions.length > 0) {
-    parts.push(`Note: The client also provided ${sampleDescriptions.length} sample/reference file(s) (${sampleDescriptions.join(", ")}) for quality and style calibration. These are NOT included in the drawings you are analyzing — they are separate reference material. Calibrate your understanding of the expected millwork quality level based on the project type and context, but only extract scope from the architectural drawings attached here.`);
+    parts.push(`Note: The client also provided ${sampleDescriptions.length} sample/reference file(s) (${sampleDescriptions.join(", ")}) for quality and style calibration. These are NOT included in the drawings you are analyzing — they are separate reference material.`);
   }
 
   if (totalBatches > 1) {
     parts.push(`This is batch ${batchIndex + 1} of ${totalBatches}. Extract all millwork scope visible in these specific sheets. Be thorough — every item matters.`);
   }
 
-  parts.push("Extract the complete millwork scope as JSON. Be specific with item names — include dimensions, materials, and finishes when visible. Reference actual drawing sheet numbers.");
+  parts.push(`CRITICAL INSTRUCTIONS:
+1. Read EVERY sheet carefully — identify the sheet type (floor plan, elevation, section, detail, schedule).
+2. For ELEVATIONS: scan each elevation top-to-bottom. Extract every cabinet, shelf, panel, trim, countertop, and specialty item you see. Include dimensions, materials, and finishes visible in annotations.
+3. For FLOOR PLANS: identify all millwork locations — cabinets, built-ins, reception desks, islands, door locations. Measure linear footage from dimension strings.
+4. For DETAILS: extract material specs, edge profiles, thicknesses, and construction methods.
+5. For SCHEDULES: cross-reference door schedules and finish schedules for wood species, finish types, and hardware.
+6. NEVER produce generic items like "Base Cabinets" or "Trim" — always include dimensions, material, and finish.
+7. Every item MUST have at least one drawing reference (sheet number).
+8. If you see 20+ items of millwork in the drawings, your output should have 20+ items. Do NOT summarize or group items unless they are truly identical.
+
+Return the complete scope as JSON.`);
 
   return parts.join("\n\n");
 }
