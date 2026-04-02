@@ -18,6 +18,7 @@ import { pricingDatabasesRouter } from "./pricingDatabases";
 import { bidTemplatesRouter } from "./bidTemplates";
 import { serviceTemplatesRouter } from "./serviceTemplates";
 import { verificationRouter } from "./verification";
+import { accountRouter } from "./account";
 
 const router: IRouter = Router();
 
@@ -37,6 +38,7 @@ router.use("/pricing-db", pricingDatabasesRouter);
 router.use("/bid-templates", bidTemplatesRouter);
 router.use("/service-templates", serviceTemplatesRouter);
 router.use("/verify", verificationRouter);
+router.use("/account", accountRouter);
 router.use(projectsRouter);
 router.use(companyProfileRouter);
 router.use(customParametersRouter);

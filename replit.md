@@ -28,6 +28,7 @@ The frontend (`artifacts/estimator`) features a premium design with a Navy, Gold
 -   **File Upload**: `multer` for multipart form data.
 -   **Report Generation**: `pdfkit` and `exceljs` for PDF/Excel reports.
 -   **Authentication**: Replit OIDC for user login.
+-   **Account Management**: Comprehensive tabbed account dashboard (Overview, Billing & Plans, Usage, Security, Settings) with Stripe billing portal integration, credit tracking, session management, profile editing, and transaction history.
 
 ## Feature Specifications
 
