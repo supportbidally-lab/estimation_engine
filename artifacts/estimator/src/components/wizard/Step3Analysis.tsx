@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card, CardContent } from "@/components/ui";
-import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle, UserPlus, Zap, FileText, Shield, BarChart3, Lock } from "lucide-react";
 import { WaitingAnimation } from "./WaitingAnimation";
 import type { FileData, ProjectInfo, ScopeData } from "@workspace/api-client-react";
 
@@ -26,6 +27,7 @@ const progressStages = [
 ];
 
 export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onBack }: Step3AnalysisProps) {
+  const { isAuthenticated, login } = useAuth();
   const [scopeData, setScopeData] = useState<ScopeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -254,6 +256,89 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
         </CardContent>
       </Card>
 
+      {isComplete && scopeData && !isAuthenticated && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          <Card className="border-secondary/30 bg-gradient-to-br from-amber-50/80 via-white to-white shadow-lg overflow-hidden">
+            <div className="h-1 w-full gold-gradient" />
+            <CardContent className="p-6 md:p-8">
+              <div className="flex flex-col md:flex-row items-start gap-6">
+                <div className="w-14 h-14 rounded-2xl bg-secondary/10 border border-secondary/20 flex items-center justify-center shrink-0">
+                  <UserPlus className="w-7 h-7 text-secondary" />
+                </div>
+                <div className="flex-1 space-y-4">
+                  <div>
+                    <h3 className="text-xl font-display font-bold text-primary">
+                      Unlock Your Full Analysis
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                      You're seeing a <strong>summary-level scope</strong> right now. Create a free account to unlock a
+                      more precise, tailored estimate with every detail your bid needs.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-secondary/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <FileText className="w-3.5 h-3.5 text-secondary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-primary leading-tight">Full Detailed Scope</p>
+                        <p className="text-[11px] text-muted-foreground">Item-level breakdown with quantities & dimensions</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-secondary/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <Shield className="w-3.5 h-3.5 text-secondary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-primary leading-tight">RFI & Risk Reports</p>
+                        <p className="text-[11px] text-muted-foreground">Auto-generated RFI log and risk mitigation</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-secondary/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <BarChart3 className="w-3.5 h-3.5 text-secondary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-primary leading-tight">Project Intelligence</p>
+                        <p className="text-[11px] text-muted-foreground">Complexity rating, coverage matrix & recommendations</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-secondary/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <Zap className="w-3.5 h-3.5 text-secondary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-primary leading-tight">Priority Processing</p>
+                        <p className="text-[11px] text-muted-foreground">Skip the queue with Fast Track or Elite plans</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-2">
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      onClick={login}
+                      className="group px-8 font-semibold shadow-md shadow-secondary/20"
+                    >
+                      <Lock className="w-4 h-4 mr-2" />
+                      Create Free Account
+                      <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                    <span className="text-[11px] text-muted-foreground">
+                      Free forever — 3 estimates/week included
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
       {isComplete && scopeData && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -263,9 +348,14 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
           <Button variant="outline" size="lg" onClick={onBack}>
             <ArrowLeft className="mr-2 w-5 h-5" /> Back
           </Button>
-          <Button size="lg" variant="secondary" onClick={() => onNext(scopeData)} className="group px-8 font-semibold shadow-md shadow-secondary/20">
-            Confirm Parameters <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </Button>
+          <div className="flex items-center gap-3">
+            {!isAuthenticated && (
+              <span className="text-xs text-muted-foreground hidden md:block">Continuing as guest (summary only)</span>
+            )}
+            <Button size="lg" variant="secondary" onClick={() => onNext(scopeData)} className="group px-8 font-semibold shadow-md shadow-secondary/20">
+              {isAuthenticated ? "Confirm Parameters" : "Continue as Guest"} <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            </Button>
+          </div>
         </motion.div>
       )}
     </div>

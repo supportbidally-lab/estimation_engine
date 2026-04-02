@@ -56,7 +56,14 @@ Three tiers control bid priority in the DB-backed job queue (lower priority numb
 -   **Fast Track** ($9.99/bid or $499/mo for 60 bids): priority=50, 15-45 min turnaround
 -   **Elite Club** ($17.99/bid or $999/mo for 120 bids): priority=10, 15-30 min guaranteed
 
-Annual plans available with credit carry-over. Credits stored in `user_credits` table; transactions in `credit_transactions`. Tier logic in `artifacts/api-server/src/services/tierService.ts`. Pricing API at `/api/pricing/*` (routes in `artifacts/api-server/src/routes/pricing.ts`). Frontend pricing page at `/pricing` (`artifacts/estimator/src/pages/Pricing.tsx`). Stripe Checkout used for purchases via dynamic `price_data`.
+Annual plans available with credit carry-over. Credits stored in `user_credits` table; transactions in `credit_transactions`. Tier logic in `artifacts/api-server/src/services/tierService.ts`. Pricing API at `/api/pricing/*` (routes in `artifacts/api-server/src/routes/pricing.ts`). Frontend pricing page at `/pricing` (`artifacts/estimator/src/pages/Pricing.tsx`) with 5-section comparison table (Pricing & Volume, Speed & Processing, AI Analysis & Reports, Downloads & Delivery, Account & Support). Stripe Checkout used for purchases via dynamic `price_data`.
+
+**Tier Differentiation (Competitive):**
+- Community (free): Summary-only scope, basic PDF, no RFI/risk/project intel reports, no Excel/CSV, Bidally branding, last 5 projects, community forum support
+- Fast Track: Full detailed scope, all reports (RFI, risk, project intel), Excel/CSV, professional PDF, email delivery, no branding, unlimited history, priority email support
+- Elite: Premium PDF formatting, custom company branding on reports, multi-project batch uploads, API access, dedicated account manager, phone support
+
+**Account Creation Prompt:** After AI analysis completes (Step 3), unauthenticated users see an "Unlock Your Full Analysis" card promoting account creation with benefits grid (Full Detailed Scope, RFI & Risk Reports, Project Intelligence, Priority Processing). The "Continue" button changes to "Continue as Guest" with a note about summary-only access. Implemented in `Step3Analysis.tsx`.
 
 ## System Design Choices
 
