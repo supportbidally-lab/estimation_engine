@@ -6,6 +6,7 @@ import {
   User, AlertTriangle, FileDown, FileSpreadsheet, DollarSign,
   Settings, ChevronDown, Shield, Wrench, Hammer, Package, Clock,
   Hash, Link2, HelpCircle, Zap, Layers, TrendingUp, Search, Database,
+  MessageSquare, Send, Sparkles,
 } from "lucide-react";
 
 const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -88,6 +89,8 @@ interface WizardState {
   currentStep: string;
   error: string;
   pricingDb: PricingDbInfo | null;
+  inputMode: "upload" | "prompt";
+  promptText: string;
 }
 
 const INITIAL_PROJECT_INFO: ProjectInfo = {
@@ -114,6 +117,7 @@ const INITIAL: WizardState = {
   step: 1, projectInfo: { ...INITIAL_PROJECT_INFO }, settings: { ...INITIAL_SETTINGS },
   files: [], linkedFiles: [], jobId: "", extracted: null, bidResult: null, bidMeta: null,
   progress: 0, currentStep: "", error: "", pricingDb: null,
+  inputMode: "upload", promptText: "",
 };
 
 const PROJECT_TYPES = ["New Construction", "Renovation", "Tenant Improvement", "Addition", "Remodel"];
@@ -340,11 +344,19 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
   );
 }
 
-function Step2Upload({ state, setState, onAnalyse }: {
-  state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>>; onAnalyse: () => void;
+const PROMPT_EXAMPLES = [
+  "I need a bid for a 3,500 SF dental office with 8 operatories, each with upper cabinets and base cabinets with Corian countertops. Reception desk with transaction counter, break room cabinets, and sterilization room casework. All maple plywood, paint grade.",
+  "Price out crown moulding and base trim for a 12-story hotel — 250 rooms with 18 LF base and 18 LF crown each, plus corridors at 400 LF per floor. MDF paint grade.",
+  "Custom walnut paneling for a law firm boardroom, 20'x30' room, 9' ceiling, full-height panels on 3 walls with integrated AV niche and built-in credenza. Stain & lacquer finish.",
+  "Kitchen remodel: 22 LF base cabinets, 18 LF uppers, island 4'x8' with waterfall quartz countertop, pantry tower, appliance garage. Shaker style, maple, painted white.",
+];
+
+function Step2Upload({ state, setState, onAnalyse, onPromptAnalyse }: {
+  state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>>; onAnalyse: () => void; onPromptAnalyse: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const addFiles = (fileList: FileList) => {
     const pdfs = Array.from(fileList).filter(f => f.type === "application/pdf" || f.name.endsWith(".pdf"));
@@ -358,63 +370,146 @@ function Step2Upload({ state, setState, onAnalyse }: {
   const removeFile = (name: string) => setState(s => ({ ...s, files: s.files.filter(f => f.name !== name) }));
   const onDrop = useCallback((e: React.DragEvent) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }, []);
   const hasLinked = state.linkedFiles.length > 0;
-  const canContinue = state.files.length > 0 || hasLinked;
+  const canContinueUpload = state.files.length > 0 || hasLinked;
+  const canContinuePrompt = state.promptText.trim().length >= 20;
+
+  const mode = state.inputMode;
+  const setMode = (m: "upload" | "prompt") => setState(s => ({ ...s, inputMode: m }));
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4"><Upload size={26} className="text-[#C9A84C]" /></div>
-        <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Construction Documents</h2>
-        <p className="text-gray-500 mt-1 text-sm">Upload the complete drawing set. More complete = more accurate bid.</p>
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+          {mode === "upload" ? <Upload size={26} className="text-[#C9A84C]" /> : <Sparkles size={26} className="text-[#C9A84C]" />}
+        </div>
+        <h2 className="text-2xl font-bold text-[#0D2B45]">
+          {mode === "upload" ? "Upload Construction Documents" : "Describe Your Scope"}
+        </h2>
+        <p className="text-gray-500 mt-1 text-sm">
+          {mode === "upload" ? "Upload the complete drawing set for AI scope extraction." : "Describe your millwork scope and the AI will build a complete estimate."}
+        </p>
       </div>
 
-      {hasLinked && (
-        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-2"><Link2 size={14} className="text-emerald-600" /><span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Files from Linked Project ({state.linkedFiles.length})</span></div>
-          <div className="flex flex-wrap gap-1.5">{state.linkedFiles.map(f => <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-white text-emerald-700 border border-emerald-200 rounded font-medium"><FileText size={10} /> {f.name}</span>)}</div>
-        </div>
+      <div className="flex bg-gray-100 rounded-xl p-1 mb-8">
+        <button onClick={() => setMode("upload")}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-semibold transition-all ${mode === "upload" ? "bg-white text-[#0D2B45] shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
+          <Upload size={16} /> Upload Drawings
+        </button>
+        <button onClick={() => setMode("prompt")}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-semibold transition-all ${mode === "prompt" ? "bg-white text-[#0D2B45] shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
+          <MessageSquare size={16} /> Describe with AI
+        </button>
+      </div>
+
+      {mode === "upload" && (
+        <>
+          {hasLinked && (
+            <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2"><Link2 size={14} className="text-emerald-600" /><span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Files from Linked Project ({state.linkedFiles.length})</span></div>
+              <div className="flex flex-wrap gap-1.5">{state.linkedFiles.map(f => <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-white text-emerald-700 border border-emerald-200 rounded font-medium"><FileText size={10} /> {f.name}</span>)}</div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
+              <div className="flex items-center gap-2 mb-3"><div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center"><span className="text-white text-[9px] font-black">!</span></div><span className="text-[10px] font-bold text-[#0D2B45] uppercase tracking-wider">Essential for Bidding</span></div>
+              <ul className="space-y-2">{ESSENTIAL_FILES.map(ft => <li key={ft.label} className="flex items-start gap-2"><CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" /><div><p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div></li>)}</ul>
+            </div>
+            <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+              <div className="flex items-center gap-2 mb-3"><div className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center"><span className="text-white text-[9px] font-black">+</span></div><span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Recommended</span></div>
+              <ul className="space-y-2">{RECOMMENDED_FILES.map(ft => <li key={ft.label} className="flex items-start gap-2"><div className="w-3 h-3 rounded-full border border-gray-300 mt-0.5 shrink-0" /><div><p className="text-xs font-medium text-gray-600">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div></li>)}</ul>
+            </div>
+          </div>
+
+          <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
+            onClick={() => inputRef.current?.click()}
+            className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0D2B45]/40 hover:bg-gray-50"}`}>
+            <input ref={inputRef} type="file" accept=".pdf" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
+            <div className="flex flex-col items-center gap-3">
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${dragging ? "bg-[#C9A84C]/20" : "bg-gray-100"}`}><Upload size={22} className={dragging ? "text-[#C9A84C]" : "text-gray-400"} /></div>
+              <div><p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p><p className="text-gray-400 text-xs mt-0.5">or click to browse</p></div>
+              <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">Select Files</span>
+            </div>
+          </div>
+
+          {state.files.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">{state.files.length} file{state.files.length > 1 ? "s" : ""}</p>
+              {state.files.map(f => (
+                <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
+                  <div className="flex items-center gap-3"><FileText size={16} className="text-[#C9A84C]" /><span className="text-sm text-[#0D2B45] font-medium truncate max-w-[280px]">{f.name}</span></div>
+                  <div className="flex items-center gap-3"><span className="text-xs text-gray-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span><button onClick={e => { e.stopPropagation(); removeFile(f.name); }} className="text-gray-300 hover:text-red-400"><X size={14} /></button></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
-          <div className="flex items-center gap-2 mb-3"><div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center"><span className="text-white text-[9px] font-black">!</span></div><span className="text-[10px] font-bold text-[#0D2B45] uppercase tracking-wider">Essential for Bidding</span></div>
-          <ul className="space-y-2">{ESSENTIAL_FILES.map(ft => <li key={ft.label} className="flex items-start gap-2"><CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" /><div><p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div></li>)}</ul>
-        </div>
-        <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
-          <div className="flex items-center gap-2 mb-3"><div className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center"><span className="text-white text-[9px] font-black">+</span></div><span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Recommended</span></div>
-          <ul className="space-y-2">{RECOMMENDED_FILES.map(ft => <li key={ft.label} className="flex items-start gap-2"><div className="w-3 h-3 rounded-full border border-gray-300 mt-0.5 shrink-0" /><div><p className="text-xs font-medium text-gray-600">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div></li>)}</ul>
-        </div>
-      </div>
-
-      <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
-        onClick={() => inputRef.current?.click()}
-        className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0D2B45]/40 hover:bg-gray-50"}`}>
-        <input ref={inputRef} type="file" accept=".pdf" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
-        <div className="flex flex-col items-center gap-3">
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${dragging ? "bg-[#C9A84C]/20" : "bg-gray-100"}`}><Upload size={22} className={dragging ? "text-[#C9A84C]" : "text-gray-400"} /></div>
-          <div><p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p><p className="text-gray-400 text-xs mt-0.5">or click to browse</p></div>
-          <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">Select Files</span>
-        </div>
-      </div>
-
-      {state.files.length > 0 && (
-        <div className="mt-4 space-y-2">
-          <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">{state.files.length} file{state.files.length > 1 ? "s" : ""}</p>
-          {state.files.map(f => (
-            <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
-              <div className="flex items-center gap-3"><FileText size={16} className="text-[#C9A84C]" /><span className="text-sm text-[#0D2B45] font-medium truncate max-w-[280px]">{f.name}</span></div>
-              <div className="flex items-center gap-3"><span className="text-xs text-gray-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span><button onClick={e => { e.stopPropagation(); removeFile(f.name); }} className="text-gray-300 hover:text-red-400"><X size={14} /></button></div>
+      {mode === "prompt" && (
+        <>
+          <div className="mb-5">
+            <label className="block text-[10px] font-bold text-[#0D2B45] uppercase tracking-[0.15em] mb-2">
+              Describe your millwork scope, ask a question, or paste a scope of work
+            </label>
+            <div className="relative">
+              <textarea
+                ref={textareaRef}
+                value={state.promptText}
+                onChange={e => setState(s => ({ ...s, promptText: e.target.value }))}
+                placeholder="Example: I need a bid for a dental office with 8 operatories, each with upper and base cabinets with Corian counters..."
+                rows={8}
+                className="w-full border border-gray-200 rounded-xl px-4 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A84C] focus:border-transparent bg-white resize-none leading-relaxed"
+              />
+              <div className="absolute bottom-3 right-3 text-[10px] text-gray-300">
+                {state.promptText.length} chars {state.promptText.length < 20 && "· min 20"}
+              </div>
             </div>
-          ))}
-        </div>
+          </div>
+
+          <div className="mb-6">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">Try an example</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {PROMPT_EXAMPLES.map((ex, i) => (
+                <button key={i} onClick={() => { setState(s => ({ ...s, promptText: ex })); textareaRef.current?.focus(); }}
+                  className="text-left p-3 border border-gray-100 rounded-lg hover:border-[#C9A84C]/40 hover:bg-[#C9A84C]/5 transition-all group">
+                  <p className="text-[11px] text-gray-500 group-hover:text-[#0D2B45] line-clamp-2 leading-relaxed">{ex}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-[#0D2B45]/[0.03] border border-[#0D2B45]/10 rounded-xl p-4">
+            <div className="flex items-start gap-3">
+              <Sparkles size={16} className="text-[#C9A84C] mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-[#0D2B45] mb-1">What can you describe?</p>
+                <ul className="text-[11px] text-gray-500 space-y-1">
+                  <li>- Full project scope: room-by-room millwork descriptions</li>
+                  <li>- Specific items: "Price 50 LF of custom crown moulding in cherry"</li>
+                  <li>- Paste a written scope of work or specification narrative</li>
+                  <li>- Ask anything: "How much does a 10-room hotel vanity package cost?"</li>
+                  <li>- Quick estimates: "Budget number for 200 LF of base cabinets"</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
       <div className="mt-8 flex justify-between">
         <button onClick={() => setState(s => ({ ...s, step: 1 }))} className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium"><ChevronLeft size={16} /> Back</button>
-        <button disabled={!canContinue} onClick={onAnalyse}
-          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
-          <Cpu size={16} /> Extract Scope & Takeoff
-        </button>
+        {mode === "upload" ? (
+          <button disabled={!canContinueUpload} onClick={onAnalyse}
+            className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+            <Cpu size={16} /> Extract Scope & Takeoff
+          </button>
+        ) : (
+          <button disabled={!canContinuePrompt} onClick={onPromptAnalyse}
+            className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+            <Send size={16} /> Generate Estimate
+          </button>
+        )}
       </div>
     </div>
   );
@@ -863,6 +958,45 @@ export default function BidCreator() {
     }
   };
 
+  const handlePromptAnalyse = async () => {
+    setState(s => ({ ...s, step: 3, progress: 2, currentStep: "Sending your description to AI...", error: "" }));
+    try {
+      const res = await fetch(`${BASE_URL}/api/bid/analyse-prompt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ prompt: state.promptText, projectInfo: state.projectInfo }),
+      });
+      const { jobId, error } = await res.json();
+      if (!res.ok || error) throw new Error(error || "Failed to start");
+
+      setState(s => ({ ...s, jobId, progress: 5 }));
+
+      pollRef.current = setInterval(async () => {
+        try {
+          const r = await fetch(`${BASE_URL}/api/bid/status/${jobId}`, { credentials: "include" });
+          const data = await r.json();
+          setState(s => ({ ...s, progress: data.progress || s.progress, currentStep: data.currentStep || s.currentStep }));
+          if (data.status === "complete") {
+            stopPolling();
+            setState(s => ({ ...s, step: 4, extracted: data.extracted, progress: 100 }));
+          } else if (data.status === "error") {
+            stopPolling();
+            setState(s => ({ ...s, error: data.error || "Analysis failed" }));
+          }
+        } catch (pollErr: any) {
+          const msg = pollErr?.message || "";
+          if (msg.includes("401") || msg.includes("403") || msg.includes("NetworkError") || msg.includes("Failed to fetch")) {
+            stopPolling();
+            setState(s => ({ ...s, error: "Connection lost during analysis. Please try again." }));
+          }
+        }
+      }, 1500);
+    } catch (err: any) {
+      setState(s => ({ ...s, error: err.message || "Failed to submit prompt" }));
+    }
+  };
+
   const handleCalculate = async () => {
     setCalculating(true);
     try {
@@ -933,7 +1067,7 @@ export default function BidCreator() {
               Online Bid<br /><span className="text-[#C9A84C]">Creator</span>
             </h1>
             <p className="text-gray-300 text-lg mb-8 max-w-xl mx-auto leading-relaxed">
-              Upload your drawings and get a defensible, bid-ready package — scope extraction, quantity takeoff, material + labor + hardware pricing, and professional bid documents.
+              Upload drawings or describe your scope — get a defensible, bid-ready package with scope extraction, quantity takeoff, pricing, and professional bid documents.
             </p>
             <div className="flex flex-wrap justify-center gap-3 mb-2">
               {["AI Scope Extraction", "Quantity Takeoff", "Cost Buildup", "Bid Letter PDF", "Scope Document", "Hardware Schedule"].map(b => (
@@ -950,7 +1084,7 @@ export default function BidCreator() {
         {state.step !== 3 && <StepBar current={state.step} />}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
           {state.step === 1 && <Step1Info state={state} setState={setState} />}
-          {state.step === 2 && <Step2Upload state={state} setState={setState} onAnalyse={handleAnalyse} />}
+          {state.step === 2 && <Step2Upload state={state} setState={setState} onAnalyse={handleAnalyse} onPromptAnalyse={handlePromptAnalyse} />}
           {state.step === 3 && <Step3Analysis state={state} setState={setState} />}
           {state.step === 4 && <Step4Pricing state={state} setState={setState} onCalculate={handleCalculate} />}
           {state.step === 5 && <Step5Results state={state} onDownload={handleDownload} downloading={downloading} />}

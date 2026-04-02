@@ -55,7 +55,7 @@ The Express API server handles:
 -   **Database Schema**: Tables for users, sessions, projects, company profiles, and custom parameters, with `jsonb` fields for complex data structures.
 -   **AI Analysis Output**: Standardized JSON schema for AI results, including project metadata, scope breakdown, RFIs, risk analysis, and executive reports.
 -   **Detailed Data Structures**: Comprehensive type definitions for Takeoff Items (with confidence, fabrication types, AWI grade), Scope Items (with inclusion status, conflicts, clarifications), RFI Items (with issue types, directed-to recommendations, priority), Bid Line Items (with complexity multipliers, cost buildup), and Project Report Results (10-section output with risk flags and aggregate scores).
--   **Bid Creator Enhancements**: Supports pricing database uploads for overriding AI-estimated costs with company-specific rates, and a two-step token system for secure file downloads.
+-   **Bid Creator Enhancements**: Supports pricing database uploads for overriding AI-estimated costs with company-specific rates, a two-step token system for secure file downloads, and a prompt-based analysis mode (`/api/bid/analyse-prompt`) that lets users describe their scope in text instead of uploading drawings — the AI generates a full scope extraction, quantity takeoff, and pricing from the description.
 -   **Authentication**: Replit OIDC for secure user authentication.
 -   **Environment Variables**: Managed via Replit for secure configuration.
 

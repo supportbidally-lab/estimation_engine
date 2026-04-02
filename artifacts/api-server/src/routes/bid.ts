@@ -378,6 +378,204 @@ bidRouter.post(
   }
 );
 
+function buildPromptSystem(): string {
+  const categories = BID_SYSTEM_PROMPT.split("=== FOR EACH LINE ITEM")[0];
+  return `You are a senior millwork estimator with 25+ years of experience at A2Z Millwork Design LLC (Bidally AI platform). You have priced everything from small residential kitchens to $40M casino millwork packages.
+
+The user will describe a millwork project, scope of work, or ask questions about millwork estimating. Your job is to:
+
+1. If they describe a project or scope: Generate a comprehensive scope extraction and quantity takeoff. Identify every millwork item, quantify accurately, and provide realistic material costs and labor hour estimates.
+
+2. If they ask a question about millwork: Answer thoroughly with your expertise, then still attempt to generate scope items if the question implies specific millwork work.
+
+${categories}
+
+=== FOR EACH LINE ITEM, PROVIDE ===
+
+- id: unique identifier (e.g., "ITEM-001")
+- item_name: descriptive name
+- item_type: specific type
+- category: one of the scope categories above
+- location_room: room name/number
+- location_floor: floor level
+- description: detailed description
+- quantity: accurate count
+- unit: EA, LF, SF, BF, or SET
+- complexity: Standard, Moderate, High, Custom, Curved, or Carved
+- material_spec: material specified or typical
+- finish_spec: finish specified or typical
+- hardware_notes: associated hardware
+- sheet_ref: "N/A" (text-based input)
+- inclusion_status: "included"
+- alternate_group: ""
+- notes: any special notes
+- dimensions: width x height x depth or length
+- material_unit_cost_estimate: realistic material cost per unit in USD
+- shop_hours_per_unit: fabrication hours per unit
+- finish_hours_per_unit: finishing hours per unit
+- install_hours_per_unit: field installation hours per unit
+- subcontract_cost: subcontract cost if applicable
+- subcontract_desc: what is being subcontracted
+
+=== HARDWARE SCHEDULE ===
+For each hardware item: name, manufacturer, model, finish, quantity, unit_cost_estimate, lead_time, associated_item, notes
+
+=== ALSO IDENTIFY ===
+- exclusions, clarifications (assumptions made), alternates, allowances, risk_factors, risk_score
+
+=== PRICING GUIDANCE ===
+Use current US market pricing (2024-2025). Standard cabinet $150-350/LF, custom $300-600/LF. Shop labor 1-4 hrs/unit standard, 4-12 custom.
+
+=== OUTPUT FORMAT ===
+Return ONLY valid JSON:
+{
+  "items": [...],
+  "hardware": [...],
+  "exclusions": [{"description": "", "reason": ""}],
+  "clarifications": [{"description": "", "assumption": "", "sheet_ref": ""}],
+  "alternates": [{"description": "", "type": "add|deduct", "items": []}],
+  "allowances": [{"description": "", "notes": ""}],
+  "drawing_refs": [],
+  "spec_sections": [],
+  "risk_factors": [],
+  "risk_score": "Low|Medium|High|Very High",
+  "ai_notes": "Your commentary, suggestions, or answers to the user's questions"
+}`;
+}
+
+bidRouter.post("/analyse-prompt", async (req: Request, res: Response) => {
+  try {
+    const { prompt, projectInfo: rawProjectInfo } = req.body;
+    if (!prompt || typeof prompt !== "string" || prompt.trim().length < 10) {
+      return res.status(400).json({ error: "Please provide a detailed description (at least 10 characters)." });
+    }
+
+    const activeJobs = [...jobs.values()].filter(j => j.status === "pending" || j.status === "processing").length;
+    if (activeJobs >= MAX_CONCURRENT) {
+      return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
+    }
+
+    const projectInfo: Record<string, any> = rawProjectInfo || {};
+
+    const contextParts: string[] = [];
+    if (projectInfo.project_name) contextParts.push(`Project: ${projectInfo.project_name}`);
+    if (projectInfo.project_type) contextParts.push(`Type: ${projectInfo.project_type}`);
+    if (projectInfo.building_type) contextParts.push(`Building: ${projectInfo.building_type}`);
+    if (projectInfo.gc_name) contextParts.push(`GC: ${projectInfo.gc_name}`);
+    if (projectInfo.architect_name) contextParts.push(`Architect: ${projectInfo.architect_name}`);
+    if (projectInfo.scope_exclusions) contextParts.push(`Known Exclusions: ${projectInfo.scope_exclusions}`);
+    if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
+    const projectContext = contextParts.length > 0 ? `=== PROJECT CONTEXT ===\n${contextParts.join("\n")}\n\n` : "";
+
+    const jobId = makeJobId();
+    jobs.set(jobId, {
+      status: "pending", progress: 0, currentStep: "Queued...",
+      extracted: null, error: "", createdAt: Date.now(), projectInfo,
+    });
+
+    res.json({ jobId });
+
+    (async () => {
+      const job = jobs.get(jobId)!;
+      job.status = "processing";
+
+      try {
+        const client = new Anthropic({
+          baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+          apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+        });
+
+        job.progress = 10;
+        job.currentStep = "Reading your description...";
+
+        const userMessage = `${projectContext}${prompt}
+
+Based on the above description, perform a comprehensive millwork scope extraction and quantity takeoff. Identify EVERY millwork item described or implied, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`;
+
+        const streamSteps = [
+          { pct: 20, msg: "Analyzing your scope description..." },
+          { pct: 35, msg: "Identifying millwork components..." },
+          { pct: 50, msg: "Building scope of work tree..." },
+          { pct: 65, msg: "Running quantity takeoff..." },
+          { pct: 75, msg: "Estimating material & labor costs..." },
+          { pct: 85, msg: "Extracting hardware schedule..." },
+        ];
+
+        let rawText = "";
+        let streamStepIdx = 0;
+
+        const progressInterval = setInterval(() => {
+          if (streamStepIdx < streamSteps.length) {
+            const step = streamSteps[streamStepIdx];
+            job.progress = step.pct;
+            job.currentStep = step.msg;
+            streamStepIdx++;
+          }
+        }, 4000);
+
+        try {
+          console.log("[prompt-analyse] Starting AI call for job:", jobId);
+
+          const controller = new AbortController();
+          const abortTimeout = setTimeout(() => controller.abort(), 120_000);
+
+          try {
+            const response = await client.messages.create({
+              model: "claude-sonnet-4-6",
+              max_tokens: 16384,
+              system: buildPromptSystem(),
+              messages: [{ role: "user", content: userMessage }],
+            }, { signal: controller.signal });
+
+            rawText = response.content
+              .filter((b: any) => b.type === "text")
+              .map((b: any) => b.text)
+              .join("");
+
+            console.log("[prompt-analyse] AI call completed, rawText length:", rawText.length);
+          } finally {
+            clearTimeout(abortTimeout);
+          }
+        } finally {
+          clearInterval(progressInterval);
+        }
+
+        job.progress = 90;
+        job.currentStep = "Parsing scope data...";
+
+        const data = repairJSON(rawText);
+
+        const extracted: AIExtractedScope = {
+          items: Array.isArray(data.items) ? data.items : [],
+          hardware: Array.isArray(data.hardware) ? data.hardware : [],
+          exclusions: Array.isArray(data.exclusions) ? data.exclusions : [],
+          clarifications: Array.isArray(data.clarifications) ? data.clarifications : [],
+          alternates: Array.isArray(data.alternates) ? data.alternates : [],
+          allowances: Array.isArray(data.allowances) ? data.allowances : [],
+          drawing_refs: Array.isArray(data.drawing_refs) ? data.drawing_refs : [],
+          spec_sections: Array.isArray(data.spec_sections) ? data.spec_sections : [],
+          risk_factors: Array.isArray(data.risk_factors) ? data.risk_factors : [],
+          risk_score: data.risk_score || "Medium",
+        };
+
+        if (data.ai_notes) (extracted as any).ai_notes = data.ai_notes;
+
+        job.progress = 95;
+        job.currentStep = "Scope extraction complete";
+        job.extracted = extracted;
+        job.status = "complete";
+        job.progress = 100;
+        job.currentStep = "Complete";
+      } catch (err: any) {
+        job.status = "error";
+        job.error = err.message || "Analysis failed";
+      }
+    })();
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 bidRouter.get("/status/:jobId", (req: Request, res: Response) => {
   const job = jobs.get(req.params.jobId);
   if (!job) return res.status(404).json({ error: "Job not found" });
