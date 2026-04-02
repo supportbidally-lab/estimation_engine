@@ -1,8 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
 import { Button, Card, CardContent } from "@/components/ui";
-import { Check, Loader2, Sparkles, Clock, Zap, Crown, Users, CreditCard, ArrowRight } from "lucide-react";
+import {
+  Check, X, Loader2, Sparkles, Clock, Zap, Crown, Users,
+  CreditCard, ArrowRight, Shield, FileText, Mail, Headphones,
+  BarChart3, Download, RefreshCw, HelpCircle, ChevronDown,
+} from "lucide-react";
 
 interface TierDef {
   slug: string;
@@ -33,34 +37,99 @@ interface CreditsInfo {
 }
 
 const tierIcons: Record<string, React.ReactNode> = {
-  community: <Users className="w-6 h-6" />,
-  fast_track: <Zap className="w-6 h-6" />,
-  elite: <Crown className="w-6 h-6" />,
+  community: <Users className="w-5 h-5" />,
+  fast_track: <Zap className="w-5 h-5" />,
+  elite: <Crown className="w-5 h-5" />,
 };
 
-const tierColors: Record<string, { border: string; badge: string; bg: string; icon: string; cta: string }> = {
+const tierAccent: Record<string, { ring: string; badge: string; bg: string; cta: string; glow: string; icon: string; headerBg: string }> = {
   community: {
-    border: "border-border",
+    ring: "",
     badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    bg: "bg-gradient-to-br from-white to-emerald-50/50",
-    icon: "text-emerald-600",
+    bg: "bg-white",
     cta: "outline",
+    glow: "",
+    icon: "text-emerald-600 bg-emerald-50 border-emerald-200",
+    headerBg: "bg-gradient-to-br from-emerald-50 to-white",
   },
   fast_track: {
-    border: "border-secondary shadow-lg shadow-secondary/10 ring-2 ring-secondary/20",
+    ring: "ring-2 ring-secondary/30 shadow-xl shadow-secondary/10",
     badge: "bg-secondary/10 text-secondary border-secondary/20",
-    bg: "bg-gradient-to-br from-white to-amber-50/30",
-    icon: "text-secondary",
+    bg: "bg-white",
     cta: "secondary",
+    glow: "before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-b before:from-secondary/5 before:to-transparent before:pointer-events-none",
+    icon: "text-secondary bg-amber-50 border-amber-200",
+    headerBg: "bg-gradient-to-br from-amber-50/80 to-white",
   },
   elite: {
-    border: "border-primary shadow-lg shadow-primary/10",
+    ring: "ring-2 ring-primary/20 shadow-xl shadow-primary/5",
     badge: "bg-primary/10 text-primary border-primary/20",
-    bg: "bg-gradient-to-br from-white to-indigo-50/30",
-    icon: "text-primary",
+    bg: "bg-white",
     cta: "default",
+    glow: "",
+    icon: "text-primary bg-indigo-50 border-indigo-200",
+    headerBg: "bg-gradient-to-br from-indigo-50/60 to-white",
   },
 };
+
+interface ComparisonRow {
+  label: string;
+  icon: React.ReactNode;
+  community: string | boolean;
+  fast_track: string | boolean;
+  elite: string | boolean;
+  tooltip?: string;
+}
+
+const comparisonData: ComparisonRow[] = [
+  { label: "Per-Estimate Price", icon: <CreditCard className="w-4 h-4" />, community: "Free (3/wk)", fast_track: "$9.99", elite: "$17.99" },
+  { label: "Monthly Subscription", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$499/mo (60 bids)", elite: "$999/mo (120 bids)" },
+  { label: "Annual Subscription", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: "$4,990/yr (720 bids)", elite: "$9,990/yr (1,440 bids)" },
+  { label: "Processing Priority", icon: <BarChart3 className="w-4 h-4" />, community: "Standard Queue", fast_track: "Priority Queue", elite: "VIP — Highest Priority" },
+  { label: "Estimated Turnaround", icon: <Clock className="w-4 h-4" />, community: "3-5 hours", fast_track: "15-45 minutes", elite: "15-30 min guaranteed" },
+  { label: "AI-Powered Takeoff", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "Scope of Work", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "RFI Generation", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "Project Intelligence Report", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "Risk Analysis", icon: <Shield className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "Online Bid Creator", icon: <FileText className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "PDF Downloads", icon: <Download className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "Excel Downloads", icon: <Download className="w-4 h-4" />, community: true, fast_track: true, elite: true },
+  { label: "Bidally AI Branding on PDFs", icon: <Sparkles className="w-4 h-4" />, community: "Yes", fast_track: "Removed", elite: "Removed" },
+  { label: "Premium Formatting", icon: <Sparkles className="w-4 h-4" />, community: false, fast_track: false, elite: true },
+  { label: "Project History & Tracking", icon: <FileText className="w-4 h-4" />, community: "Last 5 projects", fast_track: "Unlimited", elite: "Unlimited" },
+  { label: "Email Delivery", icon: <Mail className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+  { label: "Credits Carry Over (Annual)", icon: <RefreshCw className="w-4 h-4" />, community: false, fast_track: true, elite: true, tooltip: "Unused monthly credits roll over with annual plans" },
+  { label: "Additional Credit Packs", icon: <CreditCard className="w-4 h-4" />, community: false, fast_track: true, elite: true },
+  { label: "Dedicated Support", icon: <Headphones className="w-4 h-4" />, community: false, fast_track: false, elite: true },
+];
+
+const faqs = [
+  {
+    q: "Can I switch tiers at any time?",
+    a: "Absolutely. You can upgrade or downgrade at any point. When you upgrade, you immediately get access to the faster processing queue. Any existing credits remain valid.",
+  },
+  {
+    q: "What happens to unused credits?",
+    a: "On monthly plans, unused credits expire at the end of the billing period. On annual plans, unused credits carry over month-to-month and only expire at your annual renewal.",
+  },
+  {
+    q: "Do free Community Queue bids expire?",
+    a: "Free bids reset every Monday at midnight UTC. You get 3 fresh bids each week regardless of whether you used the previous week's allocation.",
+  },
+  {
+    q: "Can I buy a single estimate without a subscription?",
+    a: "Yes! Both Fast Track ($9.99) and Elite Club ($17.99) offer pay-per-bid options. No commitment needed — just purchase and use when you need priority processing.",
+  },
+  {
+    q: "What's included in every estimate?",
+    a: "Every tier includes full AI analysis: scope extraction, quantity takeoff, material scheduling, risk analysis, and professional PDF and Excel reports. The difference is processing speed, formatting, and support.",
+  },
+  {
+    q: "Is there a refund policy?",
+    a: "If the AI analysis fails to produce usable results due to a system error, the credit is automatically refunded to your account. For subscription billing inquiries, contact our support team.",
+  },
+];
 
 export default function Pricing() {
   const { isAuthenticated, login } = useAuth();
@@ -71,6 +140,8 @@ export default function Pricing() {
   const [billingMode, setBillingMode] = useState<"single" | "monthly" | "annual">("monthly");
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const comparisonRef = useRef<HTMLDivElement>(null);
 
   const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -125,205 +196,240 @@ export default function Pricing() {
     }
   };
 
-  const getDisplayPrice = (tier: TierDef): { amount: string; period: string; perBid?: string } => {
+  const getDisplayPrice = (tier: TierDef): { amount: string; period: string; subtext?: string } => {
     if (tier.slug === "community") {
-      return { amount: "Free", period: "", perBid: `${tier.freeBidsPerWeek} bids/week` };
+      return { amount: "Free", period: "", subtext: `${tier.freeBidsPerWeek} estimates per week` };
     }
-
     if (billingMode === "single") {
-      return {
-        amount: `$${tier.perBidPrice?.toFixed(2)}`,
-        period: "per estimate",
-      };
+      return { amount: `$${tier.perBidPrice?.toFixed(2)}`, period: "/estimate" };
     }
-
     if (billingMode === "annual") {
-      const monthlyEquiv = tier.annualPrice ? (tier.annualPrice / 12).toFixed(0) : "0";
+      const monthly = tier.annualPrice ? Math.round(tier.annualPrice / 12) : 0;
       return {
-        amount: `$${monthlyEquiv}`,
-        period: "/mo (billed annually)",
-        perBid: `${tier.annualCredits} bids/year — credits carry over`,
+        amount: `$${monthly}`,
+        period: "/mo",
+        subtext: `Billed $${tier.annualPrice?.toLocaleString()}/yr · ${tier.annualCredits} estimates · Credits carry over`,
       };
     }
-
     return {
       amount: `$${tier.monthlyPrice?.toLocaleString()}`,
-      period: "/month",
-      perBid: `${tier.monthlyCredits} bids included`,
+      period: "/mo",
+      subtext: `${tier.monthlyCredits} estimates included`,
     };
+  };
+
+  const scrollToComparison = () => {
+    comparisonRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <div className="min-h-screen bg-cream">
       <Header />
-      <div className="container mx-auto px-4 py-16 max-w-6xl">
-        <div className="text-center space-y-4 mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 border border-secondary/20 text-xs font-mono text-secondary tracking-wider uppercase">
-            <Sparkles className="w-3 h-3" /> Pricing
-          </div>
-          <h1 className="text-4xl md:text-5xl font-display font-bold text-primary">
-            Estimate on Your Terms
-          </h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Everyone starts free. Skip the queue when speed matters, or go elite for guaranteed turnaround.
-          </p>
-        </div>
 
-        {checkoutMessage && (
-          <div className={`mx-auto max-w-lg mb-6 px-4 py-3 rounded-lg text-sm text-center ${
-            checkoutMessage.includes("successful") ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"
-          }`}>
-            {checkoutMessage}
-          </div>
-        )}
-
-        {credits?.authenticated && (
-          <div className="mx-auto max-w-lg mb-8 px-4 py-3 rounded-lg bg-white border shadow-sm flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <CreditCard className="w-5 h-5 text-primary" />
-              <div>
-                <span className="font-semibold text-sm text-primary">Your Balance:</span>
-                <span className="ml-2 text-sm text-muted-foreground">
-                  {credits.tier === "community"
-                    ? `${credits.freeBidsRemaining} free bid${credits.freeBidsRemaining !== 1 ? "s" : ""} remaining this week`
-                    : `${credits.credits} credit${credits.credits !== 1 ? "s" : ""}`}
-                </span>
-              </div>
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.03] to-transparent pointer-events-none" />
+        <div className="container mx-auto px-4 pt-16 pb-10 max-w-6xl relative">
+          <div className="text-center space-y-5 mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-xs font-mono text-secondary tracking-wider uppercase">
+              <Sparkles className="w-3.5 h-3.5" /> Simple, Transparent Pricing
             </div>
-            {credits.subscription && (
-              <span className="text-xs px-2 py-1 rounded-full bg-secondary/10 text-secondary font-medium">
-                {credits.subscription.billingCycle === "annual" ? "Annual" : "Monthly"} Plan
+            <h1 className="text-4xl md:text-5xl lg:text-[56px] font-display font-bold text-primary leading-[1.1]">
+              Estimate on <span className="relative">Your Terms
+                <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 200 8" fill="none">
+                  <path d="M2 6C40 2 80 2 100 3C120 4 160 4 198 2" stroke="#C9A84C" strokeWidth="3" strokeLinecap="round" />
+                </svg>
               </span>
-            )}
+            </h1>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
+              Every estimator starts free with 3 bids per week. Need speed?
+              Skip the queue with <strong className="text-foreground">Fast Track</strong> or get guaranteed turnaround with <strong className="text-foreground">Elite Club</strong>.
+            </p>
           </div>
-        )}
 
-        <div className="flex items-center justify-center gap-1 mb-10 bg-muted/50 rounded-full p-1 w-fit mx-auto">
-          {(["single", "monthly", "annual"] as const).map(mode => (
-            <button
-              key={mode}
-              onClick={() => setBillingMode(mode)}
-              className={`px-5 py-2 rounded-full text-sm font-semibold transition-all ${
-                billingMode === mode
-                  ? "bg-primary text-white shadow-sm"
-                  : "text-muted-foreground hover:text-primary"
-              }`}
-            >
-              {mode === "single" ? "Pay Per Bid" : mode === "monthly" ? "Monthly" : (
-                <>Annual <span className="text-green-600 text-[10px] ml-1 font-bold">SAVE 17%</span></>
+          {checkoutMessage && (
+            <div className={`mx-auto max-w-lg mb-6 px-5 py-3.5 rounded-xl text-sm text-center font-medium animate-fade-up ${
+              checkoutMessage.includes("successful")
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                : "bg-amber-50 text-amber-700 border border-amber-200"
+            }`}>
+              {checkoutMessage}
+            </div>
+          )}
+
+          {credits?.authenticated && (
+            <div className="mx-auto max-w-lg mb-6 px-5 py-3 rounded-xl bg-white border shadow-sm flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <CreditCard className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm text-primary leading-none">Your Balance</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {credits.tier === "community"
+                      ? `${credits.freeBidsRemaining} free estimate${credits.freeBidsRemaining !== 1 ? "s" : ""} this week`
+                      : `${credits.credits} credit${credits.credits !== 1 ? "s" : ""} remaining`}
+                  </p>
+                </div>
+              </div>
+              {credits.subscription && (
+                <span className="text-[10px] px-2.5 py-1 rounded-full bg-secondary/10 text-secondary font-bold uppercase tracking-wider">
+                  {credits.subscription.billingCycle === "annual" ? "Annual" : "Monthly"}
+                </span>
               )}
-            </button>
-          ))}
-        </div>
+            </div>
+          )}
 
+          {/* Billing Toggle */}
+          <div role="radiogroup" aria-label="Billing frequency" className="flex items-center justify-center gap-1 mb-10 bg-white rounded-full p-1.5 w-fit mx-auto shadow-sm border">
+            {(["single", "monthly", "annual"] as const).map(mode => (
+              <button
+                key={mode}
+                role="radio"
+                aria-checked={billingMode === mode}
+                onClick={() => setBillingMode(mode)}
+                className={`relative px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 ${
+                  billingMode === mode
+                    ? "bg-primary text-white shadow-md"
+                    : "text-muted-foreground hover:text-primary hover:bg-muted/50"
+                }`}
+              >
+                {mode === "single" ? "Pay Per Bid" : mode === "monthly" ? "Monthly" : (
+                  <span className="flex items-center gap-1.5">
+                    Annual
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-500 text-white">-17%</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Cards */}
+      <section className="container mx-auto px-4 max-w-6xl -mt-2">
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
+        ) : tiers.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <p className="text-muted-foreground text-sm mb-3">Unable to load pricing information right now.</p>
+            <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
+          </div>
         ) : (
-          <div className="grid md:grid-cols-3 gap-6 items-start">
+          <div className="grid md:grid-cols-3 gap-5 lg:gap-7 items-stretch">
             {tiers.map(tier => {
-              const colors = tierColors[tier.slug] || tierColors.community;
+              const accent = tierAccent[tier.slug] || tierAccent.community;
               const price = getDisplayPrice(tier);
               const wait = waitTimes[tier.slug];
-              const isFastTrack = tier.slug === "fast_track";
+              const isFeatured = tier.slug === "fast_track";
 
               return (
-                <Card key={tier.slug} className={`relative ${colors.border} ${colors.bg} ${isFastTrack ? "md:scale-[1.03] z-10" : ""}`}>
-                  {isFastTrack && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest gold-gradient text-primary shadow-md whitespace-nowrap">
+                <Card key={tier.slug} className={`relative overflow-visible ${accent.ring} ${accent.bg} ${isFeatured ? "md:-mt-3 md:mb-[-12px]" : ""}`}>
+                  {isFeatured && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
+                      <span className="px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.15em] gold-gradient text-primary shadow-lg whitespace-nowrap">
                         Most Popular
                       </span>
                     </div>
                   )}
-                  <CardContent className="p-6 space-y-5">
-                    <div className="flex items-start justify-between">
+
+                  <div className={`p-6 pb-4 rounded-t-2xl ${accent.headerBg}`}>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${accent.icon}`}>
+                        {tierIcons[tier.slug]}
+                      </div>
                       <div>
-                        <span className={`inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${colors.badge}`}>
-                          {tierIcons[tier.slug]}
-                          {tier.name}
-                        </span>
-                        <p className="text-sm text-muted-foreground mt-2">{tier.tagline}</p>
+                        <h3 className="font-display font-bold text-primary text-base leading-none">{tier.name}</h3>
+                        <p className="text-xs text-muted-foreground mt-1">{tier.tagline}</p>
                       </div>
                     </div>
 
-                    <div>
-                      <span className="text-4xl font-display font-bold text-primary">
-                        {price.amount}
-                      </span>
-                      {price.period && (
-                        <span className="text-muted-foreground text-sm ml-1">
-                          {price.period}
+                    <div className="mt-4">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-[40px] font-display font-bold text-primary leading-none tracking-tight">
+                          {price.amount}
                         </span>
-                      )}
-                      {price.perBid && (
-                        <p className="text-xs text-muted-foreground mt-1">{price.perBid}</p>
+                        {price.period && (
+                          <span className="text-muted-foreground text-sm font-medium">{price.period}</span>
+                        )}
+                      </div>
+                      {price.subtext && (
+                        <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">{price.subtext}</p>
                       )}
                     </div>
+                  </div>
 
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border/50">
+                  <CardContent className="p-6 pt-5 space-y-5">
+                    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-muted/40 border border-border/50">
                       <Clock className="w-4 h-4 text-muted-foreground shrink-0" />
-                      <div className="text-xs">
-                        <span className="font-medium text-foreground">Turnaround:</span>{" "}
-                        <span className="text-muted-foreground">{tier.estimatedTurnaround}</span>
-                        {wait && (
-                          <span className="text-muted-foreground ml-1">
-                            ({wait.queueDepth} in queue now)
-                          </span>
+                      <div className="text-xs leading-snug">
+                        <span className="font-semibold text-foreground">{tier.estimatedTurnaround}</span>
+                        {wait && wait.queueDepth > 0 && (
+                          <span className="text-muted-foreground"> · {wait.queueDepth} in queue</span>
                         )}
                       </div>
                     </div>
 
-                    <ul className="space-y-2.5">
+                    <ul className="space-y-3">
                       {tier.features.map((f, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                          <Check className="w-4 h-4 text-secondary mt-0.5 shrink-0" />
+                        <li key={i} className="flex items-start gap-2.5 text-[13px] text-muted-foreground leading-snug">
+                          <div className="w-4 h-4 rounded-full bg-secondary/15 flex items-center justify-center shrink-0 mt-0.5">
+                            <Check className="w-2.5 h-2.5 text-secondary" />
+                          </div>
                           {f}
                         </li>
                       ))}
                     </ul>
 
-                    {tier.slug === "community" ? (
-                      <Button variant="outline" className="w-full" disabled={isAuthenticated} onClick={() => !isAuthenticated && login()}>
-                        {isAuthenticated ? "Current Plan — Free" : "Sign in to Start"}
-                      </Button>
-                    ) : billingMode === "single" ? (
-                      <Button
-                        onClick={() => handlePurchase(tier.slug, "single")}
-                        disabled={checkoutLoading === `${tier.slug}-single`}
-                        variant={colors.cta as any}
-                        className="w-full group"
-                      >
-                        {checkoutLoading === `${tier.slug}-single` ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <>Buy 1 Estimate <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-0.5 transition-transform" /></>
-                        )}
-                      </Button>
-                    ) : (
-                      <div className="space-y-2">
+                    <div className="pt-1">
+                      {tier.slug === "community" ? (
                         <Button
-                          onClick={() => handlePurchase(tier.slug, billingMode)}
-                          disabled={checkoutLoading === `${tier.slug}-${billingMode}`}
-                          variant={colors.cta as any}
-                          className="w-full group"
+                          variant="outline"
+                          className="w-full h-12 text-sm font-semibold"
+                          disabled={isAuthenticated}
+                          onClick={() => !isAuthenticated && login()}
                         >
-                          {checkoutLoading === `${tier.slug}-${billingMode}` ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <>Subscribe <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-0.5 transition-transform" /></>
-                          )}
+                          {isAuthenticated ? "Current Plan — Free" : "Sign in to Start Free"}
                         </Button>
-                        <button
+                      ) : billingMode === "single" ? (
+                        <Button
                           onClick={() => handlePurchase(tier.slug, "single")}
                           disabled={checkoutLoading === `${tier.slug}-single`}
-                          className="w-full text-xs text-muted-foreground hover:text-primary transition-colors py-1"
+                          variant={accent.cta as any}
+                          className="w-full h-12 text-sm font-semibold group"
                         >
-                          or buy a single estimate for ${tier.perBidPrice?.toFixed(2)}
-                        </button>
-                      </div>
-                    )}
+                          {checkoutLoading === `${tier.slug}-single` ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <>Buy 1 Estimate <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" /></>
+                          )}
+                        </Button>
+                      ) : (
+                        <div className="space-y-2">
+                          <Button
+                            onClick={() => handlePurchase(tier.slug, billingMode)}
+                            disabled={checkoutLoading === `${tier.slug}-${billingMode}`}
+                            variant={accent.cta as any}
+                            className="w-full h-12 text-sm font-semibold group"
+                          >
+                            {checkoutLoading === `${tier.slug}-${billingMode}` ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>{billingMode === "annual" ? "Start Annual Plan" : "Subscribe"} <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" /></>
+                            )}
+                          </Button>
+                          <button
+                            onClick={() => handlePurchase(tier.slug, "single")}
+                            disabled={checkoutLoading === `${tier.slug}-single`}
+                            className="w-full text-xs text-muted-foreground hover:text-primary transition-colors py-1.5 underline underline-offset-2 decoration-dashed"
+                          >
+                            or buy a single estimate for ${tier.perBidPrice?.toFixed(2)}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               );
@@ -331,59 +437,248 @@ export default function Pricing() {
           </div>
         )}
 
-        <div className="mt-16 max-w-3xl mx-auto">
-          <h2 className="text-2xl font-display font-bold text-primary text-center mb-8">How It Works</h2>
-          <div className="grid sm:grid-cols-3 gap-6">
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto">
-                <Users className="w-5 h-5 text-emerald-600" />
-              </div>
-              <h3 className="font-semibold text-primary">Community Queue</h3>
-              <p className="text-sm text-muted-foreground">
-                Upload your plans and join the queue. 3 free bids per week with a typical 3-5 hour wait. Perfect for non-urgent estimates.
-              </p>
-            </div>
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
-                <Zap className="w-5 h-5 text-amber-600" />
-              </div>
-              <h3 className="font-semibold text-primary">Fast Track</h3>
-              <p className="text-sm text-muted-foreground">
-                Skip the queue entirely. Your estimates get priority processing — typically 15-45 minutes. Buy per bid or subscribe monthly.
-              </p>
-            </div>
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center mx-auto">
-                <Crown className="w-5 h-5 text-indigo-600" />
-              </div>
-              <h3 className="font-semibold text-primary">Elite Club</h3>
-              <p className="text-sm text-muted-foreground">
-                VIP lane — guaranteed 15-30 minute turnaround. Highest priority processing with premium formatting and dedicated support.
-              </p>
-            </div>
-          </div>
+        <div className="text-center mt-8">
+          <button
+            onClick={scrollToComparison}
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors font-medium"
+          >
+            See detailed plan comparison
+            <ChevronDown className="w-4 h-4" />
+          </button>
         </div>
+      </section>
 
-        <div className="mt-12 max-w-2xl mx-auto bg-white rounded-xl border p-6 space-y-4">
-          <h3 className="font-display font-bold text-primary text-lg">Annual Plans — Credits That Last</h3>
-          <p className="text-sm text-muted-foreground">
-            Switch to an annual billing cycle and your unused credits carry over month to month — they never expire until your annual renewal.
-            Buy additional credit packs any time, all at your tier's priority level.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-4 pt-2">
-            <div className="rounded-lg bg-muted/30 border p-4">
-              <p className="font-semibold text-sm text-primary">Fast Track Annual</p>
-              <p className="text-2xl font-bold text-primary mt-1">$4,990<span className="text-sm font-normal text-muted-foreground">/year</span></p>
-              <p className="text-xs text-muted-foreground mt-1">720 estimates (60/mo) — credits carry over</p>
+      {/* How It Works */}
+      <section className="container mx-auto px-4 py-20 max-w-5xl">
+        <div className="text-center mb-10">
+          <h2 className="text-3xl font-display font-bold text-primary">How It Works</h2>
+          <p className="text-muted-foreground mt-2">Three tiers, one powerful AI engine</p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-8">
+          {[
+            {
+              icon: <Users className="w-6 h-6 text-emerald-600" />,
+              bg: "bg-emerald-50 border-emerald-200",
+              title: "Community Queue",
+              step: "01",
+              desc: "Upload your plans and join the shared queue. You get 3 free estimates per week with 3-5 hour typical turnaround. Perfect for non-urgent bids or trying the platform.",
+            },
+            {
+              icon: <Zap className="w-6 h-6 text-amber-600" />,
+              bg: "bg-amber-50 border-amber-200",
+              title: "Fast Track",
+              step: "02",
+              desc: "Jump ahead of the Community Queue. Your estimates get priority processing — typically delivered in 15-45 minutes. Buy per bid or subscribe for volume savings.",
+            },
+            {
+              icon: <Crown className="w-6 h-6 text-indigo-600" />,
+              bg: "bg-indigo-50 border-indigo-200",
+              title: "Elite Club",
+              step: "03",
+              desc: "VIP lane with guaranteed 15-30 minute turnaround. Highest priority processing, premium PDF formatting, branding removal, and dedicated support.",
+            },
+          ].map(item => (
+            <div key={item.title} className="relative">
+              <div className="absolute -top-3 -left-1">
+                <span className="text-[64px] font-display font-bold text-primary/[0.06] leading-none">{item.step}</span>
+              </div>
+              <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${item.bg} mb-4 relative z-10`}>
+                {item.icon}
+              </div>
+              <h3 className="font-display font-bold text-primary text-lg mb-2">{item.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
             </div>
-            <div className="rounded-lg bg-muted/30 border p-4">
-              <p className="font-semibold text-sm text-primary">Elite Club Annual</p>
-              <p className="text-2xl font-bold text-primary mt-1">$9,990<span className="text-sm font-normal text-muted-foreground">/year</span></p>
-              <p className="text-xs text-muted-foreground mt-1">1,440 estimates (120/mo) — credits carry over</p>
+          ))}
+        </div>
+      </section>
+
+      {/* Detailed Comparison Table */}
+      <section ref={comparisonRef} className="bg-white border-y" id="compare">
+        <div className="container mx-auto px-4 py-16 max-w-5xl">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-display font-bold text-primary">Detailed Plan Comparison</h2>
+            <p className="text-muted-foreground mt-2">Every feature, side by side</p>
+          </div>
+
+          <div className="overflow-x-auto -mx-4 px-4">
+            <table className="w-full min-w-[640px]">
+              <thead>
+                <tr>
+                  <th className="text-left py-4 pr-4 w-[40%]">
+                    <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Feature</span>
+                  </th>
+                  {(["community", "fast_track", "elite"] as const).map(slug => {
+                    const accent = tierAccent[slug];
+                    const name = slug === "community" ? "Community" : slug === "fast_track" ? "Fast Track" : "Elite Club";
+                    return (
+                      <th key={slug} className="text-center py-4 px-3 w-[20%]">
+                        <div className="flex flex-col items-center gap-1.5">
+                          <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${accent.icon}`}>
+                            {tierIcons[slug]}
+                          </div>
+                          <span className="text-xs font-bold text-primary">{name}</span>
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {comparisonData.map((row, idx) => (
+                  <tr key={idx} className={idx % 2 === 0 ? "bg-muted/20" : ""}>
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground shrink-0">{row.icon}</span>
+                        <span className="text-sm text-foreground font-medium">{row.label}</span>
+                        {row.tooltip && (
+                          <span className="group relative">
+                            <button type="button" aria-label={row.tooltip} className="inline-flex focus:outline-none focus:ring-2 focus:ring-secondary/30 rounded-full">
+                              <HelpCircle className="w-3.5 h-3.5 text-muted-foreground/50 cursor-help" />
+                            </button>
+                            <span role="tooltip" className="hidden group-hover:block group-focus-within:block absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 rounded-lg bg-primary text-white text-xs w-48 text-center shadow-lg z-20">
+                              {row.tooltip}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {(["community", "fast_track", "elite"] as const).map(slug => {
+                      const val = row[slug];
+                      return (
+                        <td key={slug} className="py-3 px-3 text-center">
+                          {typeof val === "boolean" ? (
+                            val ? (
+                              <div className="w-6 h-6 rounded-full bg-secondary/15 flex items-center justify-center mx-auto">
+                                <Check className="w-3.5 h-3.5 text-secondary" />
+                              </div>
+                            ) : (
+                              <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto">
+                                <X className="w-3 h-3 text-muted-foreground/40" />
+                              </div>
+                            )
+                          ) : (
+                            <span className={`text-xs font-medium ${
+                              val === "Removed" ? "text-secondary" :
+                              val.includes("VIP") || val.includes("guaranteed") ? "text-primary font-bold" :
+                              "text-muted-foreground"
+                            }`}>
+                              {val}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Annual Plans Highlight */}
+      <section className="container mx-auto px-4 py-16 max-w-4xl">
+        <div className="rounded-2xl border bg-gradient-to-br from-white to-amber-50/30 p-8 md:p-10 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-secondary/10 to-transparent rounded-bl-full" />
+          <div className="relative">
+            <div className="flex items-center gap-2 mb-3">
+              <RefreshCw className="w-5 h-5 text-secondary" />
+              <h3 className="font-display font-bold text-primary text-xl">Annual Plans — Credits That Last</h3>
+            </div>
+            <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
+              Switch to annual billing and your unused credits carry over month to month — they
+              never expire until your annual renewal. Save 17% compared to monthly billing, and buy
+              additional credit packs any time at your tier's priority level.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-5 mt-6">
+              <div className="rounded-xl bg-white border shadow-sm p-5 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-2 mb-3">
+                  <Zap className="w-4 h-4 text-secondary" />
+                  <span className="font-bold text-sm text-primary">Fast Track Annual</span>
+                </div>
+                <p className="text-3xl font-display font-bold text-primary">
+                  $4,990<span className="text-sm font-normal text-muted-foreground">/year</span>
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">720 estimates (60/mo) · Credits carry over</p>
+                <p className="text-[11px] text-secondary font-medium mt-2">Save $998 vs monthly</p>
+              </div>
+              <div className="rounded-xl bg-white border shadow-sm p-5 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-2 mb-3">
+                  <Crown className="w-4 h-4 text-primary" />
+                  <span className="font-bold text-sm text-primary">Elite Club Annual</span>
+                </div>
+                <p className="text-3xl font-display font-bold text-primary">
+                  $9,990<span className="text-sm font-normal text-muted-foreground">/year</span>
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">1,440 estimates (120/mo) · Credits carry over</p>
+                <p className="text-[11px] text-secondary font-medium mt-2">Save $1,998 vs monthly</p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="bg-white border-t">
+        <div className="container mx-auto px-4 py-16 max-w-3xl">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-display font-bold text-primary">Frequently Asked Questions</h2>
+          </div>
+          <div className="space-y-3">
+            {faqs.map((faq, i) => {
+              const isOpen = openFaq === i;
+              const panelId = `faq-panel-${i}`;
+              const headingId = `faq-heading-${i}`;
+              return (
+                <div
+                  key={i}
+                  className="rounded-xl border bg-cream/50 overflow-hidden transition-all"
+                >
+                  <button
+                    id={headingId}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenFaq(isOpen ? null : i)}
+                    className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-muted/30 transition-colors"
+                  >
+                    <span className="font-semibold text-sm text-primary pr-4">{faq.q}</span>
+                    <ChevronDown className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {isOpen && (
+                    <div id={panelId} role="region" aria-labelledby={headingId} className="px-5 pb-4 animate-fade-up" style={{ animationDuration: "150ms" }}>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="navy-gradient">
+        <div className="container mx-auto px-4 py-16 max-w-3xl text-center">
+          <h2 className="text-2xl md:text-3xl font-display font-bold text-white mb-3">
+            Ready to Win More Bids?
+          </h2>
+          <p className="text-white/60 text-sm mb-6 max-w-md mx-auto">
+            Join hundreds of millwork estimators using Bidally AI to produce accurate bids in minutes, not days.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button
+              variant="secondary"
+              size="lg"
+              className="px-8"
+              onClick={() => !isAuthenticated ? login() : scrollToComparison()}
+            >
+              {isAuthenticated ? "Compare Plans" : "Get Started Free"}
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+            <span className="text-white/40 text-xs">No credit card required for free tier</span>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
