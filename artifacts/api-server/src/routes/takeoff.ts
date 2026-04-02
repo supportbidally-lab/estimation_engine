@@ -18,6 +18,7 @@ import {
   VALID_UNITS,
   generateCSV,
 } from "../services/takeoffTypes";
+import { registerService, enqueueJob, getJobStatus } from "../services/jobQueue";
 
 export const takeoffRouter = Router();
 
@@ -37,36 +38,6 @@ const upload = multer({
     else cb(new Error("Only PDF files are accepted"));
   },
 });
-
-interface TakeoffJob {
-  status: "pending" | "processing" | "complete" | "error";
-  progress: number;
-  currentStep: string;
-  items: TakeoffItem[];
-  meta: TakeoffMeta;
-  projectInfo: ProjectInfo;
-  error?: string;
-  createdAt: number;
-}
-const jobs = new Map<string, TakeoffJob>();
-
-const JOB_TTL_MS = 30 * 60 * 1000;
-const MAX_CONCURRENT_JOBS = 10;
-
-function cleanupExpiredJobs() {
-  const now = Date.now();
-  for (const [id, job] of jobs) {
-    if (now - job.createdAt > JOB_TTL_MS) {
-      jobs.delete(id);
-    }
-  }
-}
-
-setInterval(cleanupExpiredJobs, 60_000);
-
-function makeJobId() {
-  return `to_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
 
 function cleanTmpFiles(files: Express.Multer.File[]) {
   for (const f of files) {
@@ -116,20 +87,12 @@ For EACH millwork item found, extract:
 - depth_inches: numeric depth in inches, 0 if not shown
 - quantity: integer count. If "TYP" is noted, multiply for all applicable locations.
 - unit: one of EA, LF, SF, CF, SET
-  - EA = each (cabinets, doors, hardware units)
-  - LF = linear feet (trim, moulding, base, crown, chair rail, casing, cabinet runs)
-  - SF = square feet (paneling, wainscoting, countertops, flooring, glass, cladding)
-  - CF = cubic feet (blocking, solid wood components)
-  - SET = set (matched pairs, hardware sets)
 - material: material spec if shown, else "Not Specified"
 - finish: finish/color if shown, else "Not Specified"
 - notes: special conditions, AWI grade references, or important notes (max 120 chars)
 - sheet_ref: drawing sheet number if visible (e.g. "A2.1"), else ""
 - complexity: exactly one of "Simple", "Medium", or "Complex"
 - confidence: exactly one of "High", "Medium", or "Low"
-  - High = dimension explicitly shown on drawing, item clearly identified and labeled
-  - Medium = dimension estimated from scale, or item type inferred from context
-  - Low = item partially visible, dimension not shown, or identification uncertain
 - confidence_reason: brief explanation (max 80 chars) of why this confidence level was assigned
 - fabrication_type: one of "Custom Fabrication", "Off-the-Shelf", "Modified Standard", "Unknown"
 - awi_grade_tag: if an AWI grade reference is visible (Economy/Custom/Premium), note it; else ""
@@ -306,15 +269,11 @@ function buildProjectContext(projectInfo: ProjectInfo): string {
   return parts.join("\n");
 }
 
-async function extractItemsFromPDFBuffer(
-  pdfBuffer: Buffer,
+async function extractItemsFromPDFBase64(
+  pdfBase64: string,
   client: Anthropic,
   projectInfo: ProjectInfo,
-  onProgress: (pct: number, step: string) => void
 ): Promise<{ items: TakeoffItem[]; meta: TakeoffMeta }> {
-  onProgress(10, "Sending drawings to AI engine…");
-
-  const base64PDF = pdfBuffer.toString("base64");
   const contextBlock = buildProjectContext(projectInfo);
   const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""} Return only valid JSON.`;
 
@@ -328,22 +287,13 @@ async function extractItemsFromPDFBuffer(
         content: [
           {
             type: "document",
-            source: {
-              type: "base64",
-              media_type: "application/pdf",
-              data: base64PDF,
-            },
+            source: { type: "base64", media_type: "application/pdf", data: pdfBase64 },
           } as any,
-          {
-            type: "text",
-            text: userPrompt,
-          },
+          { type: "text", text: userPrompt },
         ],
       },
     ],
   });
-
-  onProgress(80, "Parsing extracted data…");
 
   const raw = response.content
     .filter((b) => b.type === "text")
@@ -387,6 +337,37 @@ const emptyMeta: TakeoffMeta = {
   hardware_schedule: [],
 };
 
+registerService({
+  serviceType: "takeoff-analyse",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { pdfBase64List, projectInfo } = inputMeta;
+
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
+
+    const allItems: TakeoffItem[] = [];
+    let finalMeta: TakeoffMeta = { ...emptyMeta };
+
+    for (let i = 0; i < pdfBase64List.length; i++) {
+      const filePct = Math.round((i / pdfBase64List.length) * 70);
+      await updateProgress(5 + filePct, `Analyzing file ${i + 1} of ${pdfBase64List.length}...`);
+
+      const { items, meta } = await extractItemsFromPDFBase64(pdfBase64List[i], client, projectInfo);
+
+      allItems.push(...items);
+      finalMeta = mergeMetadata(finalMeta, meta);
+      if (!finalMeta.project_name && meta.project_name) finalMeta.project_name = meta.project_name;
+    }
+
+    if (!finalMeta.project_name && projectInfo.project_name) finalMeta.project_name = projectInfo.project_name;
+
+    return { items: allItems, meta: finalMeta, projectInfo };
+  },
+});
+
 takeoffRouter.post(
   "/analyse",
   upload.array("files", 10),
@@ -395,16 +376,6 @@ takeoffRouter.post(
     try {
       if (!files?.length) {
         return res.status(400).json({ error: "No PDF files uploaded" });
-      }
-
-      cleanupExpiredJobs();
-
-      const activeJobs = [...jobs.values()].filter(
-        (j) => j.status === "pending" || j.status === "processing"
-      ).length;
-      if (activeJobs >= MAX_CONCURRENT_JOBS) {
-        cleanTmpFiles(files);
-        return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
       }
 
       let scopeInclusions: string[] = [];
@@ -432,72 +403,15 @@ takeoffRouter.post(
         linked_project_id: req.body.linked_project_id ? parseInt(req.body.linked_project_id, 10) : null,
       };
 
-      const jobId = makeJobId();
-      jobs.set(jobId, {
-        status: "pending",
-        progress: 0,
-        currentStep: "Queued…",
-        items: [],
-        meta: { ...emptyMeta, project_name: projectInfo.project_name },
+      const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));
+      cleanTmpFiles(files);
+
+      const { jobId, queuePosition } = await enqueueJob("takeoff-analyse", {
+        pdfBase64List,
         projectInfo,
-        createdAt: Date.now(),
       });
 
-      res.json({ jobId });
-
-      (async () => {
-        const job = jobs.get(jobId)!;
-        job.status = "processing";
-
-        try {
-          const client = new Anthropic({
-            baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-            apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-          });
-          const allItems: TakeoffItem[] = [];
-          let finalMeta: TakeoffMeta = { ...emptyMeta };
-
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const filePct = Math.round((i / files.length) * 70);
-            job.progress = 5 + filePct;
-            job.currentStep = `Analyzing file ${i + 1} of ${files.length}: ${file.originalname}`;
-
-            const pdfBuffer = fs.readFileSync(file.path);
-
-            const { items, meta } = await extractItemsFromPDFBuffer(
-              pdfBuffer,
-              client,
-              job.projectInfo,
-              (pct, step) => {
-                job.progress = 5 + filePct + Math.round((pct / 100) * (70 / files.length));
-                job.currentStep = step;
-              }
-            );
-
-            allItems.push(...items);
-            finalMeta = mergeMetadata(finalMeta, meta);
-            if (!finalMeta.project_name && meta.project_name)
-              finalMeta.project_name = meta.project_name;
-          }
-
-          if (!finalMeta.project_name && projectInfo.project_name)
-            finalMeta.project_name = projectInfo.project_name;
-
-          job.progress = 90;
-          job.currentStep = "Finalizing takeoff…";
-          job.items = allItems;
-          job.meta = finalMeta;
-          job.status = "complete";
-          job.progress = 100;
-          job.currentStep = "Complete";
-        } catch (err: any) {
-          job.status = "error";
-          job.error = err.message || "Unknown error";
-        } finally {
-          cleanTmpFiles(files);
-        }
-      })();
+      res.json({ jobId, queuePosition });
     } catch (err: any) {
       if (files?.length) cleanTmpFiles(files);
       res.status(500).json({ error: err.message });
@@ -505,24 +419,31 @@ takeoffRouter.post(
   }
 );
 
-takeoffRouter.get("/status/:jobId", (req: Request, res: Response) => {
-  const job = jobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: "Job not found" });
+takeoffRouter.get("/status/:jobId", async (req: Request, res: Response) => {
+  try {
+    const status = await getJobStatus(req.params.jobId);
+    if (!status) return res.status(404).json({ error: "Job not found" });
 
-  res.json({
-    status: job.status,
-    progress: job.progress,
-    currentStep: job.currentStep,
-    itemCount: job.items.length,
-    error: job.error,
-    ...(job.status === "complete"
-      ? {
-          items: job.items,
-          meta: job.meta,
-          projectInfo: job.projectInfo,
-        }
-      : {}),
-  });
+    const result = status.resultData as { items: TakeoffItem[]; meta: TakeoffMeta; projectInfo: ProjectInfo } | undefined;
+
+    res.json({
+      status: status.status === "queued" ? "pending" : status.status,
+      progress: status.progress,
+      currentStep: status.currentStep,
+      itemCount: result?.items?.length || 0,
+      error: status.error,
+      queuePosition: status.queuePosition,
+      ...(status.status === "complete" && result
+        ? {
+            items: result.items,
+            meta: result.meta,
+            projectInfo: result.projectInfo,
+          }
+        : {}),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 takeoffRouter.post("/download-pdf", async (req: Request, res: Response) => {

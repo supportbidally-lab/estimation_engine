@@ -5,6 +5,7 @@ import os from "os";
 import path from "path";
 import Anthropic from "@anthropic-ai/sdk";
 import type { ProjectReportResult, ProjectReportMeta } from "../services/projectReportTypes";
+import { registerService, enqueueJob, getJobStatus } from "../services/jobQueue";
 
 export const projectReportRouter = Router();
 
@@ -12,31 +13,6 @@ const tmpDir = path.join(os.tmpdir(), "report-uploads");
 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
 const upload = multer({ dest: tmpDir, limits: { fileSize: 50 * 1024 * 1024 } });
-
-const MAX_CONCURRENT = 3;
-
-interface ReportJob {
-  status: "pending" | "processing" | "complete" | "error";
-  progress: number;
-  currentStep: string;
-  result: { report: ProjectReportResult; meta: ProjectReportMeta } | null;
-  error: string;
-  createdAt: number;
-  projectInfo: Record<string, string>;
-}
-
-const jobs = new Map<string, ReportJob>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, job] of jobs) {
-    if (now - job.createdAt > 30 * 60 * 1000) jobs.delete(id);
-  }
-}, 60_000);
-
-function makeJobId(): string {
-  return `rpt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
 
 function cleanTmpFiles(files: Express.Multer.File[]) {
   for (const f of files) {
@@ -291,22 +267,14 @@ function parseReport(data: any): ProjectReportResult {
 
   return {
     project_identity: {
-      project_name: ensureStr(pi.project_name),
-      address: ensureStr(pi.address),
-      building_type: ensureStr(pi.building_type),
-      architect: ensureStr(pi.architect),
-      engineer: ensureStr(pi.engineer),
-      gc_name: ensureStr(pi.gc_name),
-      project_number: ensureStr(pi.project_number),
-      owner_developer: ensureStr(pi.owner_developer),
-      issue_date: ensureStr(pi.issue_date),
-      revision_history: ensureStr(pi.revision_history),
-      building_code: ensureStr(pi.building_code),
-      occupancy_classification: ensureStr(pi.occupancy_classification),
-      total_area_sf: ensureStr(pi.total_area_sf),
-      num_floors: Number(pi.num_floors) || 0,
-      num_zones: Number(pi.num_zones) || 0,
-      project_phase: ensureStr(pi.project_phase),
+      project_name: ensureStr(pi.project_name), address: ensureStr(pi.address),
+      building_type: ensureStr(pi.building_type), architect: ensureStr(pi.architect),
+      engineer: ensureStr(pi.engineer), gc_name: ensureStr(pi.gc_name),
+      project_number: ensureStr(pi.project_number), owner_developer: ensureStr(pi.owner_developer),
+      issue_date: ensureStr(pi.issue_date), revision_history: ensureStr(pi.revision_history),
+      building_code: ensureStr(pi.building_code), occupancy_classification: ensureStr(pi.occupancy_classification),
+      total_area_sf: ensureStr(pi.total_area_sf), num_floors: Number(pi.num_floors) || 0,
+      num_zones: Number(pi.num_zones) || 0, project_phase: ensureStr(pi.project_phase),
     },
     sheet_analysis: {
       total_sheets: Number(sa.total_sheets) || 0,
@@ -320,12 +288,9 @@ function parseReport(data: any): ProjectReportResult {
       discipline_breakdown: sa.discipline_breakdown || {},
     },
     scope_overview: {
-      summary: ensureStr(so.summary),
-      estimated_casework_lf: ensureStr(so.estimated_casework_lf),
-      total_cabinet_count: ensureStr(so.total_cabinet_count),
-      total_countertop_sf: ensureStr(so.total_countertop_sf),
-      total_trim_lf: ensureStr(so.total_trim_lf),
-      total_paneling_sf: ensureStr(so.total_paneling_sf),
+      summary: ensureStr(so.summary), estimated_casework_lf: ensureStr(so.estimated_casework_lf),
+      total_cabinet_count: ensureStr(so.total_cabinet_count), total_countertop_sf: ensureStr(so.total_countertop_sf),
+      total_trim_lf: ensureStr(so.total_trim_lf), total_paneling_sf: ensureStr(so.total_paneling_sf),
       specialty_items: ensureArray(so.specialty_items).map(String),
       hardware_categories: ensureArray(so.hardware_categories).map(String),
     },
@@ -407,10 +372,8 @@ function parseReport(data: any): ProjectReportResult {
       finishes: ensureArray(fa.finishes).map((f: any) => ({
         name: ensureStr(f.name), type: ensureStr(f.type), application: ensureStr(f.application),
       })),
-      paint_count: Number(fa.paint_count) || 0,
-      stain_count: Number(fa.stain_count) || 0,
-      laminate_count: Number(fa.laminate_count) || 0,
-      veneer_count: Number(fa.veneer_count) || 0,
+      paint_count: Number(fa.paint_count) || 0, stain_count: Number(fa.stain_count) || 0,
+      laminate_count: Number(fa.laminate_count) || 0, veneer_count: Number(fa.veneer_count) || 0,
       completeness_rating: ensureStr(fa.completeness_rating),
       inconsistencies: ensureArray(fa.inconsistencies).map(String),
     },
@@ -494,7 +457,7 @@ function parseReport(data: any): ProjectReportResult {
   };
 }
 
-function buildMeta(report: ProjectReportResult, projectInfo: Record<string, string>): ProjectReportMeta {
+function buildReportMeta(report: ProjectReportResult, projectInfo: Record<string, string>): ProjectReportMeta {
   const allRisks = [
     ...report.design_risks, ...report.coordination_risks,
     ...report.constructability_risks, ...report.commercial_risks,
@@ -507,6 +470,8 @@ function buildMeta(report: ProjectReportResult, projectInfo: Record<string, stri
     total_sheets: report.sheet_analysis.total_sheets,
     total_rooms: report.room_reports.length,
     total_risks: allRisks.length,
+    critical_risks: allRisks.filter(r => r.severity === "Critical").length,
+    high_risks: allRisks.filter(r => r.severity === "High").length,
     total_clarifications: report.clarifications.length,
     drawing_completeness_pct: report.executive_summary.drawing_completeness_pct,
     scope_clarity_pct: report.executive_summary.scope_clarity_pct,
@@ -515,6 +480,51 @@ function buildMeta(report: ProjectReportResult, projectInfo: Record<string, stri
   };
 }
 
+registerService({
+  serviceType: "report-analyse",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { pdfBase64List, projectContext, projectInfo } = inputMeta;
+
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
+
+    await updateProgress(10, "Uploading drawings to AI engine...");
+
+    const contentBlocks: any[] = [];
+    for (const data of pdfBase64List) {
+      contentBlocks.push({
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data },
+      });
+    }
+    contentBlocks.push({
+      type: "text",
+      text: `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Perform a comprehensive 10-section Project Intelligence Report analysis of all pages in the uploaded architectural PDF${pdfBase64List.length > 1 ? "s" : ""}. Analyze every sheet, room, detail, specification, and coordination aspect. Be thorough and specific — reference exact sheet numbers, detail numbers, room names, and locations. Return only valid JSON.`,
+    });
+
+    await updateProgress(20, "AI analyzing all sections...");
+
+    const response = await client.messages.create({
+      model: "claude-sonnet-4-6",
+      max_tokens: 16384,
+      system: REPORT_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: contentBlocks }],
+    });
+
+    await updateProgress(85, "Parsing report data...");
+
+    const raw = response.content.filter(b => b.type === "text").map(b => (b as any).text).join("");
+    const data = repairJSON(raw);
+    const report = parseReport(data);
+    const meta = buildReportMeta(report, projectInfo);
+
+    return { report, meta };
+  },
+});
+
 projectReportRouter.post(
   "/analyse",
   upload.array("files", 10),
@@ -522,12 +532,6 @@ projectReportRouter.post(
     const files = req.files as Express.Multer.File[];
     try {
       if (!files?.length) return res.status(400).json({ error: "No PDF files uploaded" });
-
-      const activeJobs = [...jobs.values()].filter(j => j.status === "pending" || j.status === "processing").length;
-      if (activeJobs >= MAX_CONCURRENT) {
-        cleanTmpFiles(files);
-        return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
-      }
 
       const projectInfo: Record<string, string> = {
         project_name: req.body.project_name || "",
@@ -564,76 +568,16 @@ projectReportRouter.post(
       if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
       const projectContext = contextParts.join("\n");
 
-      const jobId = makeJobId();
-      jobs.set(jobId, {
-        status: "pending", progress: 0, currentStep: "Queued...",
-        result: null, error: "", createdAt: Date.now(), projectInfo,
+      const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));
+      cleanTmpFiles(files);
+
+      const { jobId, queuePosition } = await enqueueJob("report-analyse", {
+        pdfBase64List,
+        projectContext,
+        projectInfo,
       });
 
-      res.json({ jobId });
-
-      (async () => {
-        const job = jobs.get(jobId)!;
-        job.status = "processing";
-
-        try {
-          const client = new Anthropic({
-            baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-            apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-          });
-
-          const pdfBuffers: { name: string; buffer: Buffer }[] = [];
-          for (const file of files) {
-            pdfBuffers.push({ name: file.originalname, buffer: fs.readFileSync(file.path) });
-          }
-
-          job.progress = 10;
-          job.currentStep = "Uploading drawings to AI engine...";
-
-          const contentBlocks: any[] = [];
-          for (const pdf of pdfBuffers) {
-            contentBlocks.push({
-              type: "document",
-              source: { type: "base64", media_type: "application/pdf", data: pdf.buffer.toString("base64") },
-            });
-          }
-          contentBlocks.push({
-            type: "text",
-            text: `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Perform a comprehensive 10-section Project Intelligence Report analysis of all pages in the uploaded architectural PDF${pdfBuffers.length > 1 ? "s" : ""}. Analyze every sheet, room, detail, specification, and coordination aspect. Be thorough and specific — reference exact sheet numbers, detail numbers, room names, and locations. Return only valid JSON.`,
-          });
-
-          job.progress = 20;
-          job.currentStep = "AI analyzing all sections...";
-
-          const response = await client.messages.create({
-            model: "claude-sonnet-4-6",
-            max_tokens: 16384,
-            system: REPORT_SYSTEM_PROMPT,
-            messages: [{ role: "user", content: contentBlocks }],
-          });
-
-          job.progress = 85;
-          job.currentStep = "Parsing report data...";
-
-          const raw = response.content.filter(b => b.type === "text").map(b => (b as any).text).join("");
-          const data = repairJSON(raw);
-          const report = parseReport(data);
-          const meta = buildMeta(report, projectInfo);
-
-          job.progress = 95;
-          job.currentStep = "Finalizing report...";
-
-          job.result = { report, meta };
-          job.status = "complete";
-          job.progress = 100;
-          job.currentStep = "Complete";
-        } catch (err: any) {
-          job.status = "error";
-          job.error = err.message || "Analysis failed";
-        } finally {
-          cleanTmpFiles(files);
-        }
-      })();
+      res.json({ jobId, queuePosition });
     } catch (err: any) {
       cleanTmpFiles(files);
       return res.status(500).json({ error: err.message });
@@ -641,18 +585,25 @@ projectReportRouter.post(
   }
 );
 
-projectReportRouter.get("/status/:jobId", (req: Request, res: Response) => {
-  const job = jobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: "Job not found" });
+projectReportRouter.get("/status/:jobId", async (req: Request, res: Response) => {
+  try {
+    const status = await getJobStatus(req.params.jobId);
+    if (!status) return res.status(404).json({ error: "Job not found" });
 
-  res.json({
-    status: job.status,
-    progress: job.progress,
-    currentStep: job.currentStep,
-    report: job.status === "complete" ? job.result?.report : undefined,
-    meta: job.status === "complete" ? job.result?.meta : undefined,
-    error: job.error || undefined,
-  });
+    const result = status.resultData as { report: ProjectReportResult; meta: ProjectReportMeta } | undefined;
+
+    res.json({
+      status: status.status === "queued" ? "pending" : status.status,
+      progress: status.progress,
+      currentStep: status.currentStep,
+      report: result?.report,
+      meta: result?.meta,
+      error: status.error,
+      queuePosition: status.queuePosition,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 projectReportRouter.post("/download-pdf", async (req: Request, res: Response) => {

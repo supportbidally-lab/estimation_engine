@@ -13,6 +13,7 @@ import {
   type RfiDirectedTo,
   type RfiIssueType,
 } from "../services/rfiTypes";
+import { registerService, enqueueJob, getJobStatus } from "../services/jobQueue";
 
 export const rfiRouter = Router();
 
@@ -20,31 +21,6 @@ const tmpDir = path.join(os.tmpdir(), "rfi-uploads");
 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
 const upload = multer({ dest: tmpDir, limits: { fileSize: 50 * 1024 * 1024 } });
-
-const MAX_CONCURRENT = 3;
-
-interface RfiJob {
-  status: "pending" | "processing" | "complete" | "error";
-  progress: number;
-  currentStep: string;
-  result: RfiResult | null;
-  error: string;
-  createdAt: number;
-  projectInfo: Record<string, string>;
-}
-
-const jobs = new Map<string, RfiJob>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, job] of jobs) {
-    if (now - job.createdAt > 30 * 60 * 1000) jobs.delete(id);
-  }
-}, 60_000);
-
-function makeJobId(): string {
-  return `rfi_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
 
 function cleanTmpFiles(files: Express.Multer.File[]) {
   for (const f of files) {
@@ -229,7 +205,7 @@ function parseRfiItems(data: any): RfiItem[] {
   }));
 }
 
-function buildMeta(data: any, items: RfiItem[]): RfiMeta {
+function buildRfiMeta(data: any, items: RfiItem[]): RfiMeta {
   const byScope: Record<string, number> = {};
   const byDirectedTo: Record<string, number> = {};
   for (const item of items) {
@@ -252,14 +228,10 @@ function buildMeta(data: any, items: RfiItem[]): RfiMeta {
 }
 
 async function extractRfis(
-  pdfBuffer: Buffer,
+  pdfBase64: string,
   client: Anthropic,
   projectContext: string,
-  onProgress: (pct: number, step: string) => void
 ): Promise<RfiResult> {
-  onProgress(10, "Sending drawings to AI engine...");
-
-  const base64PDF = pdfBuffer.toString("base64");
   const userPrompt = `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Perform a thorough review of all pages in this architectural PDF. For every genuine issue that would affect millwork estimation, fabrication, or installation, generate a specific RFI. Categorize each RFI by scope of work, specify who to direct it to and why, and provide the exact question to ask. Avoid generic or irrelevant RFIs. Return only valid JSON.`;
 
   const response = await client.messages.create({
@@ -272,7 +244,7 @@ async function extractRfis(
         content: [
           {
             type: "document",
-            source: { type: "base64", media_type: "application/pdf", data: base64PDF },
+            source: { type: "base64", media_type: "application/pdf", data: pdfBase64 },
           } as any,
           { type: "text", text: userPrompt },
         ],
@@ -280,12 +252,10 @@ async function extractRfis(
     ],
   });
 
-  onProgress(80, "Parsing RFI data...");
-
   const raw = response.content.filter(b => b.type === "text").map(b => (b as any).text).join("");
   const data = repairJSON(raw);
   const items = parseRfiItems(data);
-  const meta = buildMeta(data, items);
+  const meta = buildRfiMeta(data, items);
 
   return { items, meta };
 }
@@ -325,6 +295,43 @@ const emptyResult: RfiResult = {
   },
 };
 
+registerService({
+  serviceType: "rfi-analyse",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { pdfBase64List, projectContext } = inputMeta;
+
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
+
+    let finalResult: RfiResult = { ...emptyResult };
+
+    for (let i = 0; i < pdfBase64List.length; i++) {
+      const filePct = Math.round((i / pdfBase64List.length) * 70);
+      await updateProgress(5 + filePct, `Reviewing file ${i + 1} of ${pdfBase64List.length}...`);
+
+      const result = await extractRfis(pdfBase64List[i], client, projectContext);
+      finalResult = i === 0 ? result : mergeResults(finalResult, result);
+    }
+
+    let idCounter = 1;
+    finalResult.items = finalResult.items.map(item => ({
+      ...item,
+      id: `RFI-${String(idCounter++).padStart(3, "0")}`,
+    }));
+
+    finalResult.meta.total_rfis = finalResult.items.length;
+    finalResult.meta.critical_count = finalResult.items.filter(i => i.priority === "Critical").length;
+    finalResult.meta.high_count = finalResult.items.filter(i => i.priority === "High").length;
+    finalResult.meta.medium_count = finalResult.items.filter(i => i.priority === "Medium").length;
+    finalResult.meta.low_count = finalResult.items.filter(i => i.priority === "Low").length;
+
+    return finalResult;
+  },
+});
+
 rfiRouter.post(
   "/analyse",
   upload.array("files", 10),
@@ -333,12 +340,6 @@ rfiRouter.post(
     try {
       if (!files?.length) {
         return res.status(400).json({ error: "No PDF files uploaded" });
-      }
-
-      const activeJobs = [...jobs.values()].filter(j => j.status === "pending" || j.status === "processing").length;
-      if (activeJobs >= MAX_CONCURRENT) {
-        cleanTmpFiles(files);
-        return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
       }
 
       const projectInfo: Record<string, string> = {
@@ -379,67 +380,16 @@ rfiRouter.post(
       if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
       const projectContext = contextParts.join("\n");
 
-      const jobId = makeJobId();
-      jobs.set(jobId, {
-        status: "pending", progress: 0, currentStep: "Queued...",
-        result: null, error: "", createdAt: Date.now(), projectInfo,
+      const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));
+      cleanTmpFiles(files);
+
+      const { jobId, queuePosition } = await enqueueJob("rfi-analyse", {
+        pdfBase64List,
+        projectContext,
+        projectInfo,
       });
 
-      res.json({ jobId });
-
-      (async () => {
-        const job = jobs.get(jobId)!;
-        job.status = "processing";
-
-        try {
-          const client = new Anthropic({
-            baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-            apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-          });
-
-          let finalResult: RfiResult = { ...emptyResult };
-
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const filePct = Math.round((i / files.length) * 70);
-            job.progress = 5 + filePct;
-            job.currentStep = `Reviewing file ${i + 1} of ${files.length}: ${file.originalname}`;
-
-            const pdfBuffer = fs.readFileSync(file.path);
-            const result = await extractRfis(pdfBuffer, client, projectContext, (pct, step) => {
-              job.progress = 5 + filePct + Math.round((pct / 100) * (70 / files.length));
-              job.currentStep = step;
-            });
-
-            finalResult = i === 0 ? result : mergeResults(finalResult, result);
-          }
-
-          let idCounter = 1;
-          finalResult.items = finalResult.items.map(item => ({
-            ...item,
-            id: `RFI-${String(idCounter++).padStart(3, "0")}`,
-          }));
-
-          finalResult.meta.total_rfis = finalResult.items.length;
-          finalResult.meta.critical_count = finalResult.items.filter(i => i.priority === "Critical").length;
-          finalResult.meta.high_count = finalResult.items.filter(i => i.priority === "High").length;
-          finalResult.meta.medium_count = finalResult.items.filter(i => i.priority === "Medium").length;
-          finalResult.meta.low_count = finalResult.items.filter(i => i.priority === "Low").length;
-
-          job.progress = 95;
-          job.currentStep = "Finalizing RFI log...";
-
-          job.result = finalResult;
-          job.status = "complete";
-          job.progress = 100;
-          job.currentStep = "Complete";
-        } catch (err: any) {
-          job.status = "error";
-          job.error = err.message || "Analysis failed";
-        } finally {
-          cleanTmpFiles(files);
-        }
-      })();
+      res.json({ jobId, queuePosition });
     } catch (err: any) {
       cleanTmpFiles(files);
       return res.status(500).json({ error: err.message });
@@ -447,18 +397,25 @@ rfiRouter.post(
   }
 );
 
-rfiRouter.get("/status/:jobId", (req: Request, res: Response) => {
-  const job = jobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: "Job not found" });
+rfiRouter.get("/status/:jobId", async (req: Request, res: Response) => {
+  try {
+    const status = await getJobStatus(req.params.jobId);
+    if (!status) return res.status(404).json({ error: "Job not found" });
 
-  res.json({
-    status: job.status,
-    progress: job.progress,
-    currentStep: job.currentStep,
-    items: job.status === "complete" ? job.result?.items : undefined,
-    meta: job.status === "complete" ? job.result?.meta : undefined,
-    error: job.error || undefined,
-  });
+    const result = status.resultData as RfiResult | undefined;
+
+    res.json({
+      status: status.status === "queued" ? "pending" : status.status,
+      progress: status.progress,
+      currentStep: status.currentStep,
+      items: result?.items,
+      meta: result?.meta,
+      error: status.error,
+      queuePosition: status.queuePosition,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 rfiRouter.post("/download-pdf", async (req: Request, res: Response) => {

@@ -125,6 +125,42 @@ export const customParametersTable = pgTable("custom_parameters", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
+export const analysisJobsTable = pgTable(
+  "analysis_jobs",
+  {
+    id: varchar("id").primaryKey(),
+    serviceType: varchar("service_type").notNull(),
+    status: varchar("status").notNull().default("queued"),
+    progress: integer("progress").notNull().default(0),
+    currentStep: varchar("current_step").default("Queued..."),
+    resultData: jsonb("result_data"),
+    errorMessage: text("error_message"),
+    inputMeta: jsonb("input_meta"),
+    userId: varchar("user_id"),
+    priority: integer("priority").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_jobs_status").on(table.status),
+    index("idx_jobs_service_type").on(table.serviceType),
+    index("idx_jobs_created_at").on(table.createdAt),
+  ],
+);
+
+export const downloadTokensTable = pgTable(
+  "download_tokens",
+  {
+    token: varchar("token").primaryKey(),
+    fileData: text("file_data").notNull(),
+    contentType: varchar("content_type").notNull(),
+    filename: varchar("filename").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_dl_created_at").on(table.createdAt)],
+);
+
 export type UpsertUser = typeof usersTable.$inferInsert;
 export type User = typeof usersTable.$inferSelect;
 export type InsertProject = typeof projectsTable.$inferInsert;
@@ -133,3 +169,5 @@ export type InsertCompanyProfile = typeof companyProfilesTable.$inferInsert;
 export type CompanyProfile = typeof companyProfilesTable.$inferSelect;
 export type InsertCustomParameter = typeof customParametersTable.$inferInsert;
 export type CustomParameter = typeof customParametersTable.$inferSelect;
+export type AnalysisJob = typeof analysisJobsTable.$inferSelect;
+export type DownloadToken = typeof downloadTokensTable.$inferSelect;

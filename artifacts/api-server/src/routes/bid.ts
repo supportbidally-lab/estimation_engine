@@ -8,6 +8,7 @@ import type { AIExtractedScope, BidProjectInfo, BidSettings } from "../services/
 import { DEFAULT_BID_SETTINGS } from "../services/bidTypes";
 import { calculateBid, buildBidMeta } from "../services/bidPricing";
 import { parsePricingExcel, applyPricingDatabase, type PricingDatabase } from "../services/pricingDatabase";
+import { registerService, enqueueJob, getJobStatus, storeDownloadToken, consumeDownloadToken } from "../services/jobQueue";
 
 export const bidRouter = Router();
 
@@ -49,31 +50,6 @@ setInterval(() => {
     if (now - new Date(db.parsed_at).getTime() > 60 * 60 * 1000) pricingDbCache.delete(id);
   }
 }, 5 * 60_000);
-
-const MAX_CONCURRENT = 3;
-
-interface BidJob {
-  status: "pending" | "processing" | "complete" | "error";
-  progress: number;
-  currentStep: string;
-  extracted: AIExtractedScope | null;
-  error: string;
-  createdAt: number;
-  projectInfo: Record<string, any>;
-}
-
-const jobs = new Map<string, BidJob>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, job] of jobs) {
-    if (now - job.createdAt > 30 * 60 * 1000) jobs.delete(id);
-  }
-}, 60_000);
-
-function makeJobId(): string {
-  return `bid_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
 
 function cleanTmpFiles(files: Express.Multer.File[]) {
   for (const f of files) {
@@ -117,7 +93,7 @@ PLUMBING FIXTURES (if in millwork contract):
 
 - id: unique identifier (e.g., "ITEM-001")
 - item_name: descriptive name
-- item_type: specific type (e.g., "Standard Base Cabinet 24\"W")
+- item_type: specific type (e.g., "Standard Base Cabinet 24\\"W")
 - category: one of the scope categories above
 - location_room: room name/number
 - location_floor: floor level
@@ -220,163 +196,106 @@ function repairJSON(raw: string): any {
   }
 }
 
-bidRouter.post(
-  "/analyse",
-  upload.array("files", 10),
-  async (req: Request, res: Response) => {
-    const files = req.files as Express.Multer.File[];
-    try {
-      if (!files?.length) return res.status(400).json({ error: "No PDF files uploaded" });
+function parseExtracted(data: any): AIExtractedScope {
+  const extracted: AIExtractedScope = {
+    items: Array.isArray(data.items) ? data.items : [],
+    hardware: Array.isArray(data.hardware) ? data.hardware : [],
+    exclusions: Array.isArray(data.exclusions) ? data.exclusions : [],
+    clarifications: Array.isArray(data.clarifications) ? data.clarifications : [],
+    alternates: Array.isArray(data.alternates) ? data.alternates : [],
+    allowances: Array.isArray(data.allowances) ? data.allowances : [],
+    drawing_refs: Array.isArray(data.drawing_refs) ? data.drawing_refs : [],
+    spec_sections: Array.isArray(data.spec_sections) ? data.spec_sections : [],
+    risk_factors: Array.isArray(data.risk_factors) ? data.risk_factors : [],
+    risk_score: data.risk_score || "Medium",
+  };
+  if (data.ai_notes) (extracted as any).ai_notes = data.ai_notes;
+  return extracted;
+}
 
-      const activeJobs = [...jobs.values()].filter(j => j.status === "pending" || j.status === "processing").length;
-      if (activeJobs >= MAX_CONCURRENT) {
-        cleanTmpFiles(files);
-        return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
-      }
+function buildProjectContext(projectInfo: Record<string, any>): string {
+  const contextParts: string[] = [];
+  if (projectInfo.project_name) contextParts.push(`Project: ${projectInfo.project_name}`);
+  if (projectInfo.project_type) contextParts.push(`Type: ${projectInfo.project_type}`);
+  if (projectInfo.building_type) contextParts.push(`Building: ${projectInfo.building_type}`);
+  if (projectInfo.awi_grade) contextParts.push(`AWI Grade: ${projectInfo.awi_grade}`);
+  if (projectInfo.primary_material) contextParts.push(`Primary Material: ${projectInfo.primary_material}`);
+  if (projectInfo.primary_finish) contextParts.push(`Primary Finish: ${projectInfo.primary_finish}`);
+  if (projectInfo.hardware_tier) contextParts.push(`Hardware Tier: ${projectInfo.hardware_tier}`);
+  if (projectInfo.gc_name) contextParts.push(`GC: ${projectInfo.gc_name}`);
+  if (projectInfo.architect_name) contextParts.push(`Architect: ${projectInfo.architect_name}`);
+  if (projectInfo.scope_exclusions) contextParts.push(`Known Exclusions: ${projectInfo.scope_exclusions}`);
+  if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
+  return contextParts.join("\n");
+}
 
-      const projectInfo: Record<string, any> = {};
-      for (const key of [
-        "project_name", "project_address", "project_type", "building_type",
-        "gc_name", "gc_contact", "architect_name", "architect_contact",
-        "bid_date", "bid_number", "bid_validity_days", "client_name", "client_email",
-        "bond_required", "prevailing_wage", "union_labor", "liquidated_damages",
-        "project_location_city", "project_location_state",
-        "construction_start_date", "installation_date", "dbe_mbe_wbe",
-        "awi_grade", "primary_material", "primary_finish", "hardware_tier",
-        "scope_inclusions", "scope_exclusions", "notes",
-      ]) {
-        if (req.body[key] !== undefined) projectInfo[key] = req.body[key];
-      }
+registerService({
+  serviceType: "bid-analyse",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { pdfBase64List, projectContext } = inputMeta;
 
-      const contextParts: string[] = [];
-      if (projectInfo.project_name) contextParts.push(`Project: ${projectInfo.project_name}`);
-      if (projectInfo.project_type) contextParts.push(`Type: ${projectInfo.project_type}`);
-      if (projectInfo.building_type) contextParts.push(`Building: ${projectInfo.building_type}`);
-      if (projectInfo.awi_grade) contextParts.push(`AWI Grade: ${projectInfo.awi_grade}`);
-      if (projectInfo.primary_material) contextParts.push(`Primary Material: ${projectInfo.primary_material}`);
-      if (projectInfo.primary_finish) contextParts.push(`Primary Finish: ${projectInfo.primary_finish}`);
-      if (projectInfo.hardware_tier) contextParts.push(`Hardware Tier: ${projectInfo.hardware_tier}`);
-      if (projectInfo.gc_name) contextParts.push(`GC: ${projectInfo.gc_name}`);
-      if (projectInfo.architect_name) contextParts.push(`Architect: ${projectInfo.architect_name}`);
-      if (projectInfo.scope_exclusions) contextParts.push(`Known Exclusions: ${projectInfo.scope_exclusions}`);
-      if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
-      const projectContext = contextParts.join("\n");
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
 
-      const jobId = makeJobId();
-      jobs.set(jobId, {
-        status: "pending", progress: 0, currentStep: "Queued...",
-        extracted: null, error: "", createdAt: Date.now(), projectInfo,
+    await updateProgress(10, "Uploading drawings to AI engine...");
+
+    const contentBlocks: any[] = [];
+    for (const pdf of pdfBase64List) {
+      contentBlocks.push({
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data: pdf.data },
       });
-
-      res.json({ jobId });
-
-      (async () => {
-        const job = jobs.get(jobId)!;
-        job.status = "processing";
-
-        try {
-          const client = new Anthropic({
-            baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-            apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-          });
-
-          const pdfBuffers: { name: string; buffer: Buffer }[] = [];
-          for (const file of files) {
-            pdfBuffers.push({ name: file.originalname, buffer: fs.readFileSync(file.path) });
-          }
-
-          job.progress = 10;
-          job.currentStep = "Uploading drawings to AI engine...";
-
-          const contentBlocks: any[] = [];
-          for (const pdf of pdfBuffers) {
-            contentBlocks.push({
-              type: "document",
-              source: { type: "base64", media_type: "application/pdf", data: pdf.buffer.toString("base64") },
-            });
-          }
-          contentBlocks.push({
-            type: "text",
-            text: `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Perform a comprehensive millwork scope extraction and quantity takeoff from the uploaded architectural drawings. Identify EVERY millwork item, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`,
-          });
-
-          job.progress = 20;
-          job.currentStep = "AI analyzing drawings for scope extraction...";
-
-          const streamSteps = [
-            { pct: 30, msg: "Reading Division 06 specifications..." },
-            { pct: 40, msg: "Walking through plans for millwork zones..." },
-            { pct: 50, msg: "Pulling elevations & cross-referencing details..." },
-            { pct: 60, msg: "Building scope of work tree..." },
-            { pct: 70, msg: "Running quantity takeoff..." },
-            { pct: 75, msg: "Extracting hardware schedule..." },
-            { pct: 80, msg: "Identifying exclusions & alternates..." },
-          ];
-
-          let rawText = "";
-          let streamStepIdx = 0;
-
-          const stream = client.messages.stream({
-            model: "claude-sonnet-4-6",
-            max_tokens: 16384,
-            system: BID_SYSTEM_PROMPT,
-            messages: [{ role: "user", content: contentBlocks }],
-          });
-
-          stream.on("text", (text: string) => {
-            rawText += text;
-            const len = rawText.length;
-            if (streamStepIdx < streamSteps.length) {
-              const threshold = (streamStepIdx + 1) * 400;
-              if (len > threshold) {
-                const step = streamSteps[streamStepIdx];
-                job.progress = step.pct;
-                job.currentStep = step.msg;
-                streamStepIdx++;
-              }
-            }
-          });
-
-          await stream.finalMessage();
-
-          job.progress = 85;
-          job.currentStep = "Parsing scope data...";
-
-          const raw = rawText;
-          const data = repairJSON(raw);
-
-          const extracted: AIExtractedScope = {
-            items: Array.isArray(data.items) ? data.items : [],
-            hardware: Array.isArray(data.hardware) ? data.hardware : [],
-            exclusions: Array.isArray(data.exclusions) ? data.exclusions : [],
-            clarifications: Array.isArray(data.clarifications) ? data.clarifications : [],
-            alternates: Array.isArray(data.alternates) ? data.alternates : [],
-            allowances: Array.isArray(data.allowances) ? data.allowances : [],
-            drawing_refs: Array.isArray(data.drawing_refs) ? data.drawing_refs : [],
-            spec_sections: Array.isArray(data.spec_sections) ? data.spec_sections : [],
-            risk_factors: Array.isArray(data.risk_factors) ? data.risk_factors : [],
-            risk_score: data.risk_score || "Medium",
-          };
-
-          job.progress = 95;
-          job.currentStep = "Scope extraction complete";
-          job.extracted = extracted;
-          job.status = "complete";
-          job.progress = 100;
-          job.currentStep = "Complete";
-        } catch (err: any) {
-          job.status = "error";
-          job.error = err.message || "Analysis failed";
-        } finally {
-          cleanTmpFiles(files);
-        }
-      })();
-    } catch (err: any) {
-      cleanTmpFiles(files);
-      return res.status(500).json({ error: err.message });
     }
-  }
-);
+    contentBlocks.push({
+      type: "text",
+      text: `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Perform a comprehensive millwork scope extraction and quantity takeoff from the uploaded architectural drawings. Identify EVERY millwork item, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`,
+    });
+
+    await updateProgress(20, "AI analyzing drawings for scope extraction...");
+
+    const streamSteps = [
+      { pct: 30, msg: "Reading Division 06 specifications..." },
+      { pct: 40, msg: "Walking through plans for millwork zones..." },
+      { pct: 50, msg: "Pulling elevations & cross-referencing details..." },
+      { pct: 60, msg: "Building scope of work tree..." },
+      { pct: 70, msg: "Running quantity takeoff..." },
+      { pct: 75, msg: "Extracting hardware schedule..." },
+      { pct: 80, msg: "Identifying exclusions & alternates..." },
+    ];
+
+    let rawText = "";
+    let streamStepIdx = 0;
+
+    const stream = client.messages.stream({
+      model: "claude-sonnet-4-6",
+      max_tokens: 16384,
+      system: BID_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: contentBlocks }],
+    });
+
+    stream.on("text", (text: string) => {
+      rawText += text;
+      const len = rawText.length;
+      if (streamStepIdx < streamSteps.length) {
+        const threshold = (streamStepIdx + 1) * 400;
+        if (len > threshold) {
+          const step = streamSteps[streamStepIdx];
+          updateProgress(step.pct, step.msg);
+          streamStepIdx++;
+        }
+      }
+    });
+
+    await stream.finalMessage();
+
+    await updateProgress(85, "Parsing scope data...");
+    const data = repairJSON(rawText);
+    return parseExtracted(data);
+  },
+});
 
 function buildPromptSystem(): string {
   const categories = BID_SYSTEM_PROMPT.split("=== FOR EACH LINE ITEM")[0];
@@ -443,16 +362,124 @@ Return ONLY valid JSON:
 }`;
 }
 
+registerService({
+  serviceType: "bid-prompt",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { prompt, projectContext } = inputMeta;
+
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
+
+    await updateProgress(10, "Reading your description...");
+
+    const userMessage = `${projectContext ? projectContext + "\n\n" : ""}${prompt}
+
+Based on the above description, perform a comprehensive millwork scope extraction and quantity takeoff. Identify EVERY millwork item described or implied, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`;
+
+    const streamSteps = [
+      { pct: 20, msg: "Analyzing your scope description..." },
+      { pct: 35, msg: "Identifying millwork components..." },
+      { pct: 50, msg: "Building scope of work tree..." },
+      { pct: 65, msg: "Running quantity takeoff..." },
+      { pct: 75, msg: "Estimating material & labor costs..." },
+      { pct: 85, msg: "Extracting hardware schedule..." },
+    ];
+
+    let stepIdx = 0;
+    const progressInterval = setInterval(() => {
+      if (stepIdx < streamSteps.length) {
+        const step = streamSteps[stepIdx];
+        updateProgress(step.pct, step.msg);
+        stepIdx++;
+      }
+    }, 4000);
+
+    let rawText = "";
+    try {
+      console.log("[bid-prompt] Starting AI call for job:", jobId);
+
+      const controller = new AbortController();
+      const abortTimeout = setTimeout(() => controller.abort(), 120_000);
+
+      try {
+        const response = await client.messages.create({
+          model: "claude-sonnet-4-6",
+          max_tokens: 16384,
+          system: buildPromptSystem(),
+          messages: [{ role: "user", content: userMessage }],
+        }, { signal: controller.signal });
+
+        rawText = response.content
+          .filter((b: any) => b.type === "text")
+          .map((b: any) => b.text)
+          .join("");
+
+        console.log("[bid-prompt] AI call completed, rawText length:", rawText.length);
+      } finally {
+        clearTimeout(abortTimeout);
+      }
+    } finally {
+      clearInterval(progressInterval);
+    }
+
+    await updateProgress(90, "Parsing scope data...");
+    const data = repairJSON(rawText);
+    return parseExtracted(data);
+  },
+});
+
+bidRouter.post(
+  "/analyse",
+  upload.array("files", 10),
+  async (req: Request, res: Response) => {
+    const files = req.files as Express.Multer.File[];
+    try {
+      if (!files?.length) return res.status(400).json({ error: "No PDF files uploaded" });
+
+      const projectInfo: Record<string, any> = {};
+      for (const key of [
+        "project_name", "project_address", "project_type", "building_type",
+        "gc_name", "gc_contact", "architect_name", "architect_contact",
+        "bid_date", "bid_number", "bid_validity_days", "client_name", "client_email",
+        "bond_required", "prevailing_wage", "union_labor", "liquidated_damages",
+        "project_location_city", "project_location_state",
+        "construction_start_date", "installation_date", "dbe_mbe_wbe",
+        "awi_grade", "primary_material", "primary_finish", "hardware_tier",
+        "scope_inclusions", "scope_exclusions", "notes",
+      ]) {
+        if (req.body[key] !== undefined) projectInfo[key] = req.body[key];
+      }
+
+      const projectContext = buildProjectContext(projectInfo);
+
+      const pdfBase64List = files.map(f => ({
+        data: fs.readFileSync(f.path).toString("base64"),
+      }));
+
+      cleanTmpFiles(files);
+
+      const { jobId, queuePosition } = await enqueueJob("bid-analyse", {
+        pdfBase64List,
+        projectContext,
+        projectInfo,
+      });
+
+      res.json({ jobId, queuePosition });
+    } catch (err: any) {
+      cleanTmpFiles(files);
+      return res.status(500).json({ error: err.message });
+    }
+  }
+);
+
 bidRouter.post("/analyse-prompt", async (req: Request, res: Response) => {
   try {
     const { prompt, projectInfo: rawProjectInfo } = req.body;
     if (!prompt || typeof prompt !== "string" || prompt.trim().length < 10) {
       return res.status(400).json({ error: "Please provide a detailed description (at least 10 characters)." });
-    }
-
-    const activeJobs = [...jobs.values()].filter(j => j.status === "pending" || j.status === "processing").length;
-    if (activeJobs >= MAX_CONCURRENT) {
-      return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
     }
 
     const projectInfo: Record<string, any> = rawProjectInfo || {};
@@ -465,128 +492,36 @@ bidRouter.post("/analyse-prompt", async (req: Request, res: Response) => {
     if (projectInfo.architect_name) contextParts.push(`Architect: ${projectInfo.architect_name}`);
     if (projectInfo.scope_exclusions) contextParts.push(`Known Exclusions: ${projectInfo.scope_exclusions}`);
     if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
-    const projectContext = contextParts.length > 0 ? `=== PROJECT CONTEXT ===\n${contextParts.join("\n")}\n\n` : "";
+    const projectContext = contextParts.length > 0 ? `=== PROJECT CONTEXT ===\n${contextParts.join("\n")}` : "";
 
-    const jobId = makeJobId();
-    jobs.set(jobId, {
-      status: "pending", progress: 0, currentStep: "Queued...",
-      extracted: null, error: "", createdAt: Date.now(), projectInfo,
+    const { jobId, queuePosition } = await enqueueJob("bid-prompt", {
+      prompt,
+      projectContext,
+      projectInfo,
     });
 
-    res.json({ jobId });
-
-    (async () => {
-      const job = jobs.get(jobId)!;
-      job.status = "processing";
-
-      try {
-        const client = new Anthropic({
-          baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-          apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-        });
-
-        job.progress = 10;
-        job.currentStep = "Reading your description...";
-
-        const userMessage = `${projectContext}${prompt}
-
-Based on the above description, perform a comprehensive millwork scope extraction and quantity takeoff. Identify EVERY millwork item described or implied, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`;
-
-        const streamSteps = [
-          { pct: 20, msg: "Analyzing your scope description..." },
-          { pct: 35, msg: "Identifying millwork components..." },
-          { pct: 50, msg: "Building scope of work tree..." },
-          { pct: 65, msg: "Running quantity takeoff..." },
-          { pct: 75, msg: "Estimating material & labor costs..." },
-          { pct: 85, msg: "Extracting hardware schedule..." },
-        ];
-
-        let rawText = "";
-        let streamStepIdx = 0;
-
-        const progressInterval = setInterval(() => {
-          if (streamStepIdx < streamSteps.length) {
-            const step = streamSteps[streamStepIdx];
-            job.progress = step.pct;
-            job.currentStep = step.msg;
-            streamStepIdx++;
-          }
-        }, 4000);
-
-        try {
-          console.log("[prompt-analyse] Starting AI call for job:", jobId);
-
-          const controller = new AbortController();
-          const abortTimeout = setTimeout(() => controller.abort(), 120_000);
-
-          try {
-            const response = await client.messages.create({
-              model: "claude-sonnet-4-6",
-              max_tokens: 16384,
-              system: buildPromptSystem(),
-              messages: [{ role: "user", content: userMessage }],
-            }, { signal: controller.signal });
-
-            rawText = response.content
-              .filter((b: any) => b.type === "text")
-              .map((b: any) => b.text)
-              .join("");
-
-            console.log("[prompt-analyse] AI call completed, rawText length:", rawText.length);
-          } finally {
-            clearTimeout(abortTimeout);
-          }
-        } finally {
-          clearInterval(progressInterval);
-        }
-
-        job.progress = 90;
-        job.currentStep = "Parsing scope data...";
-
-        const data = repairJSON(rawText);
-
-        const extracted: AIExtractedScope = {
-          items: Array.isArray(data.items) ? data.items : [],
-          hardware: Array.isArray(data.hardware) ? data.hardware : [],
-          exclusions: Array.isArray(data.exclusions) ? data.exclusions : [],
-          clarifications: Array.isArray(data.clarifications) ? data.clarifications : [],
-          alternates: Array.isArray(data.alternates) ? data.alternates : [],
-          allowances: Array.isArray(data.allowances) ? data.allowances : [],
-          drawing_refs: Array.isArray(data.drawing_refs) ? data.drawing_refs : [],
-          spec_sections: Array.isArray(data.spec_sections) ? data.spec_sections : [],
-          risk_factors: Array.isArray(data.risk_factors) ? data.risk_factors : [],
-          risk_score: data.risk_score || "Medium",
-        };
-
-        if (data.ai_notes) (extracted as any).ai_notes = data.ai_notes;
-
-        job.progress = 95;
-        job.currentStep = "Scope extraction complete";
-        job.extracted = extracted;
-        job.status = "complete";
-        job.progress = 100;
-        job.currentStep = "Complete";
-      } catch (err: any) {
-        job.status = "error";
-        job.error = err.message || "Analysis failed";
-      }
-    })();
+    res.json({ jobId, queuePosition });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
 });
 
-bidRouter.get("/status/:jobId", (req: Request, res: Response) => {
-  const job = jobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: "Job not found" });
+bidRouter.get("/status/:jobId", async (req: Request, res: Response) => {
+  try {
+    const status = await getJobStatus(req.params.jobId);
+    if (!status) return res.status(404).json({ error: "Job not found" });
 
-  res.json({
-    status: job.status,
-    progress: job.progress,
-    currentStep: job.currentStep,
-    extracted: job.status === "complete" ? job.extracted : undefined,
-    error: job.error || undefined,
-  });
+    res.json({
+      status: status.status === "queued" ? "pending" : status.status,
+      progress: status.progress,
+      currentStep: status.currentStep,
+      extracted: status.resultData,
+      error: status.error,
+      queuePosition: status.queuePosition,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 bidRouter.post(
@@ -660,19 +595,6 @@ bidRouter.post("/calculate", (req: Request, res: Response) => {
   }
 });
 
-const downloadCache = new Map<string, { buf: Buffer; contentType: string; filename: string; createdAt: number }>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, entry] of downloadCache) {
-    if (now - entry.createdAt > 5 * 60 * 1000) downloadCache.delete(id);
-  }
-}, 60_000);
-
-function makeDownloadToken(): string {
-  return `dl_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-}
-
 bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
   try {
     const { type, result, meta, projectInfo, settings } = req.body;
@@ -723,8 +645,8 @@ bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
         return res.status(400).json({ error: `Unknown download type: ${type}` });
     }
 
-    const token = makeDownloadToken();
-    downloadCache.set(token, { buf, contentType, filename, createdAt: Date.now() });
+    const token = `dl_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    await storeDownloadToken(token, buf, contentType, filename);
 
     res.json({ token, filename });
   } catch (err: any) {
@@ -732,13 +654,15 @@ bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
   }
 });
 
-bidRouter.get("/download/:token", (req: Request, res: Response) => {
-  const entry = downloadCache.get(req.params.token);
-  if (!entry) return res.status(404).json({ error: "Download expired or not found. Please generate again." });
+bidRouter.get("/download/:token", async (req: Request, res: Response) => {
+  try {
+    const entry = await consumeDownloadToken(req.params.token);
+    if (!entry) return res.status(404).json({ error: "Download expired or not found. Please generate again." });
 
-  res.setHeader("Content-Type", entry.contentType);
-  res.setHeader("Content-Disposition", `attachment; filename="${entry.filename}"`);
-  res.send(entry.buf);
-
-  downloadCache.delete(req.params.token);
+    res.setHeader("Content-Type", entry.contentType);
+    res.setHeader("Content-Disposition", `attachment; filename="${entry.filename}"`);
+    res.send(entry.buf);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });

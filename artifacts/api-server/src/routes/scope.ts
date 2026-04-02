@@ -15,6 +15,7 @@ import {
   type ScopeResult,
   type InclusionStatus,
 } from "../services/scopeTypes";
+import { registerService, enqueueJob, getJobStatus } from "../services/jobQueue";
 
 export const scopeRouter = Router();
 
@@ -22,31 +23,6 @@ const tmpDir = path.join(os.tmpdir(), "scope-uploads");
 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
 const upload = multer({ dest: tmpDir, limits: { fileSize: 50 * 1024 * 1024 } });
-
-const MAX_CONCURRENT = 3;
-
-interface ScopeJob {
-  status: "pending" | "processing" | "complete" | "error";
-  progress: number;
-  currentStep: string;
-  result: ScopeResult | null;
-  error: string;
-  createdAt: number;
-  projectInfo: Record<string, string>;
-}
-
-const jobs = new Map<string, ScopeJob>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, job] of jobs) {
-    if (now - job.createdAt > 30 * 60 * 1000) jobs.delete(id);
-  }
-}, 60_000);
-
-function makeJobId(): string {
-  return `scope_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
 
 function cleanTmpFiles(files: Express.Multer.File[]) {
   for (const f of files) {
@@ -234,14 +210,13 @@ function parseMeta(data: any, items: ScopeItem[]): ScopeMeta {
 }
 
 async function extractScope(
-  pdfBuffer: Buffer,
+  pdfBase64: string,
   client: Anthropic,
   projectContext: string,
   onProgress: (pct: number, step: string) => void
 ): Promise<ScopeResult> {
   onProgress(10, "Sending drawings to AI engine...");
 
-  const base64PDF = pdfBuffer.toString("base64");
   const userPrompt = `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item with category, inclusion status, and detailed scope descriptions. Detect conflicts and generate clarification items. Return only valid JSON.`;
 
   const response = await client.messages.create({
@@ -254,7 +229,7 @@ async function extractScope(
         content: [
           {
             type: "document",
-            source: { type: "base64", media_type: "application/pdf", data: base64PDF },
+            source: { type: "base64", media_type: "application/pdf", data: pdfBase64 },
           } as any,
           { type: "text", text: userPrompt },
         ],
@@ -301,6 +276,45 @@ const emptyResult: ScopeResult = {
   },
 };
 
+registerService({
+  serviceType: "scope-analyse",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { pdfBase64List, projectContext } = inputMeta;
+
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
+
+    let finalResult: ScopeResult = { ...emptyResult };
+
+    for (let i = 0; i < pdfBase64List.length; i++) {
+      const filePct = Math.round((i / pdfBase64List.length) * 70);
+      await updateProgress(5 + filePct, `Analyzing file ${i + 1} of ${pdfBase64List.length}...`);
+
+      const result = await extractScope(pdfBase64List[i], client, projectContext, async (pct, step) => {
+        await updateProgress(5 + filePct + Math.round((pct / 100) * (70 / pdfBase64List.length)), step);
+      });
+
+      finalResult = i === 0 ? result : mergeResults(finalResult, result);
+    }
+
+    let idCounter = 1;
+    finalResult.items = finalResult.items.map(item => ({
+      ...item,
+      id: `SOW-${String(idCounter++).padStart(3, "0")}`,
+    }));
+
+    finalResult.meta.total_items = finalResult.items.length;
+    finalResult.meta.included_count = finalResult.items.filter(i => i.inclusion_status === "included").length;
+    finalResult.meta.excluded_count = finalResult.items.filter(i => i.inclusion_status === "excluded" || i.inclusion_status === "by_others").length;
+    finalResult.meta.clarification_count = finalResult.items.filter(i => i.inclusion_status === "needs_clarification").length;
+
+    return finalResult;
+  },
+});
+
 scopeRouter.post(
   "/analyse",
   upload.array("files", 10),
@@ -309,12 +323,6 @@ scopeRouter.post(
     try {
       if (!files?.length) {
         return res.status(400).json({ error: "No PDF files uploaded" });
-      }
-
-      const activeJobs = [...jobs.values()].filter(j => j.status === "pending" || j.status === "processing").length;
-      if (activeJobs >= MAX_CONCURRENT) {
-        cleanTmpFiles(files);
-        return res.status(429).json({ error: "Too many concurrent analyses. Please try again later." });
       }
 
       const projectInfo: Record<string, string> = {
@@ -358,71 +366,16 @@ scopeRouter.post(
       if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
       const projectContext = contextParts.join("\n");
 
-      const jobId = makeJobId();
-      jobs.set(jobId, {
-        status: "pending",
-        progress: 0,
-        currentStep: "Queued...",
-        result: null,
-        error: "",
-        createdAt: Date.now(),
+      const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));
+      cleanTmpFiles(files);
+
+      const { jobId, queuePosition } = await enqueueJob("scope-analyse", {
+        pdfBase64List,
+        projectContext,
         projectInfo,
       });
 
-      res.json({ jobId });
-
-      (async () => {
-        const job = jobs.get(jobId)!;
-        job.status = "processing";
-
-        try {
-          const client = new Anthropic({
-            baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-            apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-          });
-
-          let finalResult: ScopeResult = { ...emptyResult };
-
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const filePct = Math.round((i / files.length) * 70);
-            job.progress = 5 + filePct;
-            job.currentStep = `Analyzing file ${i + 1} of ${files.length}: ${file.originalname}`;
-
-            const pdfBuffer = fs.readFileSync(file.path);
-            const result = await extractScope(pdfBuffer, client, projectContext, (pct, step) => {
-              job.progress = 5 + filePct + Math.round((pct / 100) * (70 / files.length));
-              job.currentStep = step;
-            });
-
-            finalResult = i === 0 ? result : mergeResults(finalResult, result);
-          }
-
-          let idCounter = 1;
-          finalResult.items = finalResult.items.map(item => ({
-            ...item,
-            id: `SOW-${String(idCounter++).padStart(3, "0")}`,
-          }));
-
-          finalResult.meta.total_items = finalResult.items.length;
-          finalResult.meta.included_count = finalResult.items.filter(i => i.inclusion_status === "included").length;
-          finalResult.meta.excluded_count = finalResult.items.filter(i => i.inclusion_status === "excluded" || i.inclusion_status === "by_others").length;
-          finalResult.meta.clarification_count = finalResult.items.filter(i => i.inclusion_status === "needs_clarification").length;
-
-          job.progress = 95;
-          job.currentStep = "Finalizing scope...";
-
-          job.result = finalResult;
-          job.status = "complete";
-          job.progress = 100;
-          job.currentStep = "Complete";
-        } catch (err: any) {
-          job.status = "error";
-          job.error = err.message || "Analysis failed";
-        } finally {
-          cleanTmpFiles(files);
-        }
-      })();
+      res.json({ jobId, queuePosition });
     } catch (err: any) {
       cleanTmpFiles(files);
       return res.status(500).json({ error: err.message });
@@ -430,18 +383,25 @@ scopeRouter.post(
   }
 );
 
-scopeRouter.get("/status/:jobId", (req: Request, res: Response) => {
-  const job = jobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: "Job not found" });
+scopeRouter.get("/status/:jobId", async (req: Request, res: Response) => {
+  try {
+    const status = await getJobStatus(req.params.jobId);
+    if (!status) return res.status(404).json({ error: "Job not found" });
 
-  res.json({
-    status: job.status,
-    progress: job.progress,
-    currentStep: job.currentStep,
-    items: job.status === "complete" ? job.result?.items : undefined,
-    meta: job.status === "complete" ? job.result?.meta : undefined,
-    error: job.error || undefined,
-  });
+    const result = status.resultData as ScopeResult | undefined;
+
+    res.json({
+      status: status.status === "queued" ? "pending" : status.status,
+      progress: status.progress,
+      currentStep: status.currentStep,
+      items: result?.items,
+      meta: result?.meta,
+      error: status.error,
+      queuePosition: status.queuePosition,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 scopeRouter.post("/download-reference-pdf", async (req: Request, res: Response) => {

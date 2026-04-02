@@ -2,27 +2,11 @@ import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
 import { fallbackScope } from "../../lib/estimate";
-import crypto from "crypto";
+import { registerService, enqueueJob, getJobStatus } from "../../services/jobQueue";
 
 const router: IRouter = Router();
 
 const MAX_BATCH_BYTES = 3_800_000;
-
-const activeJobs = new Map<string, {
-  status: string;
-  progress: number;
-  message: string;
-  result?: any;
-  error?: string;
-  startedAt: number;
-}>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, job] of activeJobs) {
-    if (now - job.startedAt > 600_000) activeJobs.delete(id);
-  }
-}, 60_000);
 
 const SYSTEM_PROMPT = `You are a senior millwork estimator at A2Z Millwork Design LLC (AWI Gold Partner).
 Analyze uploaded architectural PDF drawings. Extract ALL millwork scope as:
@@ -126,11 +110,6 @@ function repairJson(raw: string): string {
 
   if (inString) {
     s += '"';
-    const lastColon = s.lastIndexOf(":");
-    const lastComma = s.lastIndexOf(",");
-    if (lastColon > lastComma) {
-      s += "";
-    }
   }
 
   const trailingJunk = /,\s*$/.exec(s);
@@ -315,49 +294,23 @@ function mergeResultsLocal(partialResults: string[]): any {
   return merged;
 }
 
-router.get("/analyse/status/:jobId", (req, res): void => {
-  const job = activeJobs.get(req.params.jobId);
-  if (!job) {
-    res.json({ status: "not_found" });
-    return;
-  }
-  if (job.status === "done") {
-    const result = { status: "done", progress: 100, message: job.message, scope: job.result };
-    activeJobs.delete(req.params.jobId);
-    res.json(result);
-  } else if (job.status === "error") {
-    const result = { status: "error", progress: job.progress, message: job.message, error: job.error };
-    activeJobs.delete(req.params.jobId);
-    res.json(result);
-  } else {
-    res.json({ status: job.status, progress: job.progress, message: job.message });
-  }
-});
+registerService({
+  serviceType: "estimator-analyse",
+  maxConcurrent: 15,
+  workerFn: async (jobId, inputMeta, updateProgress) => {
+    const { archFilesData, sampleFilesData } = inputMeta;
 
-router.post("/analyse", async (req, res): Promise<void> => {
-  const jobId = crypto.randomBytes(8).toString("hex");
-  const job = { status: "preparing", progress: 5, message: "Preparing drawings for analysis...", startedAt: Date.now() };
-  activeJobs.set(jobId, job);
+    const client = new Anthropic({
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+    });
 
-  res.json({ ok: true, jobId });
-
-  const data = req.body;
-  const archFiles = data.archFiles || [];
-  const sampleFiles = data.sampleFiles || [];
-
-  const client = new Anthropic({
-    baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-    apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-  });
-
-  try {
-    job.progress = 10;
-    job.message = "Splitting PDF pages into chunks...";
+    await updateProgress(10, "Splitting PDF pages into chunks...");
 
     const allChunks: PageChunk[] = [];
     const imageContent: ContentItem[] = [];
 
-    for (const f of [...archFiles, ...sampleFiles]) {
+    for (const f of [...(archFilesData || []), ...(sampleFilesData || [])]) {
       const mt = f.type || "application/pdf";
       if (mt === "application/pdf") {
         const chunks = await splitPdfToChunks(f.data);
@@ -368,63 +321,78 @@ router.post("/analyse", async (req, res): Promise<void> => {
     }
 
     const totalPages = allChunks.reduce((s, c) => s + c.pageCount, 0);
-    job.progress = 20;
-    job.message = `Found ${totalPages} pages. Building AI analysis batches...`;
+    await updateProgress(20, `Found ${totalPages} pages. Building AI analysis batches...`);
 
     const batches = buildBatches(allChunks, imageContent);
 
     if (batches.length === 1) {
-      job.progress = 30;
-      job.status = "analyzing";
-      job.message = `Analyzing ${totalPages} pages — AI is reading your drawings...`;
+      await updateProgress(30, `Analyzing ${totalPages} pages — AI is reading your drawings...`);
 
       const raw = await analyseContentBatch(client, batches[0], `${totalPages} pages`);
       let scope: any;
       try {
         scope = JSON.parse(repairJson(raw));
-      } catch (parseErr) {
-        req.log.warn({ parseErr, rawLength: raw.length }, "JSON parse failed after repair, using fallback");
+      } catch {
         scope = fallbackScope();
       }
 
-      job.status = "done";
-      job.progress = 100;
-      job.message = "Analysis complete!";
-      job.result = scope;
+      return scope;
     } else {
-      job.progress = 25;
-      job.status = "analyzing";
-      job.message = `Processing ${batches.length} batches in parallel — AI is reading your drawings...`;
+      await updateProgress(25, `Processing ${batches.length} batches in parallel — AI is reading your drawings...`);
 
       let completedBatches = 0;
       const batchPromises = batches.map(async (batch, i) => {
         const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`);
         completedBatches++;
-        job.progress = 25 + Math.round((completedBatches / batches.length) * 50);
-        job.message = `Completed batch ${completedBatches} of ${batches.length}...`;
+        await updateProgress(25 + Math.round((completedBatches / batches.length) * 50), `Completed batch ${completedBatches} of ${batches.length}...`);
         return result;
       });
       const partialResults = await Promise.all(batchPromises);
 
-      job.progress = 85;
-      job.status = "merging";
-      job.message = "Merging results from all batches...";
+      await updateProgress(85, "Merging results from all batches...");
 
       const scope = mergeResultsLocal(partialResults) || fallbackScope();
-
-      job.status = "done";
-      job.progress = 100;
-      job.message = "Analysis complete!";
-      job.result = scope;
+      return scope;
     }
-  } catch (e: unknown) {
-    const errorMessage = e instanceof Error ? e.message : String(e);
-    req.log.error({ err: e }, "Analysis failed");
-    job.status = "error";
-    job.message = "Analysis failed";
-    job.error = errorMessage;
-    job.result = fallbackScope();
+  },
+});
+
+router.get("/analyse/status/:jobId", async (req, res): Promise<void> => {
+  try {
+    const status = await getJobStatus(req.params.jobId);
+    if (!status) {
+      res.json({ status: "not_found" });
+      return;
+    }
+
+    if (status.status === "complete") {
+      res.json({ status: "done", progress: 100, message: status.currentStep, scope: status.resultData });
+    } else if (status.status === "error") {
+      res.json({ status: "error", progress: status.progress, message: status.currentStep, error: status.error });
+    } else {
+      res.json({
+        status: status.status === "queued" ? "pending" : status.status,
+        progress: status.progress,
+        message: status.currentStep,
+        queuePosition: status.queuePosition,
+      });
+    }
+  } catch (err: any) {
+    res.status(500).json({ status: "error", message: err.message });
   }
+});
+
+router.post("/analyse", async (req, res): Promise<void> => {
+  const data = req.body;
+  const archFiles = data.archFiles || [];
+  const sampleFiles = data.sampleFiles || [];
+
+  const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
+    archFilesData: archFiles,
+    sampleFilesData: sampleFiles,
+  });
+
+  res.json({ ok: true, jobId, queuePosition });
 });
 
 export default router;
