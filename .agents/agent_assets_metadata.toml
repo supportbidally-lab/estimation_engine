@@ -6,3 +6,9 @@ id = "WTJyRPWmLdKYVKECPeg9v"
 uri = "file://BIDALLY_AI_BLUEPRINT.md"
 type = "text"
 title = "Bidally AI - Complete Platform Blueprint"
+
+[[outputs]]
+id = "598r9FbrXVqUc1r89wzXF"
+uri = "file://Bidally_AI_Blueprint.pdf"
+type = "pdf"
+title = "Bidally AI - Complete Platform Blueprint (PDF)"
