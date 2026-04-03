@@ -5,7 +5,7 @@ import {
   Phone, Mail, BookOpen, User, LogOut, Loader2, BarChart3,
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
   ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
-  DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays,
+  DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays, Code2,
 } from "lucide-react";
 
 const takeoffServices = [
@@ -315,6 +315,10 @@ export function Header() {
             <Link href="/learn" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <BookOpen className="w-3.5 h-3.5" />
               Learn
+            </Link>
+            <Link href="/api-docs" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+              <Code2 className="w-3.5 h-3.5" />
+              API
             </Link>
             <Link href="/pricing" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <DollarSign className="w-3.5 h-3.5" />
