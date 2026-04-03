@@ -12,3 +12,9 @@ id = "598r9FbrXVqUc1r89wzXF"
 uri = "file://Bidally_AI_Blueprint.pdf"
 type = "pdf"
 title = "Bidally AI - Complete Platform Blueprint (PDF)"
+
+[[outputs]]
+id = "nMQi_dBZY_p60F2xqPtdK"
+uri = "file://Bidally_AI_User_Guide.pdf"
+type = "pdf"
+title = "Bidally AI — User Guide (39 pages)"
