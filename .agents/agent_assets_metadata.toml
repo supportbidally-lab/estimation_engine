@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "WTJyRPWmLdKYVKECPeg9v"
+uri = "file://BIDALLY_AI_BLUEPRINT.md"
+type = "text"
+title = "Bidally AI - Complete Platform Blueprint"
