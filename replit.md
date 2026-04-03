@@ -24,6 +24,7 @@ The frontend (`artifacts/estimator`) features a premium design with a Navy, Gold
 -   **API Codegen**: Orval generates React Query hooks and Zod schemas from an OpenAPI specification.
 -   **Build Tools**: esbuild for backend, Vite for frontend.
 -   **AI Integration**: Anthropic AI via Replit AI Integrations proxy. The analysis prompt is structured with project context injection, specific item naming examples, and sample file awareness. Max tokens set to 32000. Failed analyses return an honest "insufficient data" response instead of hardcoded fallback data. Diagnostic logging captures raw response length, parse status, and token usage per batch.
+-   **7-Layer Domain Intelligence**: Post-AI-extraction processing pipeline (`postProcessing.ts`) enriches analysis results with: cabinet code decoding (B36, W3042, T84, VB24 etc.), zone classification (wet area, public, high-traffic), complexity scoring (Simple/Medium/Complex/High_Custom), per-item confidence scoring (High/Medium/Low/Flagged), flag generation (missing specs, wet area warnings, exclusion notations), cross-batch deduplication, hardware estimation, and sanity checks. Domain knowledge engine (`domainKnowledge.ts`) provides AWI standards, regional labor rates (8 metro areas), labor hours database (11 categories), drawing notation decoder (14 notations), and standard cabinet dimensions.
 -   **Email Service**: Resend for HTML emails.
 -   **File Upload**: `multer` for multipart form data.
 -   **Report Generation**: `pdfkit` and `exceljs` for PDF/Excel reports.

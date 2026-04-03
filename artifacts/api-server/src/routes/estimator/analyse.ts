@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
 import { registerService, enqueueJob, getJobStatus } from "../../services/jobQueue";
+import { applyPostProcessing } from "../../services/postProcessing";
 
 const router: IRouter = Router();
 
@@ -747,7 +748,12 @@ registerService({
         scope = insufficientDataScope();
       }
 
-      return scope;
+      await updateProgress(90, "Applying domain intelligence post-processing...");
+      const { scope: enhancedScope, domainIntelligence } = applyPostProcessing(scope);
+      enhancedScope.domainIntelligence = domainIntelligence;
+      console.log(`[analyse] Job ${jobId}: post-processing complete — ${domainIntelligence.totalItemsProcessed} items, ${domainIntelligence.deduplicatedCount} deduped, ${domainIntelligence.flagsGenerated} flags (${domainIntelligence.criticalFlags} critical)`);
+
+      return enhancedScope;
     } else {
       await updateProgress(25, `Processing ${batches.length} batches in parallel — AI is reading your drawings...`);
 
@@ -760,10 +766,16 @@ registerService({
       });
       const partialResults = await Promise.all(batchPromises);
 
-      await updateProgress(85, "Merging results from all batches...");
+      await updateProgress(80, "Merging results from all batches...");
 
       const scope = mergeResultsLocal(partialResults) || insufficientDataScope();
-      return scope;
+
+      await updateProgress(90, "Applying domain intelligence post-processing...");
+      const { scope: enhancedScope, domainIntelligence } = applyPostProcessing(scope);
+      enhancedScope.domainIntelligence = domainIntelligence;
+      console.log(`[analyse] Job ${jobId}: post-processing complete — ${domainIntelligence.totalItemsProcessed} items, ${domainIntelligence.deduplicatedCount} deduped, ${domainIntelligence.flagsGenerated} flags (${domainIntelligence.criticalFlags} critical)`);
+
+      return enhancedScope;
     }
   },
 });
