@@ -443,14 +443,34 @@ async function analyseContentBatch(
     { type: "text" as const, text: userMessage },
   ];
 
-  const response = await client.messages.create({
+  const textParts: string[] = [];
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let stopReason = "";
+
+  const stream = await client.messages.stream({
     model: "claude-sonnet-4-6",
     max_tokens: 32000,
     system: systemPrompt,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
 
-  let raw = response.content[0].type === "text" ? response.content[0].text.trim() : "";
+  for await (const event of stream) {
+    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      textParts.push(event.delta.text);
+    }
+    if (event.type === "message_delta") {
+      stopReason = (event as any).delta?.stop_reason || stopReason;
+      if ((event as any).usage) {
+        outputTokens = (event as any).usage.output_tokens || outputTokens;
+      }
+    }
+    if (event.type === "message_start" && (event as any).message?.usage) {
+      inputTokens = (event as any).message.usage.input_tokens || 0;
+    }
+  }
+
+  let raw = textParts.join("").trim();
   raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
 
   const rawLength = raw.length;
@@ -467,7 +487,7 @@ async function analyseContentBatch(
     }
   }
 
-  console.log(`[analyse] Batch "${batchLabel}": raw response length=${rawLength}, parseStatus=${parseStatus}, stopReason=${response.stop_reason}, inputTokens=${response.usage?.input_tokens}, outputTokens=${response.usage?.output_tokens}`);
+  console.log(`[analyse] Batch "${batchLabel}": raw response length=${rawLength}, parseStatus=${parseStatus}, stopReason=${stopReason}, inputTokens=${inputTokens}, outputTokens=${outputTokens}`);
 
   return { raw, parseStatus };
 }
