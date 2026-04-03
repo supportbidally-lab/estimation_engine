@@ -5,7 +5,7 @@ import { registerService, enqueueJob, getJobStatus } from "../../services/jobQue
 
 const router: IRouter = Router();
 
-const MAX_BATCH_BYTES = 3_800_000;
+const MAX_BATCH_BYTES = 2_000_000;
 
 function buildSystemPrompt(projectInfo?: any): string {
   const projectContext = projectInfo
@@ -281,7 +281,7 @@ async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
   const srcDoc = await PDFDocument.load(pdfBytes);
   const totalPages = srcDoc.getPageCount();
   const chunks: PageChunk[] = [];
-  const PAGES_PER_CHUNK = 10;
+  const PAGES_PER_CHUNK = 5;
 
   for (let start = 0; start < totalPages; start += PAGES_PER_CHUNK) {
     const end = Math.min(start + PAGES_PER_CHUNK, totalPages);
@@ -337,14 +337,37 @@ function buildBatches(pdfChunks: PageChunk[], imageFiles: ContentItem[]): Conten
 
 function repairJson(raw: string): string {
   let s = raw.trim();
-  if (!s.startsWith("{") && !s.startsWith("[")) return s;
 
-  const lastValidEnd = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));
-  if (lastValidEnd > 0) {
-    const afterLast = s.slice(lastValidEnd + 1).trim();
-    if (afterLast && !afterLast.startsWith(",") && !afterLast.startsWith("}") && !afterLast.startsWith("]")) {
+  s = s.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+
+  if (!s.startsWith("{") && !s.startsWith("[")) {
+    const idx = s.indexOf("{");
+    if (idx >= 0) {
+      s = s.slice(idx);
+    } else {
+      return s;
+    }
+  }
+
+  const lastBrace = s.lastIndexOf("}");
+  const lastBracket = s.lastIndexOf("]");
+  const lastValidEnd = Math.max(lastBrace, lastBracket);
+  if (lastValidEnd > 0 && lastValidEnd < s.length - 1) {
+    const after = s.slice(lastValidEnd + 1).trim();
+    if (after.length > 0) {
       s = s.slice(0, lastValidEnd + 1);
     }
+  }
+
+  s = s.replace(/,\s*,/g, ",");
+
+  try { JSON.parse(s); return s; } catch {}
+
+  s = raw.trim();
+  s = s.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+  if (!s.startsWith("{")) {
+    const idx = s.indexOf("{");
+    if (idx >= 0) s = s.slice(idx);
   }
 
   let braces = 0, brackets = 0, inString = false, escape = false;
@@ -359,39 +382,39 @@ function repairJson(raw: string): string {
     if (ch === "]") brackets--;
   }
 
-  if (inString) {
-    s += '"';
-  }
+  if (inString) s += '"';
 
-  const trailingJunk = /,\s*$/.exec(s);
-  if (trailingJunk) s = s.slice(0, -trailingJunk[0].length);
+  s = s.replace(/,(\s*[}\]])/g, "$1");
 
   while (brackets > 0) { s += "]"; brackets--; }
   while (braces > 0) { s += "}"; braces--; }
 
-  try {
-    JSON.parse(s);
-    return s;
-  } catch {
-    let attempt = s;
-    for (let i = 0; i < 5; i++) {
-      const lastComma = attempt.lastIndexOf(",");
-      const lastBrace = Math.max(attempt.lastIndexOf("}"), attempt.lastIndexOf("]"));
-      if (lastComma > lastBrace && lastComma > 0) {
-        attempt = attempt.slice(0, lastComma) + attempt.slice(lastComma + 1);
-      } else {
-        break;
-      }
-      try {
-        JSON.parse(attempt);
-        return attempt;
-      } catch {
-        continue;
-      }
-    }
+  try { JSON.parse(s); return s; } catch {}
 
-    return s;
+  for (let i = 0; i < 10; i++) {
+    const lastComma = s.lastIndexOf(",");
+    const lastClose = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));
+    if (lastComma > lastClose && lastComma > 0) {
+      s = s.slice(0, lastComma) + s.slice(lastComma + 1);
+    } else {
+      const truncPoint = s.lastIndexOf("},");
+      if (truncPoint > 0) {
+        let attempt = s.slice(0, truncPoint + 1);
+        let ab = 0, ak = 0;
+        for (const ch of attempt) {
+          if (ch === "{") ab++; if (ch === "}") ab--;
+          if (ch === "[") ak++; if (ch === "]") ak--;
+        }
+        while (ak > 0) { attempt += "]"; ak--; }
+        while (ab > 0) { attempt += "}"; ab--; }
+        try { JSON.parse(attempt); return attempt; } catch {}
+      }
+      break;
+    }
+    try { JSON.parse(s); return s; } catch {}
   }
+
+  return s;
 }
 
 function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: number, sampleDescriptions: string[], projectInfo?: any): string {
@@ -443,51 +466,54 @@ async function analyseContentBatch(
     { type: "text" as const, text: userMessage },
   ];
 
-  const textParts: string[] = [];
-  let inputTokens = 0;
-  let outputTokens = 0;
-  let stopReason = "";
-
-  const stream = await client.messages.stream({
+  const stream = client.messages.stream({
     model: "claude-sonnet-4-6",
     max_tokens: 32000,
     system: systemPrompt,
     messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
   });
 
-  for await (const event of stream) {
-    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-      textParts.push(event.delta.text);
-    }
-    if (event.type === "message_delta") {
-      stopReason = (event as any).delta?.stop_reason || stopReason;
-      if ((event as any).usage) {
-        outputTokens = (event as any).usage.output_tokens || outputTokens;
-      }
-    }
-    if (event.type === "message_start" && (event as any).message?.usage) {
-      inputTokens = (event as any).message.usage.input_tokens || 0;
+  const response = await stream.finalMessage();
+
+  let raw = response.content
+    .filter((b: any) => b.type === "text")
+    .map((b: any) => b.text)
+    .join("")
+    .trim();
+
+  raw = raw.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+
+  if (!raw.startsWith("{")) {
+    const jsonStart = raw.indexOf("{");
+    if (jsonStart > 0) {
+      console.log(`[analyse] Batch "${batchLabel}": stripped ${jsonStart} leading non-JSON chars`);
+      raw = raw.slice(jsonStart);
     }
   }
-
-  let raw = textParts.join("").trim();
-  raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
 
   const rawLength = raw.length;
   let parseStatus = "unknown";
   try {
     JSON.parse(raw);
     parseStatus = "valid_json";
-  } catch {
+  } catch (e1: any) {
+    console.log(`[analyse] Batch "${batchLabel}": initial parse error: ${e1.message?.slice(0, 200)}`);
+    console.log(`[analyse] Batch "${batchLabel}": first 200 chars: ${raw.slice(0, 200)}`);
+    console.log(`[analyse] Batch "${batchLabel}": last 200 chars: ${raw.slice(-200)}`);
     try {
-      JSON.parse(repairJson(raw));
+      const repaired = repairJson(raw);
+      JSON.parse(repaired);
+      raw = repaired;
       parseStatus = "repaired_json";
-    } catch {
+    } catch (e2: any) {
+      console.log(`[analyse] Batch "${batchLabel}": repair also failed: ${e2.message?.slice(0, 200)}`);
       parseStatus = "parse_failed";
     }
   }
 
-  console.log(`[analyse] Batch "${batchLabel}": raw response length=${rawLength}, parseStatus=${parseStatus}, stopReason=${stopReason}, inputTokens=${inputTokens}, outputTokens=${outputTokens}`);
+  const inputTokens = response.usage?.input_tokens || 0;
+  const outputTokens = response.usage?.output_tokens || 0;
+  console.log(`[analyse] Batch "${batchLabel}": raw response length=${rawLength}, parseStatus=${parseStatus}, stopReason=${response.stop_reason}, inputTokens=${inputTokens}, outputTokens=${outputTokens}`);
 
   return { raw, parseStatus };
 }
