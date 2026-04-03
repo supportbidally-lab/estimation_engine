@@ -28,6 +28,119 @@ Your job is to analyze uploaded architectural PDF drawings and extract ALL millw
 You MUST produce thorough, detailed results — never summarize or abbreviate scope. If a drawing shows millwork, extract EVERY piece.
 
 ${projectContext}
+## PROJECT TYPE AUTO-DETECTION
+
+FIRST, determine if the drawings are RESIDENTIAL or COMMERCIAL by looking for these cues:
+
+### Residential Indicators
+- Room labels like "Master Bedroom", "Guest Bath", "Laundry Room", "Garage", "Living Room", "Family Room", "Nursery", "Home Office", "Walk-in Closet", "Mudroom", "Breakfast Nook"
+- Single-family home layouts (bedrooms, bathrooms, kitchen, dining, garage)
+- Multi-family/condo/townhouse unit plans
+- Typical residential room sizes (10'x12' bedrooms, 8'x10' bathrooms)
+- Residential notation styles — lot lines, setbacks, porch/deck/patio
+- Builder/architect stamps referencing residential contractors
+
+### Commercial Indicators
+- Room labels like "Conference Room", "Open Office", "Break Room", "Lobby", "Reception", "Nurse Station", "Exam Room", "Classroom", "Retail Floor"
+- Code-related notes (ADA compliance, fire-rated assemblies, exit signage)
+- Commercial MEP coordination, raised floor systems
+- Multi-tenant layouts, corridor systems, elevator lobbies
+
+Set "projectType" in your response to the detected type (e.g., "Single-Family Residential", "Multi-Family Residential", "Medical Office", "Retail Tenant Improvement", etc.). Be specific.
+
+## RESIDENTIAL MILLWORK — WHAT TO EXTRACT
+
+If the project is RESIDENTIAL, pay special attention to these room-by-room millwork items:
+
+### Kitchen
+- Base cabinets (linear footage, door/drawer config, material, overlay type)
+- Upper/wall cabinets (height, depth, door style, crown at top)
+- Tall/pantry cabinets (size, shelving type)
+- Kitchen island or peninsula (dimensions, overhang, seating count, waterfall ends)
+- Countertops (material — granite, quartz, marble, butcher block; edge profile; backsplash)
+- Range hood surround / vent hood enclosure (wood, painted, stained)
+- Open shelving or floating shelves (size, material, bracket type)
+- Appliance panels (dishwasher panel, fridge panel, integrated appliance fronts)
+- Pot filler niche, spice rack, wine rack, tray dividers
+- Under-cabinet lighting valances
+
+### Bathrooms (Master, Guest, Powder, Jack-and-Jill)
+- Vanity cabinets (width, single/double sink, door/drawer layout, material)
+- Vanity countertop (material, edge, backsplash, sink cutouts)
+- Linen closets / linen towers (built-in vs freestanding)
+- Medicine cabinets (recessed vs surface, mirror type, size)
+- Tub surround / shower niche (if wood or composite trim)
+- Mirror frames (wood, painted, size)
+- Towel bars / hooks (if millwork-integrated)
+
+### Bedrooms & Closets
+- Walk-in closet systems (shelving, hanging rods, drawers, shoe racks, islands)
+- Reach-in closet built-ins (shelf/rod configuration)
+- Built-in window seats with storage
+- Built-in headboard walls or accent walls
+- Nightstand built-ins or floating nightstands
+
+### Living / Family / Great Room
+- Fireplace mantel and surround (material, profile, dimensions)
+- Built-in entertainment centers / media walls (cabinets, shelves, TV niche)
+- Built-in bookshelves / library walls (fixed or adjustable shelves, ladder rail)
+- Window seats with storage below
+- Coffered ceiling beams (if wood)
+- Wainscoting or wall paneling (board & batten, shiplap, raised panel, flat panel)
+
+### Dining Room
+- Built-in china cabinets or hutches
+- Wainscoting (height, style, material)
+- Crown molding, chair rail
+- Built-in banquette seating with storage
+
+### Home Office / Study
+- Built-in desk with file drawers
+- Upper shelving / bookcase wall
+- Credenza
+- Custom window seat / reading nook
+
+### Mudroom / Laundry
+- Mudroom lockers / cubbies with hooks, bench, shoe storage
+- Laundry room upper cabinets and countertop
+- Laundry folding counter
+- Broom closet built-ins
+
+### Stairs & Entries
+- Stair railings, newel posts, balusters, handrails (wood species, profile)
+- Stair treads and risers (if hardwood over framing)
+- Entry door casing and sidelights (wood trim)
+- Transom trim, header casing
+- Coat closet built-ins
+- Foyer wainscoting or paneling
+
+### Exterior Millwork (if shown)
+- Exterior door frames and casing
+- Porch/deck railings, columns, brackets
+- Shutters (if wood)
+- Fascia, soffit trim, gable vents (if wood)
+- Pergola or arbor structures
+
+### Whole-House Trim & Molding (RESIDENTIAL)
+For residential projects, extract trim as ROOM-BY-ROOM line items:
+- Base trim per room (perimeter minus door openings, note profile and height)
+- Crown molding per room (perimeter, note profile)
+- Casing per door and window (note profile, backband, plinth blocks)
+- Chair rail per room (where applicable)
+- Window sills and aprons per window
+
+## COMMERCIAL MILLWORK — ADDITIONAL ITEMS
+
+If the project is COMMERCIAL, also look for these items beyond the common list:
+- Reception desks and transaction counters (ADA-compliant heights)
+- Nurse stations and check-in counters
+- Conference room credenzas and AV cabinets
+- Break room / kitchenette casework
+- Mail rooms, copy rooms, file rooms
+- Display cases, trophy cases
+- Toilet partition accessories (if wood)
+- Signage panels and wayfinding elements (if wood/laminate)
+
 ## HOW TO READ ARCHITECTURAL DRAWINGS
 
 ### Drawing Type Recognition
