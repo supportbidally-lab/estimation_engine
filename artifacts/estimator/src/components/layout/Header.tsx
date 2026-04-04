@@ -94,7 +94,7 @@ const marketplaceServices = [
     color: "text-sky-400",
     bg: "bg-sky-500/10",
     hoverBg: "group-hover/item:bg-sky-500/[0.08]",
-    href: "/millwork-estimator",
+    href: "/marketplace",
   },
   {
     icon: <Hammer className="w-5 h-5" />,
@@ -104,7 +104,7 @@ const marketplaceServices = [
     color: "text-orange-400",
     bg: "bg-orange-500/10",
     hoverBg: "group-hover/item:bg-orange-500/[0.08]",
-    href: "/millwork-estimator",
+    href: "/marketplace",
   },
   {
     icon: <PaintBucket className="w-5 h-5" />,
@@ -114,7 +114,7 @@ const marketplaceServices = [
     color: "text-pink-400",
     bg: "bg-pink-500/10",
     hoverBg: "group-hover/item:bg-pink-500/[0.08]",
-    href: "/millwork-estimator",
+    href: "/marketplace",
   },
   {
     icon: <Warehouse className="w-5 h-5" />,
@@ -124,7 +124,7 @@ const marketplaceServices = [
     color: "text-teal-400",
     bg: "bg-teal-500/10",
     hoverBg: "group-hover/item:bg-teal-500/[0.08]",
-    href: "/millwork-estimator",
+    href: "/marketplace",
   },
 ];
 
@@ -423,9 +423,9 @@ export function Header() {
               <Users className="w-3.5 h-3.5" />
               Team
             </Link>
-            <Link href="/millwork-estimator" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
-              <HardHat className="w-3.5 h-3.5" />
-              Millwork Estimator
+            <Link href="/marketplace" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+              <Store className="w-3.5 h-3.5" />
+              Marketplace
             </Link>
             <div className="h-4 w-px bg-white/15" />
             <Link href="/meeting" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary hover:bg-secondary/20 transition-all text-xs font-semibold uppercase tracking-wider">
