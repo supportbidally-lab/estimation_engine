@@ -4,6 +4,7 @@ import { ArrowLeft, Download, Mail, Loader2, CheckCircle, FileText, Table, Send,
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { WaitingAnimation } from "./WaitingAnimation";
 import { useToast } from "@/hooks/use-toast";
+import { TrainingUpload } from "@/components/TrainingUpload";
 import {
   useGenerateReports,
   useSendEstimateEmail,
@@ -565,6 +566,12 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
           </Button>
         </div>
       </div>
+
+      <TrainingUpload
+        serviceType="estimator"
+        projectName={projectInfo?.projectName || undefined}
+        originalResult={scopeData}
+      />
     </div>
   );
 }

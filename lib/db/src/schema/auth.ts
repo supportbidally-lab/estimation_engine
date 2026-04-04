@@ -510,3 +510,25 @@ export type TeamMember = typeof teamMembersTable.$inferSelect;
 export type InsertTeamMember = typeof teamMembersTable.$inferInsert;
 export type TeamInvitation = typeof teamInvitationsTable.$inferSelect;
 export type InsertTeamInvitation = typeof teamInvitationsTable.$inferInsert;
+
+export const trainingSamplesTable = pgTable(
+  "training_samples",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: varchar("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+    serviceType: varchar("service_type", { length: 32 }).notNull(),
+    projectName: varchar("project_name", { length: 255 }),
+    originalResult: jsonb("original_result"),
+    refinedResult: jsonb("refined_result"),
+    refinedFileUrl: varchar("refined_file_url", { length: 1024 }),
+    refinedFileName: varchar("refined_file_name", { length: 255 }),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_training_user_service").on(table.userId, table.serviceType),
+  ],
+);
+
+export type TrainingSample = typeof trainingSamplesTable.$inferSelect;
+export type InsertTrainingSample = typeof trainingSamplesTable.$inferInsert;

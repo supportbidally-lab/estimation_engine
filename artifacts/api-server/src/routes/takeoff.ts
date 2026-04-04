@@ -6,6 +6,7 @@ import path from "path";
 import fs from "fs";
 import { generateTakeoffPDF } from "../services/takeoffPdf";
 import { generateTakeoffExcel } from "../services/takeoffExcel";
+import { buildTrainingContext, tryGetUserId } from "../services/trainingContext";
 import {
   TakeoffItem,
   TakeoffMeta,
@@ -273,10 +274,12 @@ async function extractItemsFromPDFBase64(
   pdfBase64: string,
   client: Anthropic,
   projectInfo: ProjectInfo,
+  trainingCtx?: string,
 ): Promise<{ items: TakeoffItem[]; meta: TakeoffMeta }> {
   const contextBlock = buildProjectContext(projectInfo);
+  const trainingBlock = trainingCtx ? `\n\n${trainingCtx}\n` : "";
   const userPromptInstructions = projectInfo.user_prompt ? `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}\n\nIMPORTANT: The instructions above act as a FILTER. Only extract and return items that match these instructions. Exclude all items that do not satisfy the user's criteria. If the user specifies particular rooms, categories, materials, or conditions, your output must contain ONLY items that match — omit everything else.\n` : "";
-  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""}${userPromptInstructions} Return only valid JSON.`;
+  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""}${trainingBlock}${userPromptInstructions} Return only valid JSON.`;
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
@@ -342,7 +345,7 @@ registerService({
   serviceType: "takeoff-analyse",
   maxConcurrent: 15,
   workerFn: async (jobId, inputMeta, updateProgress) => {
-    const { pdfBase64List, projectInfo } = inputMeta;
+    const { pdfBase64List, projectInfo, trainingCtx } = inputMeta;
 
     const client = new Anthropic({
       baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
@@ -356,7 +359,7 @@ registerService({
       const filePct = Math.round((i / pdfBase64List.length) * 70);
       await updateProgress(5 + filePct, `Analyzing file ${i + 1} of ${pdfBase64List.length}...`);
 
-      const { items, meta } = await extractItemsFromPDFBase64(pdfBase64List[i], client, projectInfo);
+      const { items, meta } = await extractItemsFromPDFBase64(pdfBase64List[i], client, projectInfo, trainingCtx);
 
       allItems.push(...items);
       finalMeta = mergeMetadata(finalMeta, meta);
@@ -408,9 +411,13 @@ takeoffRouter.post(
       const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));
       cleanTmpFiles(files);
 
+      const userId = await tryGetUserId(req);
+      const trainingCtx = await buildTrainingContext(userId, "takeoff");
+
       const { jobId, queuePosition } = await enqueueJob("takeoff-analyse", {
         pdfBase64List,
         projectInfo,
+        trainingCtx,
       });
 
       res.json({ jobId, queuePosition });

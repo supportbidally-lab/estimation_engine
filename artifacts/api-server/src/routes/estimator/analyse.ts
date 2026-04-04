@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
 import { registerService, enqueueJob, getJobStatus } from "../../services/jobQueue";
 import { applyPostProcessing } from "../../services/postProcessing";
+import { buildTrainingContext, tryGetUserId } from "../../services/trainingContext";
 
 const router: IRouter = Router();
 
@@ -418,7 +419,7 @@ function repairJson(raw: string): string {
   return s;
 }
 
-function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: number, sampleDescriptions: string[], projectInfo?: any): string {
+function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: number, sampleDescriptions: string[], projectInfo?: any, trainingCtx?: string): string {
   const parts: string[] = [];
 
   parts.push(`Analyze these architectural drawings (${batchLabel}).`);
@@ -433,6 +434,10 @@ function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: 
 
   if (totalBatches > 1) {
     parts.push(`This is batch ${batchIndex + 1} of ${totalBatches}. Extract all millwork scope visible in these specific sheets. Be thorough — every item matters.`);
+  }
+
+  if (trainingCtx) {
+    parts.push(trainingCtx);
   }
 
   if (projectInfo?.userPrompt) {
@@ -462,9 +467,10 @@ async function analyseContentBatch(
   totalBatches: number,
   sampleDescriptions: string[],
   projectInfo?: any,
+  trainingCtx?: string,
 ): Promise<{ raw: string; parseStatus: string }> {
   const systemPrompt = buildSystemPrompt(projectInfo);
-  const userMessage = buildUserMessage(batchLabel, batchIndex, totalBatches, sampleDescriptions, projectInfo);
+  const userMessage = buildUserMessage(batchLabel, batchIndex, totalBatches, sampleDescriptions, projectInfo, trainingCtx);
 
   const content = [
     ...contentItems,
@@ -704,7 +710,7 @@ registerService({
   serviceType: "estimator-analyse",
   maxConcurrent: 15,
   workerFn: async (jobId, inputMeta, updateProgress) => {
-    const { archFilesData, sampleFilesData, projectInfo } = inputMeta;
+    const { archFilesData, sampleFilesData, projectInfo, userId: jobUserId } = inputMeta;
 
     const client = new Anthropic({
       baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
@@ -738,12 +744,14 @@ registerService({
     console.log(`[analyse] Job ${jobId}: ${totalPages} PDF pages, ${archImages.length} images, hasSampleFiles=${hasSampleFiles}, sampleFiles=${sampleDescriptions.length}, projectInfo=${projectInfo ? "yes" : "no"}`);
     await updateProgress(20, `Found ${totalPages} pages. Building AI analysis batches...`);
 
+    const trainingCtx = await buildTrainingContext(jobUserId, "estimator");
+
     const batches = buildBatches(archChunks, archImages);
 
     if (batches.length === 1) {
       await updateProgress(30, `Analyzing ${totalPages} pages — AI is reading your drawings...`);
 
-      const result = await analyseContentBatch(client, batches[0], `${totalPages} pages`, 0, 1, sampleDescriptions, projectInfo);
+      const result = await analyseContentBatch(client, batches[0], `${totalPages} pages`, 0, 1, sampleDescriptions, projectInfo, trainingCtx);
       let scope: any;
       try {
         scope = JSON.parse(repairJson(result.raw));
@@ -763,7 +771,7 @@ registerService({
 
       let completedBatches = 0;
       const batchPromises = batches.map(async (batch, i) => {
-        const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo);
+        const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo, trainingCtx);
         completedBatches++;
         await updateProgress(25 + Math.round((completedBatches / batches.length) * 50), `Completed batch ${completedBatches} of ${batches.length}...`);
         return result;
@@ -814,11 +822,13 @@ router.post("/analyse", async (req, res): Promise<void> => {
   const archFiles = data.archFiles || [];
   const sampleFiles = data.sampleFiles || [];
   const projectInfo = data.projectInfo || null;
+  const userId = await tryGetUserId(req);
 
   const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
     archFilesData: archFiles,
     sampleFilesData: sampleFiles,
     projectInfo,
+    userId,
   });
 
   res.json({ ok: true, jobId, queuePosition });

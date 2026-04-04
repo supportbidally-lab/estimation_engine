@@ -4,6 +4,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import Anthropic from "@anthropic-ai/sdk";
+import { buildTrainingContext, tryGetUserId } from "../services/trainingContext";
 import {
   RFI_SCOPE_CATEGORIES,
   type RfiItem,
@@ -380,6 +381,11 @@ rfiRouter.post(
       if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
       const userPrompt = req.body.user_prompt || "";
       if (userPrompt) contextParts.push(`\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${userPrompt}\n\nIMPORTANT: The instructions above act as a FILTER. Only extract and return RFI items that match these instructions. Exclude all items that do not satisfy the user's criteria. If the user specifies particular rooms, categories, materials, or conditions, your output must contain ONLY RFIs relevant to those — omit everything else.`);
+
+      const userId = await tryGetUserId(req);
+      const trainingCtx = await buildTrainingContext(userId, "rfi");
+      if (trainingCtx) contextParts.push(trainingCtx);
+
       const projectContext = contextParts.join("\n");
 
       const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));

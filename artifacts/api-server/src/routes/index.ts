@@ -22,6 +22,7 @@ import { accountRouter } from "./account";
 import { referralsRouter } from "./referrals";
 import { teamsRouter } from "./teams";
 import { meetingsRouter } from "./meetings";
+import trainingRouter from "./training";
 
 const router: IRouter = Router();
 
@@ -45,6 +46,7 @@ router.use("/account", accountRouter);
 router.use("/referrals", referralsRouter);
 router.use("/teams", teamsRouter);
 router.use("/meetings", meetingsRouter);
+router.use("/training", trainingRouter);
 router.use(projectsRouter);
 router.use(companyProfileRouter);
 router.use(customParametersRouter);

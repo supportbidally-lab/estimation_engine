@@ -5,6 +5,7 @@ import os from "os";
 import path from "path";
 import crypto from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
+import { buildTrainingContext, tryGetUserId } from "../services/trainingContext";
 import type { AIExtractedScope, BidProjectInfo, BidSettings } from "../services/bidTypes";
 import { DEFAULT_BID_SETTINGS } from "../services/bidTypes";
 import { calculateBid, buildBidMeta } from "../services/bidPricing";
@@ -460,6 +461,10 @@ bidRouter.post(
       if (projectInfo.user_prompt) {
         projectContext += `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}\n\nIMPORTANT: The instructions above act as a FILTER. Only extract and price items that match these instructions. Exclude all items that do not satisfy the user's criteria. If the user specifies particular rooms, categories, materials, or conditions, your output must contain ONLY items that match — omit everything else.`;
       }
+
+      const userId = await tryGetUserId(req);
+      const trainingCtx = await buildTrainingContext(userId, "bid");
+      if (trainingCtx) projectContext += `\n\n${trainingCtx}`;
 
       const pdfBase64List = files.map(f => ({
         data: fs.readFileSync(f.path).toString("base64"),

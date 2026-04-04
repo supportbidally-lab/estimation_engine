@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { SetupPromoBanner } from "@/components/wizard/SetupPromoBanner";
 import { SEOHead } from "@/components/seo/SEOHead";
+import { TrainingUpload } from "@/components/TrainingUpload";
 import {
   Upload, FileText, Cpu, Download, ChevronRight,
   ChevronLeft, CheckCircle2, AlertCircle, Loader2,
@@ -1092,6 +1093,12 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
           </div>
         )}
       </div>
+
+      <TrainingUpload
+        serviceType="takeoff"
+        projectName={state.meta?.project_name || state.projectInfo?.project_name}
+        originalResult={{ items: state.items, meta: state.meta }}
+      />
 
       <div className="mt-6 text-center">
         <button onClick={() => setState({ ...INITIAL_STATE })}

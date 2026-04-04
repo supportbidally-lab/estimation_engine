@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
+import { TrainingUpload } from "@/components/TrainingUpload";
 import {
   Upload, FileText, Cpu, Download, ChevronRight, ChevronLeft,
   CheckCircle2, AlertCircle, Loader2, BarChart3, X, Building2,
@@ -1222,6 +1223,12 @@ function Step5Results({ state, onDownload, downloading }: {
           })}
         </div>
       </div>
+
+      <TrainingUpload
+        serviceType="bid"
+        projectName={state.projectInfo?.project_name}
+        originalResult={{ bidResult: state.bidResult, bidMeta: state.bidMeta }}
+      />
     </div>
   );
 }

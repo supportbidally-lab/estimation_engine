@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
+import { TrainingUpload } from "@/components/TrainingUpload";
 import {
   Upload, FileText, Cpu, Download, ChevronRight,
   ChevronLeft, CheckCircle2, AlertCircle, Loader2,
@@ -961,6 +962,12 @@ function Step4Results({ state, onDownload, downloading }: {
           </div>
         )}
       </div>
+
+      <TrainingUpload
+        serviceType="report"
+        projectName={state.projectInfo?.project_name}
+        originalResult={{ report: state.report, meta: state.meta }}
+      />
     </div>
   );
 }
