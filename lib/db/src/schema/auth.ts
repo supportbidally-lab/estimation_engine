@@ -511,6 +511,98 @@ export type InsertTeamMember = typeof teamMembersTable.$inferInsert;
 export type TeamInvitation = typeof teamInvitationsTable.$inferSelect;
 export type InsertTeamInvitation = typeof teamInvitationsTable.$inferInsert;
 
+export const estimatorProfilesTable = pgTable("estimator_profiles", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").references(() => usersTable.id, { onDelete: "cascade" }).notNull().unique(),
+  displayName: varchar("display_name").notNull(),
+  headline: varchar("headline"),
+  bio: text("bio"),
+  avatarUrl: varchar("avatar_url"),
+  city: varchar("city"),
+  state: varchar("state"),
+  country: varchar("country").default("US"),
+  hourlyRate: integer("hourly_rate"),
+  yearsExperience: integer("years_experience"),
+  availability: varchar("availability").notNull().default("available"),
+  specialties: jsonb("specialties").$type<string[]>().default([]),
+  certifications: jsonb("certifications").$type<string[]>().default([]),
+  software: jsonb("software").$type<string[]>().default([]),
+  projectTypes: jsonb("project_types").$type<string[]>().default([]),
+  languages: jsonb("languages").$type<string[]>().default(["English"]),
+  linkedinUrl: varchar("linkedin_url"),
+  websiteUrl: varchar("website_url"),
+  totalJobsCompleted: integer("total_jobs_completed").notNull().default(0),
+  avgRating: integer("avg_rating"),
+  profileComplete: boolean("profile_complete").notNull().default(false),
+  approved: boolean("approved").notNull().default(false),
+  featured: boolean("featured").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_estimator_profiles_user").on(table.userId),
+  index("idx_estimator_profiles_approved").on(table.approved),
+  index("idx_estimator_profiles_availability").on(table.availability),
+]);
+
+export const portfolioItemsTable = pgTable("portfolio_items", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  estimatorProfileId: integer("estimator_profile_id").references(() => estimatorProfilesTable.id, { onDelete: "cascade" }).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  projectType: varchar("project_type"),
+  projectValue: integer("project_value"),
+  completionYear: integer("completion_year"),
+  clientName: varchar("client_name"),
+  location: varchar("location"),
+  role: varchar("role"),
+  duration: varchar("duration"),
+  imageUrls: jsonb("image_urls").$type<string[]>().default([]),
+  tags: jsonb("tags").$type<string[]>().default([]),
+  featured: boolean("featured").notNull().default(false),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_portfolio_items_profile").on(table.estimatorProfileId),
+]);
+
+export const estimatorJobsTable = pgTable("estimator_jobs", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  title: varchar("title").notNull(),
+  description: text("description").notNull(),
+  projectType: varchar("project_type"),
+  estimatedValue: varchar("estimated_value"),
+  location: varchar("location"),
+  deadline: timestamp("deadline", { withTimezone: true }),
+  requiredSpecialties: jsonb("required_specialties").$type<string[]>().default([]),
+  requiredExperience: integer("required_experience"),
+  budgetRange: varchar("budget_range"),
+  status: varchar("status").notNull().default("open"),
+  assignedTo: integer("assigned_to").references(() => estimatorProfilesTable.id),
+  postedBy: varchar("posted_by").default("bidally_team"),
+  applicantCount: integer("applicant_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  index("idx_estimator_jobs_status").on(table.status),
+  index("idx_estimator_jobs_assigned").on(table.assignedTo),
+]);
+
+export const jobApplicationsTable = pgTable("job_applications", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  jobId: integer("job_id").references(() => estimatorJobsTable.id, { onDelete: "cascade" }).notNull(),
+  estimatorProfileId: integer("estimator_profile_id").references(() => estimatorProfilesTable.id, { onDelete: "cascade" }).notNull(),
+  coverLetter: text("cover_letter"),
+  proposedRate: integer("proposed_rate"),
+  proposedTimeline: varchar("proposed_timeline"),
+  status: varchar("status").notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("idx_job_applications_unique").on(table.jobId, table.estimatorProfileId),
+  index("idx_job_applications_job").on(table.jobId),
+  index("idx_job_applications_profile").on(table.estimatorProfileId),
+]);
+
 export const trainingSamplesTable = pgTable(
   "training_samples",
   {
@@ -532,3 +624,11 @@ export const trainingSamplesTable = pgTable(
 
 export type TrainingSample = typeof trainingSamplesTable.$inferSelect;
 export type InsertTrainingSample = typeof trainingSamplesTable.$inferInsert;
+export type EstimatorProfile = typeof estimatorProfilesTable.$inferSelect;
+export type InsertEstimatorProfile = typeof estimatorProfilesTable.$inferInsert;
+export type PortfolioItem = typeof portfolioItemsTable.$inferSelect;
+export type InsertPortfolioItem = typeof portfolioItemsTable.$inferInsert;
+export type EstimatorJob = typeof estimatorJobsTable.$inferSelect;
+export type InsertEstimatorJob = typeof estimatorJobsTable.$inferInsert;
+export type JobApplication = typeof jobApplicationsTable.$inferSelect;
+export type InsertJobApplication = typeof jobApplicationsTable.$inferInsert;
