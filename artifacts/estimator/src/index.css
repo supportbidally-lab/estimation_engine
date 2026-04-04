@@ -223,14 +223,18 @@ input:focus, textarea:focus, select:focus {
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(36 33% 97%);
+  background: hsl(120 60% 6%);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(120 60% 10% / 0.15);
+  background: hsl(120 40% 24%);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(120 60% 10% / 0.3);
+  background: hsl(120 40% 32%);
+}
+
+html {
+  scrollbar-color: hsl(120 40% 24%) hsl(120 60% 6%);
 }
