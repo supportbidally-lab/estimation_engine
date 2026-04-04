@@ -6,7 +6,7 @@ import {
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
   ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
   DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays, Code2,
-  HardHat, Store, Hammer, PaintBucket, Sofa, Warehouse,
+  HardHat, Store, Hammer, PaintBucket, Sofa, Warehouse, PenTool,
 } from "lucide-react";
 
 const takeoffServices = [
@@ -84,6 +84,16 @@ const marketplaceServices = [
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
     hoverBg: "group-hover/item:bg-emerald-500/[0.08]",
+    href: "/millwork-estimator",
+  },
+  {
+    icon: <PenTool className="w-5 h-5" />,
+    title: "Millwork Drafter",
+    desc: "CAD & shop drawing specialists for custom millwork detailing",
+    outcome: "Precision drawings delivered",
+    color: "text-sky-400",
+    bg: "bg-sky-500/10",
+    hoverBg: "group-hover/item:bg-sky-500/[0.08]",
     href: "/millwork-estimator",
   },
   {
