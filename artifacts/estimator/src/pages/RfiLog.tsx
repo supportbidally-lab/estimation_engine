@@ -58,6 +58,7 @@ interface ProjectInfo {
   drawing_scale: string;
   notes: string;
   linked_project_id: number | null;
+  user_prompt: string;
 }
 
 interface ExistingProject {
@@ -95,7 +96,7 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
   project_type: "", building_type: "", scope_inclusions: [],
   scope_exclusions: "", architect_name: "", general_contractor: "",
   bid_date: "", project_address: "", square_footage: "", num_floors: "",
-  drawing_scale: "", notes: "", linked_project_id: null,
+  drawing_scale: "", notes: "", linked_project_id: null, user_prompt: "",
 };
 
 const INITIAL: WizardState = {
@@ -397,6 +398,12 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
             <div className="sm:col-span-2">
               <FieldLabel>Notes</FieldLabel>
               <textarea className={inputCls} rows={2} value={projectInfo.notes} onChange={set("notes")} placeholder="Any notes for the AI reviewer..." />
+            </div>
+            <div className="sm:col-span-2">
+              <FieldLabel>AI Prompt — Custom Instructions</FieldLabel>
+              <textarea className={inputCls} rows={2} value={projectInfo.user_prompt} onChange={set("user_prompt")}
+                placeholder="Guide the AI: e.g. 'Focus on coordination gaps between mechanical and millwork', 'Prioritize RFIs related to countertop materials'..." />
+              <p className="text-xs text-gray-400 mt-1">Optional — tell the AI what to focus on or what's most important</p>
             </div>
           </div>
         )}
@@ -924,6 +931,9 @@ export default function RfiLog() {
       fd.append("square_footage", state.projectInfo.square_footage);
       fd.append("num_floors", state.projectInfo.num_floors);
       fd.append("drawing_scale", state.projectInfo.drawing_scale);
+      if (state.projectInfo.user_prompt) {
+        fd.append("user_prompt", state.projectInfo.user_prompt);
+      }
       if (state.projectInfo.scope_inclusions.length > 0) {
         fd.append("scope_inclusions", JSON.stringify(state.projectInfo.scope_inclusions));
       }

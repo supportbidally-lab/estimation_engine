@@ -451,12 +451,15 @@ bidRouter.post(
         "project_location_city", "project_location_state",
         "construction_start_date", "installation_date", "dbe_mbe_wbe",
         "awi_grade", "primary_material", "primary_finish", "hardware_tier",
-        "scope_inclusions", "scope_exclusions", "notes",
+        "scope_inclusions", "scope_exclusions", "notes", "user_prompt",
       ]) {
         if (req.body[key] !== undefined) projectInfo[key] = req.body[key];
       }
 
-      const projectContext = buildProjectContext(projectInfo);
+      let projectContext = buildProjectContext(projectInfo);
+      if (projectInfo.user_prompt) {
+        projectContext += `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}`;
+      }
 
       const pdfBase64List = files.map(f => ({
         data: fs.readFileSync(f.path).toString("base64"),

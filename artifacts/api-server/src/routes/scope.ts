@@ -364,6 +364,8 @@ scopeRouter.post(
       if (scopeInclusions.length > 0) contextParts.push(`Scope Inclusions: ${scopeInclusions.join(", ")}`);
       if (projectInfo.scope_exclusions) contextParts.push(`Scope Exclusions: ${projectInfo.scope_exclusions}`);
       if (projectInfo.notes) contextParts.push(`Notes: ${projectInfo.notes}`);
+      const userPrompt = req.body.user_prompt || "";
+      if (userPrompt) contextParts.push(`\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${userPrompt}`);
       const projectContext = contextParts.join("\n");
 
       const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));

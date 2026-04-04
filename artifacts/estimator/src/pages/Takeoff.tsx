@@ -91,6 +91,7 @@ interface ProjectInfo {
   num_floors: string;
   drawing_scale: string;
   linked_project_id: number | null;
+  user_prompt: string;
 }
 
 interface ExistingProject {
@@ -133,7 +134,7 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
   project_type: "", building_type: "", scope_inclusions: [],
   scope_exclusions: "", architect_name: "", general_contractor: "",
   bid_date: "", project_address: "", square_footage: "", num_floors: "",
-  drawing_scale: "", linked_project_id: null,
+  drawing_scale: "", linked_project_id: null, user_prompt: "",
 };
 
 const INITIAL_STATE: WizardState = {
@@ -491,6 +492,14 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
               <textarea className={`${inputCls} resize-none`} rows={3}
                 placeholder="Any special requirements, exclusions, or notes for the estimator..."
                 value={projectInfo.notes} onChange={set("notes")} />
+            </div>
+
+            <div>
+              <FieldLabel>AI Prompt — Custom Instructions</FieldLabel>
+              <textarea className={`${inputCls} resize-none`} rows={3}
+                placeholder="Give the AI specific instructions: e.g. 'Focus on kitchen cabinetry only', 'Use maple as default wood species', 'Include blocking for wall-mounted items'..."
+                value={projectInfo.user_prompt} onChange={set("user_prompt")} />
+              <p className="text-xs text-gray-400 mt-1">Optional — guide the AI to focus on specific areas, materials, or conditions</p>
             </div>
           </>
         )}
@@ -1126,6 +1135,9 @@ export default function Takeoff() {
       fd.append("drawing_scale", state.projectInfo.drawing_scale);
       if (state.projectInfo.linked_project_id) {
         fd.append("linked_project_id", String(state.projectInfo.linked_project_id));
+      }
+      if (state.projectInfo.user_prompt) {
+        fd.append("user_prompt", state.projectInfo.user_prompt);
       }
       state.files.forEach(f => fd.append("files", f));
 

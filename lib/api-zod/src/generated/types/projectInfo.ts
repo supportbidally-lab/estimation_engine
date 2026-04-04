@@ -15,4 +15,5 @@ export interface ProjectInfo {
   role?: string;
   projectName?: string;
   notes?: string;
+  userPrompt?: string;
 }

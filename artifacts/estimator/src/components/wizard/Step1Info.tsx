@@ -13,6 +13,7 @@ const infoSchema = z.object({
   company: z.string().min(2, "Company is required"),
   role: z.string().optional(),
   projectName: z.string().optional(),
+  userPrompt: z.string().optional(),
 });
 
 type InfoFormValues = z.infer<typeof infoSchema>;
@@ -26,7 +27,7 @@ export function Step1Info({ initialData, onNext }: Step1InfoProps) {
   const { register, handleSubmit, formState: { errors } } = useForm<InfoFormValues>({
     resolver: zodResolver(infoSchema),
     defaultValues: initialData || {
-      firstName: "", lastName: "", email: "", phone: "", company: "", role: "", projectName: ""
+      firstName: "", lastName: "", email: "", phone: "", company: "", role: "", projectName: "", userPrompt: ""
     }
   });
 
@@ -122,6 +123,20 @@ export function Step1Info({ initialData, onNext }: Step1InfoProps) {
                 Project Name
               </Label>
               <Input id="projectName" placeholder="e.g. BASIS Leander — School Casework Package" {...register("projectName")} />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="userPrompt" className="flex items-center gap-2 text-sm font-semibold text-primary">
+                AI Prompt — Custom Instructions
+              </Label>
+              <textarea
+                id="userPrompt"
+                {...register("userPrompt")}
+                rows={3}
+                className="flex w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shadow-sm transition-colors resize-none"
+                placeholder="Give the AI specific instructions: e.g. 'Focus only on kitchen and bathroom cabinetry', 'Use walnut as default species', 'Flag any items missing material specs'..."
+              />
+              <p className="text-xs text-muted-foreground">Optional — guide the AI to focus on specific areas, materials, or conditions</p>
             </div>
 
             <div className="flex justify-end pt-4">

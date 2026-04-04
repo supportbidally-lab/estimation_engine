@@ -435,6 +435,10 @@ function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: 
     parts.push(`This is batch ${batchIndex + 1} of ${totalBatches}. Extract all millwork scope visible in these specific sheets. Be thorough — every item matters.`);
   }
 
+  if (projectInfo?.userPrompt) {
+    parts.push(`=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.userPrompt}`);
+  }
+
   parts.push(`CRITICAL INSTRUCTIONS:
 1. Read EVERY sheet carefully — identify the sheet type (floor plan, elevation, section, detail, schedule).
 2. For ELEVATIONS: scan each elevation top-to-bottom. Extract every cabinet, shelf, panel, trim, countertop, and specialty item you see. Include dimensions, materials, and finishes visible in annotations.

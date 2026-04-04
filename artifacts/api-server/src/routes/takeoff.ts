@@ -275,7 +275,8 @@ async function extractItemsFromPDFBase64(
   projectInfo: ProjectInfo,
 ): Promise<{ items: TakeoffItem[]; meta: TakeoffMeta }> {
   const contextBlock = buildProjectContext(projectInfo);
-  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""} Return only valid JSON.`;
+  const userPromptInstructions = projectInfo.user_prompt ? `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}\n` : "";
+  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""}${userPromptInstructions} Return only valid JSON.`;
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
@@ -401,6 +402,7 @@ takeoffRouter.post(
         num_floors: req.body.num_floors || "",
         drawing_scale: req.body.drawing_scale || "",
         linked_project_id: req.body.linked_project_id ? parseInt(req.body.linked_project_id, 10) : null,
+        user_prompt: req.body.user_prompt || "",
       };
 
       const pdfBase64List = files.map(f => fs.readFileSync(f.path).toString("base64"));

@@ -119,7 +119,7 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
   dbe_mbe_wbe: "",
   client_name: "", client_email: "",
   scope_inclusions: [], scope_exclusions: "", notes: "",
-  linked_project_id: null,
+  linked_project_id: null, user_prompt: "",
 };
 
 const INITIAL_SETTINGS: BidSettings = {
@@ -421,6 +421,12 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
             <div><FieldLabel>Construction Start</FieldLabel><input type="date" className={inputCls} value={projectInfo.construction_start_date} onChange={set("construction_start_date")} /></div>
             <div><FieldLabel>Millwork Installation Date</FieldLabel><input type="date" className={inputCls} value={projectInfo.installation_date} onChange={set("installation_date")} /></div>
             <div className="sm:col-span-2"><FieldLabel>Notes</FieldLabel><textarea className={inputCls} rows={2} value={projectInfo.notes} onChange={set("notes")} placeholder="Any special notes for the bid..." /></div>
+            <div className="sm:col-span-2">
+              <FieldLabel>AI Prompt — Custom Instructions</FieldLabel>
+              <textarea className={inputCls} rows={2} value={projectInfo.user_prompt} onChange={set("user_prompt")}
+                placeholder="Guide the AI: e.g. 'Use premium-grade pricing for all countertops', 'Assume solid wood doors throughout', 'Include alternate pricing for laminate vs. veneer'..." />
+              <p className="text-xs text-gray-400 mt-1">Optional — steer AI pricing, materials, or scope assumptions</p>
+            </div>
           </div>
         )}
       </div>

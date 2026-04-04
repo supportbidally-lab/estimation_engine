@@ -28,6 +28,7 @@ interface ProjectInfo {
   drawing_scale: string;
   notes: string;
   linked_project_id: number | null;
+  user_prompt: string;
 }
 
 interface ExistingProject {
@@ -113,7 +114,7 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
   project_type: "", building_type: "", scope_inclusions: [],
   scope_exclusions: "", architect_name: "", general_contractor: "",
   bid_date: "", project_address: "", square_footage: "", num_floors: "",
-  drawing_scale: "", notes: "", linked_project_id: null,
+  drawing_scale: "", notes: "", linked_project_id: null, user_prompt: "",
 };
 
 const INITIAL: WizardState = {
@@ -346,6 +347,12 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
             <div><FieldLabel>Number of Floors</FieldLabel><input className={inputCls} value={projectInfo.num_floors} onChange={set("num_floors")} placeholder="e.g. 3" /></div>
             <div><FieldLabel>Drawing Scale</FieldLabel><input className={inputCls} value={projectInfo.drawing_scale} onChange={set("drawing_scale")} placeholder="e.g. 1/4&quot; = 1'-0&quot;" /></div>
             <div className="sm:col-span-2"><FieldLabel>Notes</FieldLabel><textarea className={inputCls} rows={2} value={projectInfo.notes} onChange={set("notes")} placeholder="Any special notes..." /></div>
+            <div className="sm:col-span-2">
+              <FieldLabel>AI Prompt — Custom Instructions</FieldLabel>
+              <textarea className={inputCls} rows={2} value={projectInfo.user_prompt} onChange={set("user_prompt")}
+                placeholder="Guide the AI: e.g. 'Evaluate constructability of curved millwork elements', 'Focus risk analysis on the lobby and reception area'..." />
+              <p className="text-xs text-gray-400 mt-1">Optional — steer the AI's analysis toward specific concerns or areas</p>
+            </div>
           </div>
         )}
       </div>
@@ -984,6 +991,9 @@ export default function ProjectReport() {
       fd.append("square_footage", state.projectInfo.square_footage);
       fd.append("num_floors", state.projectInfo.num_floors);
       fd.append("drawing_scale", state.projectInfo.drawing_scale);
+      if (state.projectInfo.user_prompt) {
+        fd.append("user_prompt", state.projectInfo.user_prompt);
+      }
       if (state.projectInfo.scope_inclusions.length > 0) fd.append("scope_inclusions", JSON.stringify(state.projectInfo.scope_inclusions));
       if (state.projectInfo.scope_exclusions) fd.append("scope_exclusions", state.projectInfo.scope_exclusions);
       if (state.projectInfo.linked_project_id) fd.append("linked_project_id", String(state.projectInfo.linked_project_id));

@@ -104,6 +104,7 @@ export interface ProjectInfo {
   num_floors: string;
   drawing_scale: string;
   linked_project_id: number | null;
+  user_prompt: string;
 }
 
 export function groupByCategory(

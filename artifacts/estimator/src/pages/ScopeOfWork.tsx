@@ -83,6 +83,7 @@ interface ProjectInfo {
   drawing_scale: string;
   notes: string;
   linked_project_id: number | null;
+  user_prompt: string;
 }
 
 interface ExistingProject {
@@ -120,7 +121,7 @@ const INITIAL_PROJECT_INFO: ProjectInfo = {
   project_type: "", building_type: "", scope_inclusions: [],
   scope_exclusions: "", architect_name: "", general_contractor: "",
   bid_date: "", project_address: "", square_footage: "", num_floors: "",
-  drawing_scale: "", notes: "", linked_project_id: null,
+  drawing_scale: "", notes: "", linked_project_id: null, user_prompt: "",
 };
 
 const INITIAL: WizardState = {
@@ -451,6 +452,14 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
               <textarea className={`${inputCls} resize-none`} rows={3}
                 placeholder="Any special scope conditions, site constraints, phasing notes..."
                 value={projectInfo.notes} onChange={set("notes")} />
+            </div>
+
+            <div>
+              <FieldLabel>AI Prompt — Custom Instructions</FieldLabel>
+              <textarea className={`${inputCls} resize-none`} rows={3}
+                placeholder="Guide the AI: e.g. 'Flag all items without material specs', 'Mark reception desk as by-others', 'Focus on Division 06 woodwork only'..."
+                value={projectInfo.user_prompt} onChange={set("user_prompt")} />
+              <p className="text-xs text-gray-400 mt-1">Optional — direct the AI on what to include, exclude, or pay attention to</p>
             </div>
           </>
         )}
@@ -997,6 +1006,9 @@ export default function ScopeOfWork() {
       }
       if (state.projectInfo.linked_project_id) {
         fd.append("linked_project_id", String(state.projectInfo.linked_project_id));
+      }
+      if (state.projectInfo.user_prompt) {
+        fd.append("user_prompt", state.projectInfo.user_prompt);
       }
       state.files.forEach(f => fd.append("files", f));
 
