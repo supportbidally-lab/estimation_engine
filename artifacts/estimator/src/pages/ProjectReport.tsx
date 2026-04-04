@@ -177,7 +177,7 @@ const inputCls = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm foc
 
 function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+    <label className="block text-xs font-semibold text-[#0a200a] uppercase tracking-widest mb-1.5">
       {children}{required && <span className="text-red-500 ml-0.5">*</span>}
     </label>
   );
@@ -203,11 +203,11 @@ function StepIndicator({ step, current }: { step: number; current: number }) {
     <div className="flex flex-col items-center gap-1">
       <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all
         ${done ? "bg-[#C9A84C] border-[#C9A84C] text-white" :
-          active ? "bg-[#0D2B45] border-[#C9A84C] text-white" :
+          active ? "bg-[#0a200a] border-[#C9A84C] text-white" :
           "bg-white border-gray-300 text-gray-400"}`}>
         {done ? <CheckCircle2 size={18} /> : <Icon size={18} />}
       </div>
-      <span className={`text-xs font-medium hidden sm:block ${active ? "text-[#0D2B45]" : done ? "text-[#C9A84C]" : "text-gray-400"}`}>
+      <span className={`text-xs font-medium hidden sm:block ${active ? "text-[#0a200a]" : done ? "text-[#C9A84C]" : "text-gray-400"}`}>
         {labels[step - 1]}
       </span>
     </div>
@@ -279,18 +279,18 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
   return (
     <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0a200a] mb-4">
           <Building2 size={26} className="text-[#C9A84C]" />
         </div>
-        <h2 className="text-2xl font-bold text-[#0D2B45]">Project Information</h2>
+        <h2 className="text-2xl font-bold text-[#0a200a]">Project Information</h2>
         <p className="text-gray-500 mt-1 text-sm">Provide project details for the most comprehensive intelligence report</p>
       </div>
 
       {projects.length > 0 && (
-        <div className="mb-6 bg-[#0D2B45]/5 border border-[#0D2B45]/10 rounded-xl p-4">
+        <div className="mb-6 bg-[#0a200a]/5 border border-[#0a200a]/10 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <Search size={14} className="text-[#C9A84C]" />
-            <span className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">Load from Existing Project</span>
+            <span className="text-xs font-semibold text-[#0a200a] uppercase tracking-widest">Load from Existing Project</span>
           </div>
           <select className={inputCls} onChange={handleProjectSelect} defaultValue="">
             <option value="">Select a project...</option>
@@ -320,7 +320,7 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
             return (
               <button key={s} onClick={() => toggleScope(s)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all
-                  ${active ? "bg-[#0D2B45] text-white border-[#0D2B45]" : "bg-white text-gray-500 border-gray-200 hover:border-[#0D2B45]/40"}`}>
+                  ${active ? "bg-[#0a200a] text-white border-[#0a200a]" : "bg-white text-gray-500 border-gray-200 hover:border-[#0a200a]/40"}`}>
                 {active && <CheckCircle2 size={10} className="inline mr-1 -mt-0.5" />}{s}
               </button>
             );
@@ -334,7 +334,7 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
 
       <div className="mt-6">
         <button onClick={() => setShowOptional(!showOptional)}
-          className="flex items-center gap-2 text-xs font-semibold text-gray-400 uppercase tracking-widest hover:text-[#0D2B45] transition-colors">
+          className="flex items-center gap-2 text-xs font-semibold text-gray-400 uppercase tracking-widest hover:text-[#0a200a] transition-colors">
           <ChevronDown size={14} className={`transition-transform ${showOptional ? "rotate-180" : ""}`} /> Optional Details
         </button>
         {showOptional && (
@@ -359,7 +359,7 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
 
       <div className="mt-8 flex justify-end">
         <button disabled={!canContinue} onClick={() => setState(s => ({ ...s, step: 2 }))}
-          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0a200a] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
           Upload Drawings <ChevronRight size={16} />
         </button>
       </div>
@@ -391,10 +391,10 @@ function Step2Upload({ state, setState, onAnalyse }: {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0a200a] mb-4">
           <Upload size={26} className="text-[#C9A84C]" />
         </div>
-        <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Architectural Drawings</h2>
+        <h2 className="text-2xl font-bold text-[#0a200a]">Upload Architectural Drawings</h2>
         <p className="text-gray-500 mt-1 text-sm">Upload the complete drawing set for comprehensive analysis. More sheets = more intelligence.</p>
       </div>
 
@@ -416,16 +416,16 @@ function Step2Upload({ state, setState, onAnalyse }: {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
+        <div className="border border-[#0a200a]/20 rounded-xl p-4 bg-[#0a200a]/[0.02]">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center"><span className="text-white text-[9px] font-black">!</span></div>
-            <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Essential Drawings</span>
+            <div className="w-5 h-5 rounded-full bg-[#0a200a] flex items-center justify-center"><span className="text-white text-[9px] font-black">!</span></div>
+            <span className="text-xs font-bold text-[#0a200a] uppercase tracking-wider">Essential Drawings</span>
           </div>
           <ul className="space-y-2">
             {ESSENTIAL_FILE_TYPES.map(ft => (
               <li key={ft.label} className="flex items-start gap-2">
-                <CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" />
-                <div><p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div>
+                <CheckCircle2 size={13} className="text-[#0a200a] mt-0.5 shrink-0" />
+                <div><p className="text-xs font-semibold text-[#0a200a]">{ft.label}</p><p className="text-[10px] text-gray-400">{ft.desc}</p></div>
               </li>
             ))}
           </ul>
@@ -448,26 +448,26 @@ function Step2Upload({ state, setState, onAnalyse }: {
 
       <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
         onClick={() => inputRef.current?.click()}
-        className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0D2B45]/40 hover:bg-gray-50"}`}>
+        className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0a200a]/40 hover:bg-gray-50"}`}>
         <input ref={inputRef} type="file" accept=".pdf" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
         <div className="flex flex-col items-center gap-3">
           <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${dragging ? "bg-[#C9A84C]/20" : "bg-gray-100"}`}>
             <Upload size={22} className={dragging ? "text-[#C9A84C]" : "text-gray-400"} />
           </div>
-          <div><p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p><p className="text-gray-400 text-xs mt-0.5">or click to browse — multiple files supported</p></div>
-          <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">Select Files</span>
+          <div><p className="font-semibold text-[#0a200a] text-sm">Drag & drop PDFs here</p><p className="text-gray-400 text-xs mt-0.5">or click to browse — multiple files supported</p></div>
+          <span className="px-3 py-1 bg-[#0a200a] text-white text-xs rounded-full font-medium">Select Files</span>
         </div>
       </div>
 
       {state.files.length > 0 && (
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">{state.files.length} file{state.files.length > 1 ? "s" : ""} selected</p>
+            <p className="text-xs font-semibold text-[#0a200a] uppercase tracking-widest">{state.files.length} file{state.files.length > 1 ? "s" : ""} selected</p>
             <p className="text-xs text-gray-400">{(totalSize / 1024 / 1024).toFixed(1)} MB total</p>
           </div>
           {state.files.map(f => (
             <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
-              <div className="flex items-center gap-3"><FileText size={16} className="text-[#C9A84C]" /><span className="text-sm text-[#0D2B45] font-medium truncate max-w-[280px]">{f.name}</span></div>
+              <div className="flex items-center gap-3"><FileText size={16} className="text-[#C9A84C]" /><span className="text-sm text-[#0a200a] font-medium truncate max-w-[280px]">{f.name}</span></div>
               <div className="flex items-center gap-3"><span className="text-xs text-gray-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
                 <button onClick={e => { e.stopPropagation(); removeFile(f.name); }} className="text-gray-300 hover:text-red-400 transition-colors"><X size={14} /></button>
               </div>
@@ -484,9 +484,9 @@ function Step2Upload({ state, setState, onAnalyse }: {
       )}
 
       <div className="mt-8 flex justify-between">
-        <button onClick={() => setState(s => ({ ...s, step: 1 }))} className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium transition-colors"><ChevronLeft size={16} /> Back</button>
+        <button onClick={() => setState(s => ({ ...s, step: 1 }))} className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0a200a] text-sm font-medium transition-colors"><ChevronLeft size={16} /> Back</button>
         <button disabled={!canContinue} onClick={onAnalyse}
-          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0a200a] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
           <Cpu size={16} /> Generate Report
         </button>
       </div>
@@ -511,7 +511,7 @@ function Step3Analysis({ state }: { state: WizardState }) {
     return (
       <div className="max-w-md mx-auto text-center">
         <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4"><AlertCircle size={30} className="text-red-500" /></div>
-        <h2 className="text-xl font-bold text-[#0D2B45] mb-2">Analysis Failed</h2>
+        <h2 className="text-xl font-bold text-[#0a200a] mb-2">Analysis Failed</h2>
         <p className="text-gray-500 text-sm mb-6">{state.error}</p>
       </div>
     );
@@ -519,16 +519,16 @@ function Step3Analysis({ state }: { state: WizardState }) {
 
   return (
     <div className="max-w-md mx-auto text-center">
-      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0D2B45] mb-6 relative">
+      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0a200a] mb-6 relative">
         <BarChart3 size={36} className="text-[#C9A84C]" />
         <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/30 animate-ping" />
       </div>
-      <h2 className="text-2xl font-bold text-[#0D2B45] mb-2">Generating Intelligence Report</h2>
+      <h2 className="text-2xl font-bold text-[#0a200a] mb-2">Generating Intelligence Report</h2>
       <p className="text-gray-500 text-sm mb-8">AI is performing a comprehensive 10-section analysis of your drawings — scope, risks, specs, coordination, timeline, and more.</p>
       <div className="w-full bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
-        <div className="h-full bg-gradient-to-r from-[#0D2B45] to-[#C9A84C] rounded-full transition-all duration-500" style={{ width: `${Math.max(state.progress, 3)}%` }} />
+        <div className="h-full bg-gradient-to-r from-[#0a200a] to-[#C9A84C] rounded-full transition-all duration-500" style={{ width: `${Math.max(state.progress, 3)}%` }} />
       </div>
-      <p className="text-sm font-medium text-[#0D2B45]">{msg}</p>
+      <p className="text-sm font-medium text-[#0a200a]">{msg}</p>
       <p className="text-xs text-gray-400 mt-1">{state.progress}% complete</p>
     </div>
   );
@@ -568,7 +568,7 @@ function RoomCard({ room }: { room: RoomReport }) {
       <div className="p-3 cursor-pointer" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold text-[#0D2B45]">{room.room_name} {room.room_number && `(${room.room_number})`}</p>
+            <p className="text-sm font-semibold text-[#0a200a]">{room.room_name} {room.room_number && `(${room.room_number})`}</p>
             <p className="text-[10px] text-gray-400">{room.function}</p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -640,12 +640,12 @@ function Step4Results({ state, onDownload, downloading }: {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-xl font-bold text-[#0D2B45]">Project Intelligence Report</h2>
+          <h2 className="text-xl font-bold text-[#0a200a]">Project Intelligence Report</h2>
           <p className="text-sm text-gray-500">{m.project_name} — {m.date_prepared}</p>
         </div>
         <div className="flex gap-2">
           <button onClick={() => onDownload("pdf")} disabled={downloading.pdf}
-            className="flex items-center gap-2 px-4 py-2 bg-[#0D2B45] text-white rounded-lg text-xs font-semibold hover:bg-[#0D2B45]/90 disabled:opacity-50 transition-all">
+            className="flex items-center gap-2 px-4 py-2 bg-[#0a200a] text-white rounded-lg text-xs font-semibold hover:bg-[#0a200a]/90 disabled:opacity-50 transition-all">
             {downloading.pdf ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />} PDF Report
           </button>
           <button onClick={() => onDownload("excel")} disabled={downloading.excel}
@@ -656,8 +656,8 @@ function Step4Results({ state, onDownload, downloading }: {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-        <ScoreCard label="Drawing Completeness" value={m.drawing_completeness_pct} unit="%" color="bg-white border-gray-200 text-[#0D2B45]" />
-        <ScoreCard label="Scope Clarity" value={m.scope_clarity_pct} unit="%" color="bg-white border-gray-200 text-[#0D2B45]" />
+        <ScoreCard label="Drawing Completeness" value={m.drawing_completeness_pct} unit="%" color="bg-white border-gray-200 text-[#0a200a]" />
+        <ScoreCard label="Scope Clarity" value={m.scope_clarity_pct} unit="%" color="bg-white border-gray-200 text-[#0a200a]" />
         <div className={`rounded-xl border p-4 text-center ${riskColor}`}><p className="text-lg font-black">{m.risk_level}</p><p className="text-xs mt-1 opacity-80">Risk Level</p></div>
         <div className={`rounded-xl border p-4 text-center ${compColor}`}><p className="text-lg font-black">{m.complexity}</p><p className="text-xs mt-1 opacity-80">Complexity</p></div>
         <ScoreCard label="Total Risks" value={m.total_risks} color="bg-red-50 border-red-200 text-red-700" />
@@ -670,7 +670,7 @@ function Step4Results({ state, onDownload, downloading }: {
           return (
             <button key={tab.key} onClick={() => setActiveSection(tab.key)}
               className={`flex items-center gap-1.5 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider rounded-t-lg whitespace-nowrap transition-colors
-                ${activeSection === tab.key ? "bg-[#0D2B45] text-white" : "text-gray-400 hover:text-[#0D2B45]"}`}>
+                ${activeSection === tab.key ? "bg-[#0a200a] text-white" : "text-gray-400 hover:text-[#0a200a]"}`}>
               <Icon size={12} /> {tab.label}
             </button>
           );
@@ -731,19 +731,19 @@ function Step4Results({ state, onDownload, downloading }: {
                 ["Countertop SF", r.scope_overview?.total_countertop_sf], ["Trim LF", r.scope_overview?.total_trim_lf],
                 ["Paneling SF", r.scope_overview?.total_paneling_sf]].filter(([,v]) => v).map(([label, val]) => (
                 <div key={label as string} className="bg-white border border-gray-200 rounded-xl p-3 text-center">
-                  <p className="text-lg font-black text-[#0D2B45]">{val}</p>
+                  <p className="text-lg font-black text-[#0a200a]">{val}</p>
                   <p className="text-[10px] text-gray-500">{label}</p>
                 </div>
               ))}
             </div>
             {r.zone_scopes?.length > 0 && (
               <div>
-                <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2">Scope by Zone</h3>
+                <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2">Scope by Zone</h3>
                 <div className="space-y-2">
                   {r.zone_scopes.map((z: any, i: number) => (
                     <div key={i} className="border border-gray-200 rounded-xl p-3 bg-white">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-[#0D2B45]">{z.zone_name} — {z.floor}</p>
+                        <p className="text-xs font-semibold text-[#0a200a]">{z.zone_name} — {z.floor}</p>
                         <span className="text-[10px] text-gray-400">{z.item_count} items | {z.complexity}</span>
                       </div>
                       <p className="text-[10px] text-gray-500 mt-1">{z.scope_summary}</p>
@@ -759,15 +759,15 @@ function Step4Results({ state, onDownload, downloading }: {
           <div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               <div className="bg-white border border-gray-200 rounded-xl p-3 text-center">
-                <p className="text-sm font-semibold text-[#0D2B45]">{r.drawing_completeness?.finish_schedule_status || "—"}</p>
+                <p className="text-sm font-semibold text-[#0a200a]">{r.drawing_completeness?.finish_schedule_status || "—"}</p>
                 <p className="text-[10px] text-gray-500">Finish Schedule</p>
               </div>
               <div className="bg-white border border-gray-200 rounded-xl p-3 text-center">
-                <p className="text-sm font-semibold text-[#0D2B45]">{r.drawing_completeness?.hardware_schedule_status || "—"}</p>
+                <p className="text-sm font-semibold text-[#0a200a]">{r.drawing_completeness?.hardware_schedule_status || "—"}</p>
                 <p className="text-[10px] text-gray-500">Hardware Schedule</p>
               </div>
               <div className="bg-white border border-gray-200 rounded-xl p-3 text-center">
-                <p className="text-sm font-semibold text-[#0D2B45]">{r.drawing_completeness?.specifications_status || "—"}</p>
+                <p className="text-sm font-semibold text-[#0a200a]">{r.drawing_completeness?.specifications_status || "—"}</p>
                 <p className="text-[10px] text-gray-500">Specifications</p>
               </div>
             </div>
@@ -794,7 +794,7 @@ function Step4Results({ state, onDownload, downloading }: {
               if (arr.length === 0) return null;
               return (
                 <div key={label as string} className="mb-6">
-                  <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2 flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2 flex items-center gap-2">
                     <Shield size={14} className="text-[#C9A84C]" /> {label} ({arr.length})
                   </h3>
                   <div className="space-y-2">{arr.map((risk: RiskFlag, i: number) => <RiskCard key={i} risk={risk} />)}</div>
@@ -808,23 +808,23 @@ function Step4Results({ state, onDownload, downloading }: {
           <div>
             {r.spec_review?.awi_grade && (
               <div className="bg-white border border-gray-200 rounded-xl p-4 mb-4">
-                <p className="text-xs font-bold text-[#0D2B45] uppercase tracking-widest mb-1">AWI Grade</p>
-                <p className="text-sm text-[#0D2B45] font-semibold">{r.spec_review.awi_grade}</p>
+                <p className="text-xs font-bold text-[#0a200a] uppercase tracking-widest mb-1">AWI Grade</p>
+                <p className="text-sm text-[#0a200a] font-semibold">{r.spec_review.awi_grade}</p>
               </div>
             )}
             {r.spec_review?.materials?.length > 0 && (
               <div className="mb-4">
-                <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2">Materials</h3>
+                <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2">Materials</h3>
                 <div className="space-y-1">{r.spec_review.materials.map((mat: any, i: number) => (
-                  <div key={i} className="bg-white border border-gray-100 rounded-lg px-3 py-2 text-xs"><span className="font-semibold text-[#0D2B45]">{mat.item}:</span> <span className="text-gray-600">{mat.material} ({mat.spec_section})</span></div>
+                  <div key={i} className="bg-white border border-gray-100 rounded-lg px-3 py-2 text-xs"><span className="font-semibold text-[#0a200a]">{mat.item}:</span> <span className="text-gray-600">{mat.material} ({mat.spec_section})</span></div>
                 ))}</div>
               </div>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-              <ScoreCard label="Paint" value={r.finish_analysis?.paint_count || 0} color="bg-white border-gray-200 text-[#0D2B45]" />
-              <ScoreCard label="Stain" value={r.finish_analysis?.stain_count || 0} color="bg-white border-gray-200 text-[#0D2B45]" />
-              <ScoreCard label="Laminate" value={r.finish_analysis?.laminate_count || 0} color="bg-white border-gray-200 text-[#0D2B45]" />
-              <ScoreCard label="Veneer" value={r.finish_analysis?.veneer_count || 0} color="bg-white border-gray-200 text-[#0D2B45]" />
+              <ScoreCard label="Paint" value={r.finish_analysis?.paint_count || 0} color="bg-white border-gray-200 text-[#0a200a]" />
+              <ScoreCard label="Stain" value={r.finish_analysis?.stain_count || 0} color="bg-white border-gray-200 text-[#0a200a]" />
+              <ScoreCard label="Laminate" value={r.finish_analysis?.laminate_count || 0} color="bg-white border-gray-200 text-[#0a200a]" />
+              <ScoreCard label="Veneer" value={r.finish_analysis?.veneer_count || 0} color="bg-white border-gray-200 text-[#0a200a]" />
             </div>
             {r.hardware_analysis?.long_lead_items?.length > 0 && (
               <div className="mb-3">
@@ -846,11 +846,11 @@ function Step4Results({ state, onDownload, downloading }: {
           <div>
             {r.coordination_items?.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2">Trade Coordination</h3>
+                <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2">Trade Coordination</h3>
                 <div className="space-y-2">{r.coordination_items.map((c: any, i: number) => (
                   <div key={i} className="border border-gray-200 rounded-xl p-3 bg-white">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-semibold text-[#0D2B45]">[{c.trade}] {c.description}</p>
+                      <p className="text-xs font-semibold text-[#0a200a]">[{c.trade}] {c.description}</p>
                     </div>
                     <p className="text-[10px] text-gray-500 mt-1">Location: {c.location} | Sheet: {c.sheet_ref}</p>
                     <p className="text-[10px] text-emerald-700 mt-1">Action: {c.action_required}</p>
@@ -860,10 +860,10 @@ function Step4Results({ state, onDownload, downloading }: {
             )}
             {r.shop_drawing_reqs?.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2">Shop Drawing Requirements</h3>
+                <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2">Shop Drawing Requirements</h3>
                 <div className="space-y-2">{r.shop_drawing_reqs.map((s: any, i: number) => (
                   <div key={i} className="border border-gray-200 rounded-xl p-3 bg-white">
-                    <p className="text-xs font-semibold text-[#0D2B45]">{s.item}</p>
+                    <p className="text-xs font-semibold text-[#0a200a]">{s.item}</p>
                     <p className="text-[10px] text-gray-500">Approval: {s.approval_needed}</p>
                     {s.notes && <p className="text-[10px] text-gray-400 mt-1">{s.notes}</p>}
                   </div>
@@ -872,7 +872,7 @@ function Step4Results({ state, onDownload, downloading }: {
             )}
             {r.site_conditions?.length > 0 && (
               <div>
-                <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2">Site Conditions to Verify</h3>
+                <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2">Site Conditions to Verify</h3>
                 <div className="space-y-1">{r.site_conditions.map((s: any, i: number) => (
                   <p key={i} className="text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">• {s.item} ({s.type}) — {s.location}</p>
                 ))}</div>
@@ -885,15 +885,15 @@ function Step4Results({ state, onDownload, downloading }: {
           <div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               <div className="bg-white border border-gray-200 rounded-xl p-4 text-center">
-                <p className="text-lg font-black text-[#0D2B45]">{r.effort_estimation?.total_drafting_hours || "—"}</p>
+                <p className="text-lg font-black text-[#0a200a]">{r.effort_estimation?.total_drafting_hours || "—"}</p>
                 <p className="text-[10px] text-gray-500">Est. Drafting Hours</p>
               </div>
               <div className="bg-white border border-gray-200 rounded-xl p-4 text-center">
-                <p className="text-lg font-black text-[#0D2B45]">{r.effort_estimation?.recommended_team_size || "—"}</p>
+                <p className="text-lg font-black text-[#0a200a]">{r.effort_estimation?.recommended_team_size || "—"}</p>
                 <p className="text-[10px] text-gray-500">Recommended Team</p>
               </div>
               <div className="bg-white border border-gray-200 rounded-xl p-4 text-center">
-                <p className="text-sm font-semibold text-[#0D2B45]">{r.schedule_intelligence?.fabrication_start || "—"}</p>
+                <p className="text-sm font-semibold text-[#0a200a]">{r.schedule_intelligence?.fabrication_start || "—"}</p>
                 <p className="text-[10px] text-gray-500">Fabrication Start</p>
               </div>
             </div>
@@ -907,7 +907,7 @@ function Step4Results({ state, onDownload, downloading }: {
             )}
             {r.procurement_intelligence?.priority_list?.length > 0 && (
               <div>
-                <h3 className="text-xs font-bold text-[#0D2B45] uppercase mb-2">Procurement Priority</h3>
+                <h3 className="text-xs font-bold text-[#0a200a] uppercase mb-2">Procurement Priority</h3>
                 <div className="space-y-1">{r.procurement_intelligence.priority_list.map((p: any, i: number) => {
                   const priCfg = RISK_COLORS[p.priority] || RISK_COLORS.Medium;
                   return (
@@ -929,7 +929,7 @@ function Step4Results({ state, onDownload, downloading }: {
               return (
                 <div key={i} className="border border-gray-200 rounded-xl p-3 bg-white mb-2">
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="text-xs font-semibold text-[#0D2B45]">{c.id} — {c.question}</p>
+                    <p className="text-xs font-semibold text-[#0a200a]">{c.id} — {c.question}</p>
                     <div className="flex gap-1.5 shrink-0">
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${priCfg.bg} ${priCfg.border} ${priCfg.text}`}>{c.priority}</span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-violet-50 border-violet-200 text-violet-700">{c.directed_to}</span>
@@ -944,7 +944,7 @@ function Step4Results({ state, onDownload, downloading }: {
             })}
             {r.info_required && (
               <div className="mt-6">
-                <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-2">Information Required Before Proceeding</h3>
+                <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-2">Information Required Before Proceeding</h3>
                 {[["Missing Drawings", r.info_required.missing_drawings], ["Owner Decisions", r.info_required.owner_decisions],
                   ["Approvals Needed", r.info_required.approvals_needed], ["Site Conditions", r.info_required.site_conditions]].map(([label, items]) => {
                   const arr = items as string[] || [];
@@ -1050,10 +1050,10 @@ export default function ProjectReport() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF8]">
-      <nav className="bg-[#0D2B45] border-b border-[#C9A84C]/20 sticky top-0 z-50">
+      <nav className="bg-[#0a200a] border-b border-[#C9A84C]/20 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <button onClick={() => navigate("/")} className="flex items-center gap-2.5">
-            <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center"><span className="text-[#0D2B45] font-black text-[10px]">B</span></div>
+            <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center"><span className="text-[#0a200a] font-black text-[10px]">B</span></div>
             <span className="text-white font-bold text-sm tracking-wide">BID<span className="text-[#C9A84C]">ALLY</span> AI</span>
           </button>
           <div className="hidden sm:flex items-center gap-6">
@@ -1069,7 +1069,7 @@ export default function ProjectReport() {
       </nav>
 
       {state.step === 1 && (
-        <div className="bg-[#0D2B45] py-14 px-4">
+        <div className="bg-[#0a200a] py-14 px-4">
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 bg-[#C9A84C]/15 border border-[#C9A84C]/30 rounded-full px-4 py-1.5 mb-5">
               <BarChart3 size={13} className="text-[#C9A84C]" />

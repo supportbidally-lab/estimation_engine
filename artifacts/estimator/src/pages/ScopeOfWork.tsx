@@ -170,7 +170,7 @@ const inputCls = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm foc
 
 function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="block text-xs font-semibold text-[#0D2B45] uppercase tracking-widest mb-1.5">
+    <label className="block text-xs font-semibold text-[#0a200a] uppercase tracking-widest mb-1.5">
       {children}{required && <span className="text-red-500 ml-0.5">*</span>}
     </label>
   );
@@ -196,11 +196,11 @@ function StepIndicator({ step, current }: { step: number; current: number }) {
     <div className="flex flex-col items-center gap-1">
       <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all
         ${done ? "bg-[#C9A84C] border-[#C9A84C] text-white" :
-          active ? "bg-[#0D2B45] border-[#C9A84C] text-white" :
+          active ? "bg-[#0a200a] border-[#C9A84C] text-white" :
           "bg-white border-gray-300 text-gray-400"}`}>
         {done ? <CheckCircle2 size={18} /> : <Icon size={18} />}
       </div>
-      <span className={`text-xs font-medium hidden sm:block ${active ? "text-[#0D2B45]" : done ? "text-[#C9A84C]" : "text-gray-400"}`}>
+      <span className={`text-xs font-medium hidden sm:block ${active ? "text-[#0a200a]" : done ? "text-[#C9A84C]" : "text-gray-400"}`}>
         {labels[step - 1]}
       </span>
     </div>
@@ -286,18 +286,18 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
   return (
     <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0a200a] mb-4">
           <Building2 size={26} className="text-[#C9A84C]" />
         </div>
-        <h2 className="text-2xl font-bold text-[#0D2B45]">Project Information</h2>
+        <h2 className="text-2xl font-bold text-[#0a200a]">Project Information</h2>
         <p className="text-gray-500 mt-1 text-sm">Provide project details for the most accurate scope of work analysis</p>
       </div>
 
       {projects.length > 0 && (
-        <div className="mb-6 bg-[#0D2B45]/5 border border-[#0D2B45]/10 rounded-xl p-4">
+        <div className="mb-6 bg-[#0a200a]/5 border border-[#0a200a]/10 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <Search size={14} className="text-[#C9A84C]" />
-            <span className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">Load from Existing Project</span>
+            <span className="text-xs font-semibold text-[#0a200a] uppercase tracking-widest">Load from Existing Project</span>
           </div>
           <select className={inputCls} value={projectInfo.linked_project_id ?? ""} onChange={handleProjectSelect}>
             <option value="">Start fresh — enter details below</option>
@@ -312,13 +312,13 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
             <div className="mt-3 bg-white rounded-lg border border-[#C9A84C]/30 p-3">
               <div className="flex items-center gap-2 mb-2">
                 <Link2 size={12} className="text-[#C9A84C]" />
-                <span className="text-[10px] font-bold text-[#0D2B45] uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-[#0a200a] uppercase tracking-wider">
                   {state.linkedFiles.length} file{state.linkedFiles.length > 1 ? "s" : ""} from this project
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {state.linkedFiles.map(f => (
-                  <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-[#0D2B45]/5 text-[#0D2B45] rounded font-medium">
+                  <span key={f.name} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-[#0a200a]/5 text-[#0a200a] rounded font-medium">
                     <FileText size={10} className="text-[#C9A84C]" /> {f.name}
                   </span>
                 ))}
@@ -381,7 +381,7 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
                 <button key={scope} type="button" onClick={() => toggleScope(scope)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all
                     ${selected
-                      ? "bg-[#0D2B45] text-white border-[#0D2B45]"
+                      ? "bg-[#0a200a] text-white border-[#0a200a]"
                       : "bg-white text-gray-600 border-gray-200 hover:border-[#C9A84C]"}`}>
                   {selected && <span className="mr-1">&#10003;</span>}{scope}
                 </button>
@@ -399,7 +399,7 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
         <button
           type="button"
           onClick={() => setShowOptional(!showOptional)}
-          className="flex items-center gap-2 text-xs font-semibold text-[#C9A84C] hover:text-[#0D2B45] transition-colors pt-1"
+          className="flex items-center gap-2 text-xs font-semibold text-[#C9A84C] hover:text-[#0a200a] transition-colors pt-1"
         >
           <ChevronRight size={14} className={`transition-transform ${showOptional ? "rotate-90" : ""}`} />
           {showOptional ? "Hide" : "Show"} Optional Details
@@ -467,7 +467,7 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
 
       <div className="mt-8 flex justify-end">
         <button disabled={!canContinue} onClick={() => setState(s => ({ ...s, step: 2 }))}
-          className="flex items-center gap-2 px-8 py-3 bg-[#0D2B45] text-white rounded-lg font-semibold text-sm hover:bg-[#0D2B45]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+          className="flex items-center gap-2 px-8 py-3 bg-[#0a200a] text-white rounded-lg font-semibold text-sm hover:bg-[#0a200a]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
           Continue <ChevronRight size={16} />
         </button>
       </div>
@@ -519,14 +519,14 @@ function Step2Upload({ state, setState, onAnalyse }: {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0D2B45] mb-4">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0a200a] mb-4">
           <Upload size={26} className="text-[#C9A84C]" />
         </div>
-        <h2 className="text-2xl font-bold text-[#0D2B45]">Upload Architectural Drawings</h2>
+        <h2 className="text-2xl font-bold text-[#0a200a]">Upload Architectural Drawings</h2>
         <p className="text-gray-500 mt-1 text-sm">
           Upload PDF drawings for scope analysis.{" "}
           {state.projectInfo.project_name && (
-            <span className="text-[#0D2B45] font-medium">Project: {state.projectInfo.project_name}</span>
+            <span className="text-[#0a200a] font-medium">Project: {state.projectInfo.project_name}</span>
           )}
         </p>
       </div>
@@ -551,19 +551,19 @@ function Step2Upload({ state, setState, onAnalyse }: {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <div className="border border-[#0D2B45]/20 rounded-xl p-4 bg-[#0D2B45]/[0.02]">
+        <div className="border border-[#0a200a]/20 rounded-xl p-4 bg-[#0a200a]/[0.02]">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-5 h-5 rounded-full bg-[#0D2B45] flex items-center justify-center">
+            <div className="w-5 h-5 rounded-full bg-[#0a200a] flex items-center justify-center">
               <span className="text-white text-[9px] font-black">!</span>
             </div>
-            <span className="text-xs font-bold text-[#0D2B45] uppercase tracking-wider">Essential Drawings</span>
+            <span className="text-xs font-bold text-[#0a200a] uppercase tracking-wider">Essential Drawings</span>
           </div>
           <ul className="space-y-2">
             {ESSENTIAL_FILE_TYPES.map(ft => (
               <li key={ft.label} className="flex items-start gap-2">
-                <CheckCircle2 size={13} className="text-[#0D2B45] mt-0.5 shrink-0" />
+                <CheckCircle2 size={13} className="text-[#0a200a] mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-xs font-semibold text-[#0D2B45]">{ft.label}</p>
+                  <p className="text-xs font-semibold text-[#0a200a]">{ft.label}</p>
                   <p className="text-[10px] text-gray-400">{ft.desc}</p>
                 </div>
               </li>
@@ -597,7 +597,7 @@ function Step2Upload({ state, setState, onAnalyse }: {
         onDrop={onDrop}
         onClick={() => inputRef.current?.click()}
         className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all
-          ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0D2B45]/40 hover:bg-gray-50"}`}
+          ${dragging ? "border-[#C9A84C] bg-[#C9A84C]/5" : "border-gray-200 hover:border-[#0a200a]/40 hover:bg-gray-50"}`}
       >
         <input ref={inputRef} type="file" accept=".pdf" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
         <div className="flex flex-col items-center gap-3">
@@ -605,17 +605,17 @@ function Step2Upload({ state, setState, onAnalyse }: {
             <Upload size={22} className={dragging ? "text-[#C9A84C]" : "text-gray-400"} />
           </div>
           <div>
-            <p className="font-semibold text-[#0D2B45] text-sm">Drag & drop PDFs here</p>
+            <p className="font-semibold text-[#0a200a] text-sm">Drag & drop PDFs here</p>
             <p className="text-gray-400 text-xs mt-0.5">or click to browse — multiple files supported</p>
           </div>
-          <span className="px-3 py-1 bg-[#0D2B45] text-white text-xs rounded-full font-medium">Select Files</span>
+          <span className="px-3 py-1 bg-[#0a200a] text-white text-xs rounded-full font-medium">Select Files</span>
         </div>
       </div>
 
       {state.files.length > 0 && (
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#0D2B45] uppercase tracking-widest">
+            <p className="text-xs font-semibold text-[#0a200a] uppercase tracking-widest">
               {state.files.length} new file{state.files.length > 1 ? "s" : ""} selected
             </p>
             <p className="text-xs text-gray-400">{(totalSize / 1024 / 1024).toFixed(1)} MB total</p>
@@ -624,7 +624,7 @@ function Step2Upload({ state, setState, onAnalyse }: {
             <div key={f.name} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
               <div className="flex items-center gap-3">
                 <FileText size={16} className="text-[#C9A84C]" />
-                <span className="text-sm text-[#0D2B45] font-medium truncate max-w-[280px]">{f.name}</span>
+                <span className="text-sm text-[#0a200a] font-medium truncate max-w-[280px]">{f.name}</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-gray-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
@@ -646,11 +646,11 @@ function Step2Upload({ state, setState, onAnalyse }: {
 
       <div className="mt-8 flex justify-between">
         <button onClick={() => setState(s => ({ ...s, step: 1 }))}
-          className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0D2B45] text-sm font-medium transition-colors">
+          className="flex items-center gap-2 px-6 py-3 text-gray-500 hover:text-[#0a200a] text-sm font-medium transition-colors">
           <ChevronLeft size={16} /> Back
         </button>
         <button disabled={!canContinue} onClick={onAnalyse}
-          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0D2B45] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
+          className="flex items-center gap-2 px-8 py-3 bg-[#C9A84C] text-[#0a200a] rounded-lg font-bold text-sm hover:bg-[#C9A84C]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm">
           <Cpu size={16} /> Analyze Scope
         </button>
       </div>
@@ -675,7 +675,7 @@ function Step3Analysis({ state }: { state: WizardState }) {
         <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
           <AlertCircle size={30} className="text-red-500" />
         </div>
-        <h2 className="text-xl font-bold text-[#0D2B45] mb-2">Analysis Failed</h2>
+        <h2 className="text-xl font-bold text-[#0a200a] mb-2">Analysis Failed</h2>
         <p className="text-gray-500 text-sm mb-6">{state.error}</p>
       </div>
     );
@@ -683,17 +683,17 @@ function Step3Analysis({ state }: { state: WizardState }) {
 
   return (
     <div className="max-w-md mx-auto text-center">
-      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0D2B45] mb-6 relative">
+      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#0a200a] mb-6 relative">
         <Palette size={36} className="text-[#C9A84C]" />
         <div className="absolute inset-0 rounded-full border-2 border-[#C9A84C]/30 animate-ping" />
       </div>
-      <h2 className="text-2xl font-bold text-[#0D2B45] mb-2">Analyzing Scope of Work</h2>
+      <h2 className="text-2xl font-bold text-[#0a200a] mb-2">Analyzing Scope of Work</h2>
       <p className="text-gray-500 text-sm mb-8">AI is reading your drawings, categorizing every millwork item, and detecting inclusion/exclusion status.</p>
       <div className="w-full bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
-        <div className="h-full bg-gradient-to-r from-[#0D2B45] to-[#C9A84C] rounded-full transition-all duration-500"
+        <div className="h-full bg-gradient-to-r from-[#0a200a] to-[#C9A84C] rounded-full transition-all duration-500"
           style={{ width: `${Math.max(state.progress, 3)}%` }} />
       </div>
-      <p className="text-sm font-medium text-[#0D2B45]">{msg}</p>
+      <p className="text-sm font-medium text-[#0a200a]">{msg}</p>
       <p className="text-xs text-gray-400 mt-1">{state.progress}% complete</p>
     </div>
   );
@@ -702,7 +702,7 @@ function Step3Analysis({ state }: { state: WizardState }) {
 function ColorLegend() {
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-5">
-      <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest mb-3 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest mb-3 flex items-center gap-2">
         <Palette size={14} className="text-[#C9A84C]" /> Color Legend
       </h3>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -734,7 +734,7 @@ function ScopeSummaryCards({ meta }: { meta: ScopeMeta }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
       <div className="bg-white rounded-xl border border-gray-100 p-4 text-center">
-        <p className="text-2xl font-black text-[#0D2B45]">{meta.total_items}</p>
+        <p className="text-2xl font-black text-[#0a200a]">{meta.total_items}</p>
         <p className="text-xs text-gray-500 mt-1">Total Items</p>
       </div>
       <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-4 text-center">
@@ -764,7 +764,7 @@ function ScopeItemRow({ item }: { item: ScopeItem }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#0D2B45] truncate">{item.id} — {item.item_name}</p>
+            <p className="text-sm font-semibold text-[#0a200a] truncate">{item.id} — {item.item_name}</p>
             <p className="text-xs text-gray-500 mt-0.5">{item.location_level} / {item.location_room}</p>
           </div>
           <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full border ${status.bg} ${status.border} ${status.color}`}>
@@ -813,11 +813,11 @@ function Step4Results({ state, setState, onDownload, downloading }: {
     <div>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-[#0D2B45]">Scope of Work Results</h2>
+          <h2 className="text-2xl font-bold text-[#0a200a]">Scope of Work Results</h2>
           <p className="text-gray-500 text-sm mt-1">{state.meta.project_name || state.projectInfo.project_name}</p>
         </div>
         <button onClick={() => setState(s => ({ ...s, step: 1, items: [], meta: emptyMeta, files: [], linkedFiles: [], jobId: "", progress: 0 }))}
-          className="text-xs text-gray-400 hover:text-[#0D2B45] transition-colors">New Analysis</button>
+          className="text-xs text-gray-400 hover:text-[#0a200a] transition-colors">New Analysis</button>
       </div>
 
       <ScopeSummaryCards meta={state.meta} />
@@ -827,16 +827,16 @@ function Step4Results({ state, setState, onDownload, downloading }: {
           <ColorLegend />
 
           <div className="bg-white border border-gray-100 rounded-xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[#0D2B45] uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#0a200a] uppercase tracking-widest flex items-center gap-2">
               <Download size={14} className="text-[#C9A84C]" /> Downloads
             </h3>
             <button onClick={() => onDownload("reference-pdf")} disabled={downloading["reference-pdf"]}
-              className="w-full flex items-center gap-2 px-4 py-2.5 bg-[#0D2B45] text-white rounded-lg text-xs font-semibold hover:bg-[#0D2B45]/90 disabled:opacity-50 transition-all">
+              className="w-full flex items-center gap-2 px-4 py-2.5 bg-[#0a200a] text-white rounded-lg text-xs font-semibold hover:bg-[#0a200a]/90 disabled:opacity-50 transition-all">
               {downloading["reference-pdf"] ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
               Scope Reference PDF
             </button>
             <button onClick={() => onDownload("excel")} disabled={downloading.excel}
-              className="w-full flex items-center gap-2 px-4 py-2.5 bg-[#C9A84C] text-[#0D2B45] rounded-lg text-xs font-semibold hover:bg-[#C9A84C]/90 disabled:opacity-50 transition-all">
+              className="w-full flex items-center gap-2 px-4 py-2.5 bg-[#C9A84C] text-[#0a200a] rounded-lg text-xs font-semibold hover:bg-[#C9A84C]/90 disabled:opacity-50 transition-all">
               {downloading.excel ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
               Scope Summary Excel
             </button>
@@ -855,7 +855,7 @@ function Step4Results({ state, setState, onDownload, downloading }: {
             {tabs.map(tab => (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)}
                 className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all
-                  ${activeTab === tab.key ? "border-[#C9A84C] text-[#0D2B45]" : "border-transparent text-gray-400 hover:text-gray-600"}`}>
+                  ${activeTab === tab.key ? "border-[#C9A84C] text-[#0a200a]" : "border-transparent text-gray-400 hover:text-gray-600"}`}>
                 {tab.label}{tab.count ? ` (${tab.count})` : ""}
               </button>
             ))}
@@ -925,7 +925,7 @@ function Step4Results({ state, setState, onDownload, downloading }: {
                 return (
                   <div key={i} className="border border-gray-200 rounded-xl p-4 bg-white">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#0D2B45]">{c.id}. {c.question}</p>
+                      <p className="text-sm font-semibold text-[#0a200a]">{c.id}. {c.question}</p>
                       <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${priColor}`}>{c.priority}</span>
                     </div>
                     {c.context && <p className="text-xs text-gray-500 mt-1">{c.context}</p>}
@@ -944,16 +944,16 @@ function Step4Results({ state, setState, onDownload, downloading }: {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-gray-50 text-left">
-                    <th className="px-4 py-3 font-semibold text-[#0D2B45] uppercase tracking-wider">Sheet #</th>
-                    <th className="px-4 py-3 font-semibold text-[#0D2B45] uppercase tracking-wider">Title</th>
-                    <th className="px-4 py-3 font-semibold text-[#0D2B45] uppercase tracking-wider">Type</th>
-                    <th className="px-4 py-3 font-semibold text-[#0D2B45] uppercase tracking-wider text-center">Millwork</th>
+                    <th className="px-4 py-3 font-semibold text-[#0a200a] uppercase tracking-wider">Sheet #</th>
+                    <th className="px-4 py-3 font-semibold text-[#0a200a] uppercase tracking-wider">Title</th>
+                    <th className="px-4 py-3 font-semibold text-[#0a200a] uppercase tracking-wider">Type</th>
+                    <th className="px-4 py-3 font-semibold text-[#0a200a] uppercase tracking-wider text-center">Millwork</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(state.meta.sheets || []).map((s, i) => (
                     <tr key={i} className="border-t border-gray-100 hover:bg-gray-50">
-                      <td className="px-4 py-3 font-medium text-[#0D2B45]">{s.sheet_number}</td>
+                      <td className="px-4 py-3 font-medium text-[#0a200a]">{s.sheet_number}</td>
                       <td className="px-4 py-3 text-gray-600">{s.sheet_title}</td>
                       <td className="px-4 py-3 text-gray-600">{s.drawing_type}</td>
                       <td className="px-4 py-3 text-center">
@@ -1068,11 +1068,11 @@ export default function ScopeOfWork() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF8]">
-      <nav className="bg-[#0D2B45] border-b border-[#C9A84C]/20 sticky top-0 z-50">
+      <nav className="bg-[#0a200a] border-b border-[#C9A84C]/20 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <button onClick={() => navigate("/")} className="flex items-center gap-2.5">
             <div className="w-7 h-7 bg-[#C9A84C] rounded flex items-center justify-center">
-              <span className="text-[#0D2B45] font-black text-[10px]">B</span>
+              <span className="text-[#0a200a] font-black text-[10px]">B</span>
             </div>
             <span className="text-white font-bold text-sm tracking-wide">BID<span className="text-[#C9A84C]">ALLY</span> AI</span>
           </button>
@@ -1090,7 +1090,7 @@ export default function ScopeOfWork() {
       </nav>
 
       {state.step === 1 && (
-        <div className="bg-[#0D2B45] py-14 px-4">
+        <div className="bg-[#0a200a] py-14 px-4">
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 bg-[#C9A84C]/15 border border-[#C9A84C]/30 rounded-full px-4 py-1.5 mb-5">
               <Palette size={13} className="text-[#C9A84C]" />

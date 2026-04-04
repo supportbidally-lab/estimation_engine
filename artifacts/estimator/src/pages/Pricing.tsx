@@ -81,7 +81,7 @@ const tierAccent: Record<string, { ring: string; badge: string; bg: string; cta:
     cta: "secondary",
     glow: "before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-b before:from-[#C9A84C]/5 before:to-transparent before:pointer-events-none",
     icon: "text-[#C9A84C] bg-amber-50 border-[#C9A84C]/40",
-    headerBg: "bg-gradient-to-br from-[#0D2B45]/[0.08] via-amber-50/50 to-white",
+    headerBg: "bg-gradient-to-br from-[#0a200a]/[0.08] via-amber-50/50 to-white",
   },
 };
 
@@ -419,7 +419,7 @@ export default function Pricing() {
                   )}
                   {isAiHuman && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
-                      <span className="px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.15em] bg-[#0D2B45] text-[#C9A84C] shadow-lg whitespace-nowrap">
+                      <span className="px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.15em] bg-[#0a200a] text-[#C9A84C] shadow-lg whitespace-nowrap">
                         Premium Service
                       </span>
                     </div>
@@ -734,7 +734,7 @@ export default function Pricing() {
                 <p className="text-xs text-foreground/55 mt-1">1,440 estimates (120/mo) · Credits carry over</p>
                 <p className="text-[11px] text-secondary font-medium mt-2">Save $1,998 vs monthly</p>
               </div>
-              <div className="rounded-xl bg-gradient-to-br from-[#0D2B45]/[0.03] to-white border border-[#C9A84C]/20 shadow-sm p-5 hover:shadow-md transition-shadow">
+              <div className="rounded-xl bg-gradient-to-br from-[#0a200a]/[0.03] to-white border border-[#C9A84C]/20 shadow-sm p-5 hover:shadow-md transition-shadow">
                 <div className="flex items-center gap-2 mb-3">
                   <UserCheck className="w-4 h-4 text-[#C9A84C]" />
                   <span className="font-bold text-sm text-primary">AI + Human Annual</span>
