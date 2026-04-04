@@ -1,5 +1,16 @@
 uploads = []
-generated = []
+
+[[generated]]
+id = "9VRNUQtH3M9xoGg5-1wAj"
+uri = "file://artifacts/estimator/public/logo-icon.png"
+type = "image"
+title = "Bidally AI logo icon"
+
+[[generated]]
+id = "I0wvew8QQP0Y9HMKc-b0W"
+uri = "file://artifacts/estimator/public/logo-full.png"
+type = "image"
+title = "Bidally AI full logo"
 
 [[outputs]]
 id = "WTJyRPWmLdKYVKECPeg9v"
