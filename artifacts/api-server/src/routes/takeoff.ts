@@ -275,7 +275,7 @@ async function extractItemsFromPDFBase64(
   projectInfo: ProjectInfo,
 ): Promise<{ items: TakeoffItem[]; meta: TakeoffMeta }> {
   const contextBlock = buildProjectContext(projectInfo);
-  const userPromptInstructions = projectInfo.user_prompt ? `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}\n` : "";
+  const userPromptInstructions = projectInfo.user_prompt ? `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}\n\nIMPORTANT: The instructions above act as a FILTER. Only extract and return items that match these instructions. Exclude all items that do not satisfy the user's criteria. If the user specifies particular rooms, categories, materials, or conditions, your output must contain ONLY items that match — omit everything else.\n` : "";
   const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""}${userPromptInstructions} Return only valid JSON.`;
 
   const response = await client.messages.create({

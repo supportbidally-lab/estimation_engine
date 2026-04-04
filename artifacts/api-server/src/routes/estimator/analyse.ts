@@ -436,7 +436,7 @@ function buildUserMessage(batchLabel: string, batchIndex: number, totalBatches: 
   }
 
   if (projectInfo?.userPrompt) {
-    parts.push(`=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.userPrompt}`);
+    parts.push(`=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.userPrompt}\n\nIMPORTANT: The instructions above act as a FILTER. Only extract and return items that match these instructions. Exclude all items that do not satisfy the user's criteria. If the user specifies particular rooms, categories, materials, or conditions, your output must contain ONLY items that match — omit everything else.`);
   }
 
   parts.push(`CRITICAL INSTRUCTIONS:
