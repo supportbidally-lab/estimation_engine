@@ -63,6 +63,16 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
 
         if (data.status === "done" && data.scope) {
           setScopeData(data.scope as ScopeData);
+          try {
+            const creditsRes = await fetch(`${baseUrl}/api/pricing/credits`);
+            const creditsData = await creditsRes.json();
+            const userTier = creditsData.tier || "community";
+            await fetch(`${baseUrl}/api/pricing/consume-bid`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ tier: userTier, jobId }),
+            });
+          } catch {}
           return;
         }
 
