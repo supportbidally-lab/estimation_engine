@@ -356,11 +356,11 @@ function CopyButton({ text }: { text: string }) {
 function CodeBlock({ code, label }: { code: string; label: string }) {
   return (
     <div className="mt-2 rounded-lg overflow-hidden border border-white/5">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[#0d1520] border-b border-white/5">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-[#0a200a] border-b border-white/5">
         <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">{label}</span>
         <CopyButton text={code} />
       </div>
-      <pre className="p-3 bg-[#0a1018] text-[11px] font-mono text-slate-300 overflow-x-auto leading-relaxed whitespace-pre-wrap">{code}</pre>
+      <pre className="p-3 bg-[#071807] text-[11px] font-mono text-slate-300 overflow-x-auto leading-relaxed whitespace-pre-wrap">{code}</pre>
     </div>
   );
 }
@@ -437,7 +437,7 @@ function EndpointGroupSection({ group }: { group: EndpointGroup }) {
 
   return (
     <section id={group.id} className="scroll-mt-24">
-      <Card className="bg-[#0d1a2a]/80 border-white/5 backdrop-blur-sm overflow-hidden">
+      <Card className="bg-[#0a200a]/80 border-white/5 backdrop-blur-sm overflow-hidden">
         <button onClick={() => setCollapsed(!collapsed)} className="w-full" aria-expanded={!collapsed} aria-controls={`group-panel-${group.id}`}>
           <div className={`px-5 py-4 bg-gradient-to-r ${group.color} border-b border-white/5 flex items-center gap-3`}>
             <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0">
@@ -495,7 +495,7 @@ export default function ApiDocs() {
         description="Complete API documentation for Bidally AI. Explore all endpoints for AI analysis, takeoff, scope, RFI, bid creation, team management, and more."
         canonical="/api-docs"
       />
-      <div className="min-h-screen flex flex-col bg-[#080e18]">
+      <div className="min-h-screen flex flex-col bg-[#051205]">
         <Header />
 
         <main className="flex-1">
@@ -565,7 +565,7 @@ export default function ApiDocs() {
             {/* Main Content */}
             <div className="flex-1 min-w-0 space-y-6">
               {/* Authentication Info */}
-              <Card className="bg-[#0d1a2a]/80 border-white/5 backdrop-blur-sm">
+              <Card className="bg-[#0a200a]/80 border-white/5 backdrop-blur-sm">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
@@ -633,7 +633,7 @@ export default function ApiDocs() {
               )}
 
               {/* Base URL Note */}
-              <Card className="bg-[#0d1a2a]/60 border-white/5">
+              <Card className="bg-[#0a200a]/60 border-white/5">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
                     <BookOpen className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />

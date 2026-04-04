@@ -671,7 +671,7 @@ function Step3Analysis({ state, setState }: { state: WizardState; setState: Reac
       </div>
 
       <div className="w-full bg-gray-100 rounded-full h-4 mb-2 overflow-hidden shadow-inner">
-        <div className="h-full bg-gradient-to-r from-[#0D2B45] via-[#1a4a6e] to-[#C9A84C] rounded-full transition-all duration-700 ease-out relative"
+        <div className="h-full bg-gradient-to-r from-[#0a3d0a] via-[#0d330d] to-[#C9A84C] rounded-full transition-all duration-700 ease-out relative"
           style={{ width: `${Math.max(state.progress, 2)}%` }}>
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-pulse" />
         </div>

@@ -3,35 +3,35 @@
 
 @theme inline {
   --color-background: hsl(36 33% 97%);
-  --color-foreground: hsl(210 72% 12%);
+  --color-foreground: hsl(120 60% 10%);
   --color-border: hsl(35 20% 88%);
   --color-input: hsl(35 20% 88%);
   --color-ring: hsl(42 60% 50%);
 
-  --color-primary: hsl(210 72% 12%);
+  --color-primary: hsl(120 60% 10%);
   --color-primary-foreground: hsl(0 0% 100%);
 
   --color-secondary: hsl(42 60% 50%);
-  --color-secondary-foreground: hsl(210 72% 12%);
+  --color-secondary-foreground: hsl(120 60% 10%);
 
   --color-muted: hsl(35 18% 93%);
-  --color-muted-foreground: hsl(210 14% 46%);
+  --color-muted-foreground: hsl(120 14% 46%);
 
   --color-accent: hsl(42 60% 50%);
-  --color-accent-foreground: hsl(210 72% 12%);
+  --color-accent-foreground: hsl(120 60% 10%);
 
   --color-destructive: hsl(0 72% 51%);
   --color-destructive-foreground: hsl(0 0% 100%);
 
   --color-card: hsl(0 0% 100%);
-  --color-card-foreground: hsl(210 72% 12%);
+  --color-card-foreground: hsl(120 60% 10%);
 
   --color-success: hsl(152 56% 42%);
   --color-success-foreground: hsl(0 0% 100%);
 
-  --color-navy-light: hsl(210 48% 20%);
-  --color-navy-mid: hsl(210 58% 17%);
-  --color-navy-deep: hsl(210 78% 8%);
+  --color-navy-light: hsl(120 50% 18%);
+  --color-navy-mid: hsl(120 55% 14%);
+  --color-navy-deep: hsl(120 70% 6%);
   --color-gold-light: hsl(42 60% 70%);
   --color-gold-dim: hsl(42 34% 40%);
   --color-cream: hsl(40 50% 96%);
@@ -50,16 +50,16 @@
 
 :root {
   --background: 36 33% 97%;
-  --foreground: 210 72% 12%;
+  --foreground: 120 60% 10%;
   --border: 35 20% 88%;
-  --primary: 210 72% 12%;
+  --primary: 120 60% 10%;
   --primary-foreground: 0 0% 100%;
   --secondary: 42 60% 50%;
-  --secondary-foreground: 210 72% 12%;
+  --secondary-foreground: 120 60% 10%;
   --muted: 35 18% 93%;
-  --muted-foreground: 210 14% 46%;
+  --muted-foreground: 120 14% 46%;
   --card: 0 0% 100%;
-  --card-foreground: 210 72% 12%;
+  --card-foreground: 120 60% 10%;
   --destructive: 0 72% 51%;
   --ring: 42 60% 50%;
 }
@@ -76,7 +76,7 @@
 
   ::selection {
     background: hsl(42 60% 50% / 0.3);
-    color: hsl(210 72% 12%);
+    color: hsl(120 60% 10%);
   }
 }
 
@@ -86,7 +86,7 @@
   }
 
   .step-gradient {
-    background: linear-gradient(135deg, hsl(210 72% 12%), hsl(210 78% 8%));
+    background: linear-gradient(135deg, hsl(120 60% 10%), hsl(120 70% 6%));
   }
 
   .gold-gradient {
@@ -94,7 +94,7 @@
   }
 
   .navy-gradient {
-    background: linear-gradient(160deg, hsl(210 72% 12%) 0%, hsl(210 78% 8%) 100%);
+    background: linear-gradient(160deg, hsl(120 60% 10%) 0%, hsl(120 70% 6%) 100%);
   }
 
   .text-gold-gradient {
@@ -227,10 +227,10 @@ input:focus, textarea:focus, select:focus {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(208 68% 16% / 0.15);
+  background: hsl(120 60% 10% / 0.15);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(208 68% 16% / 0.3);
+  background: hsl(120 60% 10% / 0.3);
 }

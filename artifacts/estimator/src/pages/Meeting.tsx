@@ -361,9 +361,9 @@ export default function Meeting() {
                             className="flex h-11 w-full rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-sm text-white ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-all shadow-sm"
                             required
                           >
-                            <option value="" className="bg-[#0a1628] text-white/50">Select a topic...</option>
+                            <option value="" className="bg-[#0a200a] text-white/50">Select a topic...</option>
                             {TOPICS.map((t) => (
-                              <option key={t} value={t} className="bg-[#0a1628] text-white">
+                              <option key={t} value={t} className="bg-[#0a200a] text-white">
                                 {t}
                               </option>
                             ))}
@@ -397,9 +397,9 @@ export default function Meeting() {
                               className="flex h-11 w-full rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-sm text-white ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-all shadow-sm"
                               required
                             >
-                              <option value="" className="bg-[#0a1628] text-white/50">Select a time...</option>
+                              <option value="" className="bg-[#0a200a] text-white/50">Select a time...</option>
                               {TIME_SLOTS.map((t) => (
-                                <option key={t} value={t} className="bg-[#0a1628] text-white">
+                                <option key={t} value={t} className="bg-[#0a200a] text-white">
                                   {t}
                                 </option>
                               ))}

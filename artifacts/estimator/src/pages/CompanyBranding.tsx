@@ -46,7 +46,7 @@ export default function CompanyBranding() {
   const [branding, setBranding] = useState<BrandingData>({
     companyName: null, companyWebsite: null,
     logoData: null, logoFileName: null,
-    brandPrimaryColor: "#1a365d", brandAccentColor: "#c8a951",
+    brandPrimaryColor: "#0a330a", brandAccentColor: "#c8a951",
     brandFont: "inter", brandTagline: null,
   });
 
@@ -62,7 +62,7 @@ export default function CompanyBranding() {
             companyWebsite: d.data.companyWebsite || null,
             logoData: d.data.logoData || null,
             logoFileName: d.data.logoFileName || null,
-            brandPrimaryColor: d.data.brandPrimaryColor || "#1a365d",
+            brandPrimaryColor: d.data.brandPrimaryColor || "#0a330a",
             brandAccentColor: d.data.brandAccentColor || "#c8a951",
             brandFont: d.data.brandFont || "inter",
             brandTagline: d.data.brandTagline || null,
@@ -267,13 +267,13 @@ export default function CompanyBranding() {
                       <label className="text-xs text-muted-foreground w-24">Primary</label>
                       <input
                         type="color"
-                        value={branding.brandPrimaryColor || "#1a365d"}
+                        value={branding.brandPrimaryColor || "#0a330a"}
                         onChange={e => setBranding(prev => ({ ...prev, brandPrimaryColor: e.target.value }))}
                         className="w-8 h-8 rounded cursor-pointer border"
                       />
                       <input
                         type="text"
-                        value={branding.brandPrimaryColor || "#1a365d"}
+                        value={branding.brandPrimaryColor || "#0a330a"}
                         onChange={e => setBranding(prev => ({ ...prev, brandPrimaryColor: e.target.value }))}
                         className="px-2 py-1 border rounded text-xs font-mono w-24"
                       />
@@ -298,7 +298,7 @@ export default function CompanyBranding() {
                   <div className="flex gap-2 mt-2">
                     <div
                       className="h-8 flex-1 rounded"
-                      style={{ backgroundColor: branding.brandPrimaryColor || "#1a365d" }}
+                      style={{ backgroundColor: branding.brandPrimaryColor || "#0a330a" }}
                     />
                     <div
                       className="h-8 flex-1 rounded"
@@ -420,7 +420,7 @@ export default function CompanyBranding() {
                 <h3 className="font-display font-bold text-sm text-primary mb-4">Preview</h3>
                 <div
                   className="border rounded-lg p-6"
-                  style={{ borderColor: branding.brandPrimaryColor || "#1a365d" }}
+                  style={{ borderColor: branding.brandPrimaryColor || "#0a330a" }}
                 >
                   <div className="flex items-center gap-4 mb-4">
                     {branding.logoData && (
@@ -429,7 +429,7 @@ export default function CompanyBranding() {
                     <div>
                       <div
                         className="text-lg font-bold"
-                        style={{ color: branding.brandPrimaryColor || "#1a365d" }}
+                        style={{ color: branding.brandPrimaryColor || "#0a330a" }}
                       >
                         {branding.companyName || "Your Company Name"}
                       </div>

@@ -171,7 +171,7 @@ export function Header() {
 
               {open && (
                 <div
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[780px] rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#081e36] to-[#061828] backdrop-blur-xl shadow-2xl shadow-black/50 overflow-hidden"
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[780px] rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0a200a] to-[#061406] backdrop-blur-xl shadow-2xl shadow-black/50 overflow-hidden"
                   style={{ animation: "fade-up 180ms ease-out forwards" }}
                 >
                   <div className="absolute top-0 left-0 right-0 h-px gold-gradient opacity-60" />
