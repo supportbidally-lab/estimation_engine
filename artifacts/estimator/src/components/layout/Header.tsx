@@ -78,13 +78,13 @@ const estimationServices = [
 const marketplaceServices = [
   {
     icon: <HardHat className="w-5 h-5" />,
-    title: "Be an Estimator",
+    title: "Millwork Estimator",
     desc: "Join the Bidally network — create your profile & get matched to jobs",
     outcome: "Earn on your expertise",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
     hoverBg: "group-hover/item:bg-emerald-500/[0.08]",
-    href: "/be-an-estimator",
+    href: "/millwork-estimator",
   },
   {
     icon: <Hammer className="w-5 h-5" />,
@@ -94,7 +94,7 @@ const marketplaceServices = [
     color: "text-orange-400",
     bg: "bg-orange-500/10",
     hoverBg: "group-hover/item:bg-orange-500/[0.08]",
-    href: "/be-an-estimator",
+    href: "/millwork-estimator",
   },
   {
     icon: <PaintBucket className="w-5 h-5" />,
@@ -104,7 +104,7 @@ const marketplaceServices = [
     color: "text-pink-400",
     bg: "bg-pink-500/10",
     hoverBg: "group-hover/item:bg-pink-500/[0.08]",
-    href: "/be-an-estimator",
+    href: "/millwork-estimator",
   },
   {
     icon: <Warehouse className="w-5 h-5" />,
@@ -114,7 +114,7 @@ const marketplaceServices = [
     color: "text-teal-400",
     bg: "bg-teal-500/10",
     hoverBg: "group-hover/item:bg-teal-500/[0.08]",
-    href: "/be-an-estimator",
+    href: "/millwork-estimator",
   },
 ];
 
@@ -413,9 +413,9 @@ export function Header() {
               <Users className="w-3.5 h-3.5" />
               Team
             </Link>
-            <Link href="/be-an-estimator" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+            <Link href="/millwork-estimator" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <HardHat className="w-3.5 h-3.5" />
-              Be an Estimator
+              Millwork Estimator
             </Link>
             <div className="h-4 w-px bg-white/15" />
             <Link href="/meeting" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary hover:bg-secondary/20 transition-all text-xs font-semibold uppercase tracking-wider">

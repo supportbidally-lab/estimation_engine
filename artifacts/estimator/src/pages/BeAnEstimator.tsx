@@ -298,7 +298,7 @@ export default function BeAnEstimator() {
     <Header />
     <div className="min-h-screen bg-gradient-to-b from-[#040d04] via-[#061206] to-[#040d04]">
       <SEOHead
-        title="Be an Estimator | Bidally AI"
+        title="Millwork Estimator | Bidally AI"
         description="Join the Bidally AI estimator marketplace. Create your profile, showcase your portfolio, and get matched with millwork estimating jobs."
       />
 
@@ -312,7 +312,7 @@ export default function BeAnEstimator() {
             </div>
             <div>
               <h1 className="text-3xl font-display font-bold text-white">
-                Be an <span className="text-secondary">Estimator</span>
+                Millwork <span className="text-secondary">Estimator</span>
               </h1>
               <p className="text-sm text-white/50 mt-1">
                 Join the Bidally AI network — get matched with millwork estimating jobs
