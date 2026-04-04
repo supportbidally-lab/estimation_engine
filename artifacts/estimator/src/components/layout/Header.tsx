@@ -6,7 +6,7 @@ import {
   ChevronDown, Ruler, ClipboardList, MessageSquareWarning,
   ShieldAlert, Layers, FileCheck, MapPin, FileEdit, MessageCircle, Clock,
   DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays, Code2,
-  HardHat, Store, Hammer, PaintBucket, Sofa, Warehouse, PenTool,
+  HardHat, Store,
 } from "lucide-react";
 
 const takeoffServices = [
@@ -72,59 +72,6 @@ const estimationServices = [
     bg: "bg-cyan-500/10",
     hoverBg: "group-hover/item:bg-cyan-500/[0.08]",
     href: "/risk-analysis",
-  },
-];
-
-const marketplaceServices = [
-  {
-    icon: <HardHat className="w-5 h-5" />,
-    title: "Millwork Estimator",
-    desc: "Join the Bidally network — create your profile & get matched to jobs",
-    outcome: "Earn on your expertise",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/10",
-    hoverBg: "group-hover/item:bg-emerald-500/[0.08]",
-    href: "/millwork-estimator",
-  },
-  {
-    icon: <PenTool className="w-5 h-5" />,
-    title: "Millwork Drafter",
-    desc: "CAD & shop drawing specialists for custom millwork detailing",
-    outcome: "Precision drawings delivered",
-    color: "text-sky-400",
-    bg: "bg-sky-500/10",
-    hoverBg: "group-hover/item:bg-sky-500/[0.08]",
-    href: "/marketplace",
-  },
-  {
-    icon: <Hammer className="w-5 h-5" />,
-    title: "Millwork Fabrication",
-    desc: "Connect with certified fabrication shops for custom millwork production",
-    outcome: "Quality craftsmanship on demand",
-    color: "text-orange-400",
-    bg: "bg-orange-500/10",
-    hoverBg: "group-hover/item:bg-orange-500/[0.08]",
-    href: "/marketplace",
-  },
-  {
-    icon: <PaintBucket className="w-5 h-5" />,
-    title: "Finishing & Coating",
-    desc: "Staining, lacquer, paint & specialty finish services for millwork",
-    outcome: "Perfect finish every time",
-    color: "text-pink-400",
-    bg: "bg-pink-500/10",
-    hoverBg: "group-hover/item:bg-pink-500/[0.08]",
-    href: "/marketplace",
-  },
-  {
-    icon: <Warehouse className="w-5 h-5" />,
-    title: "Installation Services",
-    desc: "Find skilled millwork installers for commercial & residential projects",
-    outcome: "Reliable install crews",
-    color: "text-teal-400",
-    bg: "bg-teal-500/10",
-    hoverBg: "group-hover/item:bg-teal-500/[0.08]",
-    href: "/marketplace",
   },
 ];
 
@@ -225,7 +172,7 @@ export function Header() {
 
               {open && (
                 <div
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[1080px] rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0a200a] to-[#061406] backdrop-blur-xl shadow-2xl shadow-black/50 overflow-hidden"
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[780px] rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0a200a] to-[#061406] backdrop-blur-xl shadow-2xl shadow-black/50 overflow-hidden"
                   style={{ animation: "fade-up 180ms ease-out forwards" }}
                 >
                   <div className="absolute top-0 left-0 right-0 h-px gold-gradient opacity-60" />
@@ -238,10 +185,10 @@ export function Header() {
                           AI-Powered Estimating Suite
                         </span>
                       </div>
-                      <span className="text-[10px] text-white/25 font-mono">6 tools + marketplace</span>
+                      <span className="text-[10px] text-white/25 font-mono">6 tools, 1 upload</span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-6">
+                    <div className="grid grid-cols-2 gap-6">
                       <div>
                         <div className="flex items-center gap-2 mb-3 px-1">
                           <Ruler className="w-3.5 h-3.5 text-blue-400" />
@@ -289,43 +236,6 @@ export function Header() {
                         </div>
                         <div className="space-y-1">
                           {estimationServices.map((s) => (
-                            <Link
-                              key={s.title}
-                              href={s.href}
-                              className={`group/item flex items-start gap-3.5 rounded-xl px-4 py-3 transition-all duration-200 hover:bg-white/[0.04] ${s.hoverBg}`}
-                            >
-                              <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${s.bg} ${s.color} flex items-center justify-center group-hover/item:scale-110 transition-transform duration-200 shadow-sm`}>
-                                {s.icon}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[13px] font-bold text-white/90 group-hover/item:text-white transition-colors">
-                                    {s.title}
-                                  </span>
-                                  <ArrowRight className="w-3 h-3 text-white/0 group-hover/item:text-secondary group-hover/item:translate-x-0.5 transition-all duration-200" />
-                                </div>
-                                <p className="text-[11px] text-white/35 leading-relaxed mt-0.5 group-hover/item:text-white/45 transition-colors">
-                                  {s.desc}
-                                </p>
-                                <span className="text-[10px] font-semibold text-secondary/60 group-hover/item:text-secondary/80 transition-colors mt-1 inline-block">
-                                  {s.outcome}
-                                </span>
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2 mb-3 px-1">
-                          <Store className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-400/80 font-semibold">
-                            Marketplace
-                          </span>
-                          <div className="flex-1 h-px bg-white/[0.06]" />
-                        </div>
-                        <div className="space-y-1">
-                          {marketplaceServices.map((s) => (
                             <Link
                               key={s.title}
                               href={s.href}
