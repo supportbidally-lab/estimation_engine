@@ -411,8 +411,11 @@ export default function Outsource() {
                 Expert Millwork Services,<br />
                 <span className="text-secondary italic">Delivered With Confidence</span>
               </h1>
-              <p className="text-base text-white/40 leading-relaxed max-w-2xl mx-auto mb-8">
-                Whether you need to hire a millwork professional for your next project or you're a skilled provider looking for steady work — Bidally connects the right people with the right projects.
+              <p className="text-base text-white/40 leading-relaxed max-w-2xl mx-auto mb-3">
+                You don't know the service provider — and you shouldn't have to. We vet every professional, manage every project, and run a 5-level quality check on every deliverable before your money is spent.
+              </p>
+              <p className="text-sm text-secondary/60 font-semibold mb-8">
+                Your payment is only released after you approve the work.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <a
@@ -508,25 +511,60 @@ export default function Outsource() {
           </div>
         </div>
 
-        <div className="border-t border-white/[0.04]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <div className="max-w-3xl mx-auto text-center mb-10">
-              <h2 className="text-2xl font-display font-bold text-white mb-3">Why Clients Trust Bidally</h2>
+        <div className="border-t border-white/[0.04] bg-white/[0.01]">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
+            <div className="max-w-3xl mx-auto text-center mb-6">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary text-xs font-semibold mb-5">
+                <Shield className="w-3.5 h-3.5" />
+                Quality Guaranteed
+              </span>
+              <h2 className="text-3xl font-display font-bold text-white mb-4">
+                You Don't Know the Provider.<br />
+                <span className="text-secondary italic">We Make Sure You Don't Have To.</span>
+              </h2>
+              <p className="text-sm text-white/40 leading-relaxed max-w-2xl mx-auto">
+                Every deliverable goes through our rigorous 5-level quality check before it reaches you. Your money is held securely and only released after you review and approve the work.
+              </p>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5 max-w-5xl mx-auto">
-              {[
-                { icon: <Shield className="w-5 h-5" />, title: "Money-Back Guarantee" },
-                { icon: <BadgeCheck className="w-5 h-5" />, title: "Vetted Professionals" },
-                { icon: <MessageCircle className="w-5 h-5" />, title: "Dedicated PM" },
-                { icon: <Clock className="w-5 h-5" />, title: "On-Time Delivery" },
-                { icon: <TrendingUp className="w-5 h-5" />, title: "Revision Rounds" },
-                { icon: <Award className="w-5 h-5" />, title: "AWI Standards" },
-              ].map((item) => (
-                <div key={item.title} className="text-center p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                  <div className="w-10 h-10 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center mx-auto mb-2.5">{item.icon}</div>
-                  <h4 className="text-[11px] font-bold text-white leading-snug">{item.title}</h4>
+
+            <div className="max-w-4xl mx-auto mt-12">
+              <div className="relative">
+                <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-secondary/30 via-secondary/15 to-transparent hidden md:block" />
+                <div className="space-y-6">
+                  {[
+                    { level: "1", title: "Provider Vetting", desc: "Every professional is background-checked, credential-verified, and portfolio-reviewed before joining the Bidally network. Only qualified experts are accepted.", icon: <BadgeCheck className="w-5 h-5" /> },
+                    { level: "2", title: "Scope & Requirements Review", desc: "Before work begins, our project manager reviews your requirements with the assigned provider to ensure alignment on scope, deliverables, and timeline.", icon: <ClipboardList className="w-5 h-5" /> },
+                    { level: "3", title: "In-Progress Quality Audit", desc: "During execution, we conduct milestone check-ins and spot audits to catch issues early — before they become costly rework.", icon: <Layers className="w-5 h-5" /> },
+                    { level: "4", title: "Final Deliverable Inspection", desc: "Every completed deliverable is reviewed by a Bidally quality specialist against industry standards, your specifications, and our internal benchmarks.", icon: <Award className="w-5 h-5" /> },
+                    { level: "5", title: "Client Approval Gate", desc: "You receive the deliverable, review it, and request revisions if needed. Your payment is only released after you approve. Full money-back guarantee if standards aren't met.", icon: <ThumbsUp className="w-5 h-5" /> },
+                  ].map((check) => (
+                    <div key={check.level} className="flex items-start gap-5 md:pl-2">
+                      <div className="w-12 h-12 rounded-xl bg-secondary/15 border border-secondary/20 text-secondary flex items-center justify-center flex-shrink-0 relative z-10">
+                        {check.icon}
+                      </div>
+                      <div className="flex-1 pb-2">
+                        <div className="flex items-center gap-3 mb-1.5">
+                          <span className="text-[10px] font-bold text-secondary/50 uppercase tracking-wider">Level {check.level}</span>
+                        </div>
+                        <h4 className="text-sm font-bold text-white mb-1">{check.title}</h4>
+                        <p className="text-xs text-white/35 leading-relaxed">{check.desc}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto mt-12">
+              <div className="rounded-2xl bg-secondary/[0.06] border border-secondary/15 p-8 text-center">
+                <div className="flex items-center justify-center gap-2 mb-3">
+                  <Shield className="w-5 h-5 text-secondary" />
+                  <h3 className="text-lg font-display font-bold text-white">Your Money Is Protected</h3>
+                </div>
+                <p className="text-sm text-white/40 leading-relaxed max-w-xl mx-auto">
+                  Funds are held in secure escrow from the moment you place an order. Payment is only released to the provider after all 5 quality levels are cleared and you give your final approval. If the work doesn't meet standards, you get a full refund.
+                </p>
+              </div>
             </div>
           </div>
         </div>
