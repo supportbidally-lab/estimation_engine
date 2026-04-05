@@ -333,9 +333,9 @@ export function Header() {
               <Users className="w-3.5 h-3.5" />
               Team
             </Link>
-            <Link href="/marketplace" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
+            <Link href="/outsource" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <Store className="w-3.5 h-3.5" />
-              Marketplace
+              Outsource
             </Link>
             <div className="h-4 w-px bg-white/15" />
             <Link href="/meeting" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary hover:bg-secondary/20 transition-all text-xs font-semibold uppercase tracking-wider">

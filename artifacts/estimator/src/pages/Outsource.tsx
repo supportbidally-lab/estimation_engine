@@ -385,13 +385,13 @@ function ProviderRegistration() {
   );
 }
 
-export default function Marketplace() {
+export default function Outsource() {
   return (
     <>
       <Header />
       <div className="min-h-screen bg-[#040d04]">
         <SEOHead
-          title="Marketplace — Millwork Services & Provider Network | Bidally AI"
+          title="Outsource — Millwork Services & Provider Network | Bidally AI"
           description="Hire expert millwork professionals for estimating, drafting, fabrication, finishing, and installation. Or join as a provider and grow your business with Bidally AI."
         />
 
@@ -405,7 +405,7 @@ export default function Marketplace() {
             <div className="max-w-3xl mx-auto text-center">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary text-xs font-semibold mb-6">
                 <Zap className="w-3.5 h-3.5" />
-                Bidally AI Marketplace
+                Bidally AI Outsource
               </span>
               <h1 className="text-4xl md:text-5xl font-display font-bold text-white mb-5 leading-tight">
                 Expert Millwork Services,<br />
