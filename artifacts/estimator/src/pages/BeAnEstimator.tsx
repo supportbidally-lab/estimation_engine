@@ -498,9 +498,9 @@ function OverviewTab({ profile, portfolioCount, jobCount, appCount, setTab }: {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
           { icon: User, label: "Profile Status", value: profile?.approved ? "Approved" : profile ? "Pending Review" : "Not Created", color: profile?.approved ? "text-emerald-400" : "text-amber-400", tab: "profile" as Tab },
-          { icon: Briefcase, label: "Portfolio Items", value: portfolioCount.toString(), color: "text-blue-400", tab: "portfolio" as Tab },
+          { icon: Briefcase, label: "Portfolio Items", value: portfolioCount.toString(), color: "text-emerald-400", tab: "portfolio" as Tab },
           { icon: Target, label: "Open Jobs", value: jobCount.toString(), color: "text-violet-400", tab: "jobs" as Tab },
-          { icon: FileText, label: "Applications", value: appCount.toString(), color: "text-cyan-400", tab: "applications" as Tab },
+          { icon: FileText, label: "Applications", value: appCount.toString(), color: "text-emerald-400", tab: "applications" as Tab },
         ].map((card, i) => (
           <button key={i} onClick={() => setTab(card.tab)} className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-5 text-left hover:border-secondary/20 transition-all group">
             <card.icon className={`w-5 h-5 ${card.color} mb-3`} />
@@ -650,7 +650,7 @@ function ProfileTab({ profile, setProfile, savedProfile, saving, onSave, toggleA
             <button key={c} onClick={() => update("certifications", toggleArrayItem(profile.certifications, c))}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
                 profile.certifications.includes(c)
-                  ? "bg-blue-500/15 text-blue-400 border-blue-500/30"
+                  ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                   : "bg-white/[0.02] text-white/30 border-white/[0.06] hover:text-white/50"
               }`}>
               {c}
@@ -949,7 +949,7 @@ function JobsTab({ jobs, saving, onApply, applications }: {
                 {job.requiredSpecialties && job.requiredSpecialties.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-4">
                     {job.requiredSpecialties.map((s, i) => (
-                      <span key={i} className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-medium">{s}</span>
+                      <span key={i} className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-medium">{s}</span>
                     ))}
                   </div>
                 )}

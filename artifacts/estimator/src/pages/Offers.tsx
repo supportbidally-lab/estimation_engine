@@ -50,11 +50,11 @@ const OFFER_ICONS: Record<string, typeof Gift> = {
 
 const OFFER_COLORS: Record<string, { bg: string; border: string; icon: string }> = {
   welcome_bonus: { bg: "bg-emerald-50", border: "border-emerald-200", icon: "text-emerald-600" },
-  first_bid_free: { bg: "bg-blue-50", border: "border-blue-200", icon: "text-blue-600" },
+  first_bid_free: { bg: "bg-emerald-50", border: "border-emerald-200", icon: "text-emerald-600" },
   bundle_bonus: { bg: "bg-violet-50", border: "border-violet-200", icon: "text-violet-600" },
   annual_discount: { bg: "bg-amber-50", border: "border-amber-200", icon: "text-amber-600" },
   elite_trial: { bg: "bg-rose-50", border: "border-rose-200", icon: "text-rose-600" },
-  batch_bonus: { bg: "bg-cyan-50", border: "border-cyan-200", icon: "text-cyan-600" },
+  batch_bonus: { bg: "bg-emerald-50", border: "border-emerald-200", icon: "text-emerald-600" },
 };
 
 export default function Offers() {
@@ -542,8 +542,8 @@ export default function Offers() {
               <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-11 h-11 rounded-xl bg-blue-600/10 flex items-center justify-center">
-                      <Briefcase className="w-5.5 h-5.5 text-blue-600" />
+                    <div className="w-11 h-11 rounded-xl bg-emerald-600/10 flex items-center justify-center">
+                      <Briefcase className="w-5.5 h-5.5 text-emerald-600" />
                     </div>
                     <div>
                       <h3 className="font-display font-bold text-primary text-lg">Project-Based Clients</h3>
@@ -551,11 +551,11 @@ export default function Offers() {
                     </div>
                   </div>
 
-                  <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
+                  <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-5">
                       <div className="flex items-center justify-between mb-3">
                         <div className="font-display font-bold text-primary text-sm">Starter Project</div>
-                        <div className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">A2Z-PROJ-S</div>
+                        <div className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">A2Z-PROJ-S</div>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed mb-3">
                         Single-project estimating with full AI takeoff, scope analysis, and a professional bid package. Perfect for GCs testing the waters.
@@ -569,7 +569,7 @@ export default function Offers() {
                           "5-business-day turnaround",
                         ].map((f, i) => (
                           <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
-                            <CheckCircle className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                             <span>{f}</span>
                           </div>
                         ))}
@@ -581,11 +581,11 @@ export default function Offers() {
                     </CardContent>
                   </Card>
 
-                  <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
+                  <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-5">
                       <div className="flex items-center justify-between mb-3">
                         <div className="font-display font-bold text-primary text-sm">Pro Project</div>
-                        <div className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">A2Z-PROJ-P</div>
+                        <div className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">A2Z-PROJ-P</div>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed mb-3">
                         Comprehensive estimating suite including risk analysis, RFI generation, and detailed project intelligence — for bids that demand precision.
@@ -602,7 +602,7 @@ export default function Offers() {
                           "Dedicated A2Z project coordinator",
                         ].map((f, i) => (
                           <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
-                            <CheckCircle className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                             <span>{f}</span>
                           </div>
                         ))}
@@ -614,12 +614,12 @@ export default function Offers() {
                     </CardContent>
                   </Card>
 
-                  <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                  <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
                     <div className="absolute top-0 right-0 bg-secondary text-primary text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase tracking-wider">Most Popular</div>
                     <CardContent className="p-5">
                       <div className="flex items-center justify-between mb-3">
                         <div className="font-display font-bold text-primary text-sm">Enterprise Project</div>
-                        <div className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">A2Z-PROJ-E</div>
+                        <div className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">A2Z-PROJ-E</div>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed mb-3">
                         White-glove end-to-end estimating for large-scale commercial millwork projects. A2Z's senior estimators work alongside Bidally AI.
@@ -637,7 +637,7 @@ export default function Offers() {
                           "Post-award shop drawing review (1 hour)",
                         ].map((f, i) => (
                           <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
-                            <CheckCircle className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                             <span>{f}</span>
                           </div>
                         ))}

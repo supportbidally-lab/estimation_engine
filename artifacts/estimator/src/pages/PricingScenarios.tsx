@@ -615,10 +615,10 @@ export default function PricingScenarios() {
                   {s.conditions && (
                     <div className="flex flex-wrap gap-1.5 mt-3">
                       {s.conditions.rushJob && <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-medium border border-amber-200">Rush</span>}
-                      {s.conditions.unionRates && <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-medium border border-blue-200">Union</span>}
+                      {s.conditions.unionRates && <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-200">Union</span>}
                       {s.conditions.prevailingWage && <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-medium border border-purple-200">Prevailing Wage</span>}
                       {s.conditions.weekendWork && <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 text-[10px] font-medium border border-orange-200">Weekend</span>}
-                      {s.conditions.nightShift && <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-medium border border-indigo-200">Night</span>}
+                      {s.conditions.nightShift && <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-200">Night</span>}
                       {s.conditions.customConditions?.filter(c => c.enabled).map((c, i) => (
                         <span key={i} className="px-2 py-0.5 rounded-full bg-gray-50 text-gray-700 text-[10px] font-medium border border-gray-200">{c.name}</span>
                       ))}

@@ -682,7 +682,7 @@ export default function BidTemplates() {
                                   </span>
                                 )}
                                 {t.isUploaded && (
-                                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold uppercase tracking-wider">
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
                                     Uploaded
                                   </span>
                                 )}

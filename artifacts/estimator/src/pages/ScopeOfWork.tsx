@@ -898,8 +898,8 @@ function Step4Results({ state, setState, onDownload, downloading }: {
                   <p className="text-sm font-medium text-emerald-700">No conflicts detected</p>
                 </div>
               ) : state.meta.conflicts.map((c, i) => {
-                const sevStyle = c.severity === "Critical" ? "border-red-200 bg-red-50" : c.severity === "Warning" ? "border-orange-200 bg-orange-50" : "border-blue-200 bg-blue-50";
-                const sevColor = c.severity === "Critical" ? "text-red-600" : c.severity === "Warning" ? "text-orange-600" : "text-blue-600";
+                const sevStyle = c.severity === "Critical" ? "border-red-200 bg-red-50" : c.severity === "Warning" ? "border-orange-200 bg-orange-50" : "border-emerald-200 bg-emerald-50";
+                const sevColor = c.severity === "Critical" ? "text-red-600" : c.severity === "Warning" ? "text-orange-600" : "text-emerald-600";
                 return (
                   <div key={i} className={`border rounded-xl p-4 ${sevStyle}`}>
                     <div className="flex items-start justify-between">
@@ -922,7 +922,7 @@ function Step4Results({ state, setState, onDownload, downloading }: {
                   <p className="text-sm font-medium text-emerald-700">No clarifications needed</p>
                 </div>
               ) : state.meta.clarifications.map((c, i) => {
-                const priColor = c.priority === "High" ? "text-red-600 bg-red-50 border-red-200" : c.priority === "Medium" ? "text-orange-600 bg-orange-50 border-orange-200" : "text-blue-600 bg-blue-50 border-blue-200";
+                const priColor = c.priority === "High" ? "text-red-600 bg-red-50 border-red-200" : c.priority === "Medium" ? "text-orange-600 bg-orange-50 border-orange-200" : "text-emerald-600 bg-emerald-50 border-emerald-200";
                 return (
                   <div key={i} className="border border-gray-200 rounded-xl p-4 bg-white">
                     <div className="flex items-start justify-between gap-2">

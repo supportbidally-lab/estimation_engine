@@ -71,8 +71,8 @@ const tierAccent: Record<string, { ring: string; badge: string; bg: string; cta:
     bg: "bg-white",
     cta: "default",
     glow: "",
-    icon: "text-primary bg-indigo-50 border-indigo-300",
-    headerBg: "bg-gradient-to-br from-indigo-50/80 to-white",
+    icon: "text-primary bg-emerald-50 border-emerald-300",
+    headerBg: "bg-gradient-to-br from-emerald-50/80 to-white",
   },
   ai_human: {
     ring: "ring-2 ring-[#C9A84C]/50 shadow-xl shadow-[#C9A84C]/15",
@@ -576,8 +576,8 @@ export default function Pricing() {
               desc: "Jump ahead of the Community Queue. Your estimates get priority processing — typically delivered in 15-45 minutes. Buy per bid or subscribe for volume savings.",
             },
             {
-              icon: <Crown className="w-6 h-6 text-indigo-600" />,
-              bg: "bg-indigo-50 border-indigo-200",
+              icon: <Crown className="w-6 h-6 text-emerald-600" />,
+              bg: "bg-emerald-50 border-emerald-200",
               title: "Elite Club",
               step: "03",
               desc: "VIP lane with guaranteed 15-30 minute turnaround. Highest priority processing, premium PDF formatting, branding removal, and dedicated support.",

@@ -173,7 +173,7 @@ export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBa
         {[
           { icon: Zap, value: 2400, suffix: "+", label: "Projects Analysed", color: "text-secondary" },
           { icon: Clock, value: 97, suffix: "%", label: "Faster Than Manual", color: "text-emerald-500" },
-          { icon: Shield, value: 6, suffix: "", label: "Reports Delivered", color: "text-blue-500" },
+          { icon: Shield, value: 6, suffix: "", label: "Reports Delivered", color: "text-emerald-500" },
         ].map((stat, i) => (
           <div key={i} className="text-center p-4 rounded-xl bg-white/60 border border-border/50">
             <stat.icon className={`w-5 h-5 mx-auto mb-2 ${stat.color}`} />

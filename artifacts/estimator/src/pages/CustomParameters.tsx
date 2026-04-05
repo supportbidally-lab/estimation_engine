@@ -47,7 +47,7 @@ const DATA_TYPES = [
 
 const STATUS_CONFIG: Record<string, { icon: typeof Clock; color: string; bg: string; label: string }> = {
   requested: { icon: Clock, color: "text-amber-600", bg: "bg-amber-50", label: "Pending Review" },
-  approved: { icon: CheckCircle, color: "text-blue-600", bg: "bg-blue-50", label: "Approved" },
+  approved: { icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-50", label: "Approved" },
   active: { icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-50", label: "Active" },
   rejected: { icon: XCircle, color: "text-red-500", bg: "bg-red-50", label: "Declined" },
 };
@@ -252,12 +252,12 @@ export default function CustomParameters() {
           </div>
         </div>
 
-        <Card className="border-l-4 border-l-blue-400 bg-blue-50/50">
+        <Card className="border-l-4 border-l-emerald-400 bg-emerald-50/50">
           <CardContent className="p-4 flex gap-3">
-            <Info className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
-            <div className="text-sm text-blue-800">
+            <Info className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+            <div className="text-sm text-emerald-800">
               <p className="font-medium">How it works</p>
-              <p className="mt-1 text-blue-700">
+              <p className="mt-1 text-emerald-700">
                 Request any parameter you need for your estimates. Once reviewed and approved by our team,
                 it becomes part of your account and will be used in your future estimates. These are
                 exclusive to your account — no other user will see them.
@@ -604,7 +604,7 @@ function ParamCard({
           )}
 
           {param.adminNotes && (
-            <div className="text-sm bg-blue-50 rounded-lg p-3 text-blue-800">
+            <div className="text-sm bg-emerald-50 rounded-lg p-3 text-emerald-800">
               <span className="font-medium">Admin Note:</span> {param.adminNotes}
             </div>
           )}

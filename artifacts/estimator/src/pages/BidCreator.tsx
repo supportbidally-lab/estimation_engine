@@ -319,12 +319,12 @@ function Step1Info({ state, setState }: { state: WizardState; setState: React.Di
       {(projectInfo.bond_required || projectInfo.prevailing_wage || projectInfo.union_labor || projectInfo.liquidated_damages) && (
         <div className="mt-4 space-y-4">
           {projectInfo.bond_required && (
-            <div className="p-4 rounded-xl border border-blue-100 bg-blue-50/50">
+            <div className="p-4 rounded-xl border border-emerald-100 bg-emerald-50/50">
               <div className="flex items-center gap-2 mb-3">
-                <Shield size={14} className="text-blue-600" />
-                <span className="text-xs font-bold text-blue-800 uppercase tracking-wider">Bond Strategy</span>
+                <Shield size={14} className="text-emerald-600" />
+                <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">Bond Strategy</span>
               </div>
-              <p className="text-[11px] text-blue-600/70 mb-3">Applied as a percentage of (Direct Costs + Overhead + Insurance). Typical range: 1–3%.</p>
+              <p className="text-[11px] text-emerald-600/70 mb-3">Applied as a percentage of (Direct Costs + Overhead + Insurance). Typical range: 1–3%.</p>
               <div className="max-w-xs">
                 <FieldLabel>Bond Rate (%)</FieldLabel>
                 <input type="number" step="0.1" min="0" max="10" className={inputCls} value={projectInfo.bond_rate} onChange={e => setState(s => ({ ...s, projectInfo: { ...s.projectInfo, bond_rate: parseFloat(e.target.value) || 0 } }))} />
@@ -737,7 +737,7 @@ interface ParamDef {
 const PARAM_REGISTRY: { category: string; color: string; icon: string; params: ParamDef[] }[] = [
   {
     category: "Labor Rates",
-    color: "blue",
+    color: "emerald",
     icon: "wrench",
     params: [
       { key: "labor_rate_shop", label: "Shop Labor Rate", formula: "Shop Hours x Rate = Shop Labor Cost", description: "Hourly rate for in-shop fabrication work including CNC, assembly, sanding, and preparation. Based on local carpenter wage + shop overhead.", defaultVal: 48, min: 20, max: 150, step: 1, unit: "$/hr", typical: "$35-$75/hr" },
@@ -784,7 +784,6 @@ const PARAM_REGISTRY: { category: string; color: string; icon: string; params: P
 ];
 
 const COLOR_MAP: Record<string, { bg: string; border: string; text: string; accent: string; badge: string }> = {
-  blue: { bg: "bg-blue-50/50", border: "border-blue-100", text: "text-blue-800", accent: "text-blue-600", badge: "bg-blue-100 text-blue-700" },
   emerald: { bg: "bg-emerald-50/50", border: "border-emerald-100", text: "text-emerald-800", accent: "text-emerald-600", badge: "bg-emerald-100 text-emerald-700" },
   violet: { bg: "bg-violet-50/50", border: "border-violet-100", text: "text-violet-800", accent: "text-violet-600", badge: "bg-violet-100 text-violet-700" },
   amber: { bg: "bg-amber-50/50", border: "border-amber-100", text: "text-amber-800", accent: "text-amber-600", badge: "bg-amber-100 text-amber-700" },
@@ -1137,7 +1136,7 @@ function Step5Results({ state, onDownload, downloading }: {
             {cb.indirect_union_labor > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Union Labor</span><span className="text-gray-600">{fmt(cb.indirect_union_labor)}</span></div>}
             {cb.indirect_union_benefits > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Union Benefits</span><span className="text-gray-600">{fmt(cb.indirect_union_benefits)}</span></div>}
             {cb.indirect_liquidated_damages > 0 && <div className="flex justify-between text-xs"><span className="text-red-500">Liquidated Damages</span><span className="text-gray-600">{fmt(cb.indirect_liquidated_damages)}</span></div>}
-            {cb.indirect_labor_burden > 0 && <div className="flex justify-between text-xs"><span className="text-blue-500">Labor Burden</span><span className="text-gray-600">{fmt(cb.indirect_labor_burden)}</span></div>}
+            {cb.indirect_labor_burden > 0 && <div className="flex justify-between text-xs"><span className="text-emerald-500">Labor Burden</span><span className="text-gray-600">{fmt(cb.indirect_labor_burden)}</span></div>}
             {cb.indirect_sales_tax > 0 && <div className="flex justify-between text-xs"><span className="text-emerald-500">Sales Tax</span><span className="text-gray-600">{fmt(cb.indirect_sales_tax)}</span></div>}
             {cb.indirect_small_tools > 0 && <div className="flex justify-between text-xs"><span className="text-gray-500">Small Tools</span><span className="text-gray-600">{fmt(cb.indirect_small_tools)}</span></div>}
             {cb.indirect_supervision > 0 && <div className="flex justify-between text-xs"><span className="text-violet-500">Supervision</span><span className="text-gray-600">{fmt(cb.indirect_supervision)}</span></div>}

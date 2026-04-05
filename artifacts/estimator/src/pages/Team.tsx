@@ -91,7 +91,7 @@ const PERMISSION_GROUPS = [
 
 const ROLE_COLORS: Record<string, string> = {
   owner: "bg-amber-100 text-amber-800 border-amber-200",
-  admin: "bg-blue-100 text-blue-800 border-blue-200",
+  admin: "bg-emerald-100 text-emerald-800 border-emerald-200",
   estimator: "bg-emerald-100 text-emerald-800 border-emerald-200",
   viewer: "bg-gray-100 text-gray-700 border-gray-200",
 };
@@ -702,12 +702,12 @@ export default function Team() {
                           <div className="flex items-start gap-4 mb-4">
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                               roleDef.role === "owner" ? "bg-amber-100" :
-                              roleDef.role === "admin" ? "bg-blue-100" :
+                              roleDef.role === "admin" ? "bg-emerald-100" :
                               roleDef.role === "estimator" ? "bg-emerald-100" : "bg-gray-100"
                             }`}>
                               <RoleIcon className={`w-5 h-5 ${
                                 roleDef.role === "owner" ? "text-amber-700" :
-                                roleDef.role === "admin" ? "text-blue-700" :
+                                roleDef.role === "admin" ? "text-emerald-700" :
                                 roleDef.role === "estimator" ? "text-emerald-700" : "text-gray-600"
                               }`} />
                             </div>

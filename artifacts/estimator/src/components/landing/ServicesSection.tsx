@@ -8,8 +8,8 @@ const services = [
     title: "Online Takeoff",
     outcome: "Never miss a line item again",
     description: "AI-powered quantity extraction from your uploaded drawings — floor plans, RCPs, elevations, and finish schedules. Every millwork item identified, measured, and categorized with confidence scores.",
-    color: "bg-blue-500/10 text-blue-600",
-    accent: "bg-blue-500",
+    color: "bg-emerald-500/10 text-emerald-600",
+    accent: "bg-emerald-500",
     href: "/takeoff",
   },
   {
@@ -53,8 +53,8 @@ const services = [
     title: "Risk Analysis Report",
     outcome: "Catch problems before they cost you",
     description: "Proactive flags for coordination issues, material risks, long-lead items, MEP conflicts, and constructability concerns — with mitigation strategies for each.",
-    color: "bg-cyan-500/10 text-cyan-600",
-    accent: "bg-cyan-500",
+    color: "bg-emerald-500/10 text-emerald-600",
+    accent: "bg-emerald-500",
     href: "/risk-analysis",
   },
 ];

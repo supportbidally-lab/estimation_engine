@@ -35,7 +35,7 @@ interface EndpointGroup {
 
 const METHOD_COLORS: Record<HttpMethod, { bg: string; text: string; border: string }> = {
   GET: { bg: "bg-emerald-500/10", text: "text-emerald-400", border: "border-emerald-500/30" },
-  POST: { bg: "bg-blue-500/10", text: "text-blue-400", border: "border-blue-500/30" },
+  POST: { bg: "bg-emerald-500/10", text: "text-emerald-400", border: "border-emerald-500/30" },
   PUT: { bg: "bg-amber-500/10", text: "text-amber-400", border: "border-amber-500/30" },
   DELETE: { bg: "bg-red-500/10", text: "text-red-400", border: "border-red-500/30" },
 };
@@ -61,7 +61,7 @@ const API_GROUPS: EndpointGroup[] = [
     title: "AI Analysis",
     description: "Upload architectural drawings for AI-powered millwork analysis with 7-layer domain intelligence.",
     icon: <Brain className="w-5 h-5" />,
-    color: "from-sky-500/20 to-cyan-500/20",
+    color: "from-emerald-500/20 to-emerald-500/20",
     endpoints: [
       { method: "POST", path: "/api/analyse", summary: "Start a new drawing analysis job — upload PDFs for AI extraction", auth: true, body: '{\n  "archFiles": [{ "name": "plans.pdf", "type": "application/pdf", "data": "<base64>" }],\n  "sampleFiles": [],\n  "projectInfo": {\n    "projectName": "Maple Creek Residence",\n    "projectType": "Single-Family Residential",\n    "location": "Austin, TX",\n    "levels": "2",\n    "squareFootage": "4500",\n    "awiGrade": "Custom"\n  }\n}', response: '{ "jobId": "uuid", "status": "queued" }' },
       { method: "GET", path: "/api/analyse/status/:jobId", summary: "Poll the status of an analysis job — returns progress and results when complete", auth: true, params: "jobId: string — the job ID returned from POST /api/analyse", response: '{ "status": "done", "progress": 100, "message": "Complete", "scope": { "levels": [...], "rfis": [...], "riskAnalysis": [...] } }' },
@@ -90,7 +90,7 @@ const API_GROUPS: EndpointGroup[] = [
     title: "Scope of Work",
     description: "Structured scope breakdown organized by building level, room, and item.",
     icon: <Layers className="w-5 h-5" />,
-    color: "from-indigo-500/20 to-blue-500/20",
+    color: "from-emerald-500/20 to-emerald-500/20",
     endpoints: [
       { method: "POST", path: "/api/scope", summary: "Start scope of work generation from analysis results", auth: true },
       { method: "GET", path: "/api/scope/status/:jobId", summary: "Poll scope generation job status", auth: true, params: "jobId: string" },
@@ -179,7 +179,7 @@ const API_GROUPS: EndpointGroup[] = [
     title: "Team Management",
     description: "Create teams, invite members, assign roles, and manage granular permissions.",
     icon: <Users className="w-5 h-5" />,
-    color: "from-cyan-500/20 to-teal-500/20",
+    color: "from-emerald-500/20 to-teal-500/20",
     endpoints: [
       { method: "GET", path: "/api/teams", summary: "List all teams the authenticated user belongs to", auth: true },
       { method: "POST", path: "/api/teams", summary: "Create a new team", auth: true, body: '{ "name": "My Estimation Team", "description": "..." }' },
@@ -218,7 +218,7 @@ const API_GROUPS: EndpointGroup[] = [
     title: "Projects",
     description: "Saved project listing and detail retrieval.",
     icon: <Package className="w-5 h-5" />,
-    color: "from-blue-500/20 to-indigo-500/20",
+    color: "from-emerald-500/20 to-emerald-500/20",
     endpoints: [
       { method: "GET", path: "/api/projects", summary: "List all projects for the authenticated user", auth: true, response: '[{ "id": 1, "projectName": "...", "status": "completed", "totalItems": 47, "priceLow": 10000 }]' },
       { method: "GET", path: "/api/projects/:id", summary: "Get full project details including scope data and parameters", auth: true, params: "id: integer — project ID" },
@@ -243,7 +243,7 @@ const API_GROUPS: EndpointGroup[] = [
     title: "Verification",
     description: "Email and phone OTP verification for account security.",
     icon: <UserCheck className="w-5 h-5" />,
-    color: "from-teal-500/20 to-cyan-500/20",
+    color: "from-teal-500/20 to-emerald-500/20",
     endpoints: [
       { method: "GET", path: "/api/verify/status", summary: "Get current verification status for email and phone", auth: true },
       { method: "POST", path: "/api/verify/send", summary: "Send a 6-digit verification code to email or phone", auth: true, body: '{ "type": "email|phone", "target": "user@example.com" }' },
@@ -309,7 +309,7 @@ const API_GROUPS: EndpointGroup[] = [
     title: "Meetings",
     description: "Schedule consultation calls with the A2Z team.",
     icon: <Calendar className="w-5 h-5" />,
-    color: "from-sky-500/20 to-blue-500/20",
+    color: "from-emerald-500/20 to-emerald-500/20",
     endpoints: [
       { method: "POST", path: "/api/meetings/schedule", summary: "Schedule a meeting — sends confirmation email to user and notification to A2Z team", auth: true, body: '{ "type": "video|phone|consultation", "firstName": "John", "email": "john@example.com", "topic": "Platform Demo", "preferredDate": "2026-04-15", "preferredTime": "10:00 AM" }' },
     ],
@@ -501,17 +501,17 @@ export default function ApiDocs() {
         <main className="flex-1">
           {/* Hero */}
           <section className="relative overflow-hidden border-b border-white/5">
-            <div className="absolute inset-0 bg-gradient-to-b from-blue-900/20 via-transparent to-transparent" />
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-sky-500/5 blur-[120px] rounded-full" />
+            <div className="absolute inset-0 bg-gradient-to-b from-emerald-900/20 via-transparent to-transparent" />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-emerald-500/5 blur-[120px] rounded-full" />
             <div className="relative max-w-6xl mx-auto px-6 pt-20 pb-14">
               <div className="flex items-center gap-2 mb-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 text-xs font-mono uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono uppercase tracking-wider">
                   <Terminal className="w-3.5 h-3.5" /> API Reference
                 </span>
                 <span className="text-xs text-slate-500 font-mono">v2.0</span>
               </div>
               <h1 className="text-4xl md:text-5xl font-bold text-white font-serif leading-tight">
-                Bidally AI <span className="text-sky-400">API</span>
+                Bidally AI <span className="text-emerald-400">API</span>
               </h1>
               <p className="text-lg text-slate-400 mt-4 max-w-2xl leading-relaxed">
                 Complete reference for all {totalEndpoints} endpoints. Build integrations, automate estimating workflows, and connect Bidally AI to your existing tools.
@@ -524,7 +524,7 @@ export default function ApiDocs() {
                   <span className="text-sm text-slate-300">{API_GROUPS.length} Service Groups</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-sky-400" />
+                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
                   <span className="text-sm text-slate-300">{totalEndpoints} Endpoints</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -574,7 +574,7 @@ export default function ApiDocs() {
                     <div>
                       <h3 className="text-sm font-bold text-white">Authentication</h3>
                       <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                        Most endpoints require authentication. Include your session cookie (<code className="text-sky-400 bg-sky-400/10 px-1 rounded text-[11px]">sid</code>) or pass an <code className="text-sky-400 bg-sky-400/10 px-1 rounded text-[11px]">Authorization: Bearer &lt;sid&gt;</code> header. Endpoints marked with <Lock className="w-3 h-3 text-amber-400 inline" /> require authentication.
+                        Most endpoints require authentication. Include your session cookie (<code className="text-emerald-400 bg-emerald-400/10 px-1 rounded text-[11px]">sid</code>) or pass an <code className="text-emerald-400 bg-emerald-400/10 px-1 rounded text-[11px]">Authorization: Bearer &lt;sid&gt;</code> header. Endpoints marked with <Lock className="w-3 h-3 text-amber-400 inline" /> require authentication.
                       </p>
                     </div>
                   </div>
@@ -595,7 +595,7 @@ export default function ApiDocs() {
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     placeholder="Search endpoints..."
-                    className="w-full pl-9 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500/50 focus:ring-1 focus:ring-sky-500/20 transition-colors"
+                    className="w-full pl-9 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-colors"
                   />
                 </div>
                 <div className="flex gap-1.5">
@@ -626,7 +626,7 @@ export default function ApiDocs() {
                 <div className="text-center py-16">
                   <Search className="w-10 h-10 text-slate-600 mx-auto mb-3" />
                   <p className="text-slate-400 text-sm">No endpoints match your search.</p>
-                  <button onClick={() => { setSearch(""); setFilterMethod("ALL"); }} className="text-sky-400 text-sm mt-2 hover:underline">
+                  <button onClick={() => { setSearch(""); setFilterMethod("ALL"); }} className="text-emerald-400 text-sm mt-2 hover:underline">
                     Clear filters
                   </button>
                 </div>
@@ -636,15 +636,15 @@ export default function ApiDocs() {
               <Card className="bg-[#0a200a]/60 border-white/5">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
-                    <BookOpen className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
+                    <BookOpen className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     <div>
                       <h3 className="text-sm font-bold text-white">Base URL & Response Format</h3>
                       <ul className="text-xs text-slate-400 mt-2 space-y-1.5 leading-relaxed">
-                        <li>All endpoints are relative to your Bidally AI domain (e.g., <code className="text-sky-400 bg-sky-400/10 px-1 rounded">https://bidally.ai</code>)</li>
-                        <li>All request and response bodies use <code className="text-sky-400 bg-sky-400/10 px-1 rounded">application/json</code> unless otherwise noted</li>
-                        <li>File uploads use <code className="text-sky-400 bg-sky-400/10 px-1 rounded">multipart/form-data</code> where applicable</li>
-                        <li>Error responses follow the format: <code className="text-sky-400 bg-sky-400/10 px-1 rounded">{`{ "error": "description" }`}</code></li>
-                        <li>Pagination uses <code className="text-sky-400 bg-sky-400/10 px-1 rounded">?limit=N&offset=N</code> query parameters where supported</li>
+                        <li>All endpoints are relative to your Bidally AI domain (e.g., <code className="text-emerald-400 bg-emerald-400/10 px-1 rounded">https://bidally.ai</code>)</li>
+                        <li>All request and response bodies use <code className="text-emerald-400 bg-emerald-400/10 px-1 rounded">application/json</code> unless otherwise noted</li>
+                        <li>File uploads use <code className="text-emerald-400 bg-emerald-400/10 px-1 rounded">multipart/form-data</code> where applicable</li>
+                        <li>Error responses follow the format: <code className="text-emerald-400 bg-emerald-400/10 px-1 rounded">{`{ "error": "description" }`}</code></li>
+                        <li>Pagination uses <code className="text-emerald-400 bg-emerald-400/10 px-1 rounded">?limit=N&offset=N</code> query parameters where supported</li>
                       </ul>
                     </div>
                   </div>

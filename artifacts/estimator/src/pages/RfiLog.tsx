@@ -139,13 +139,13 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string
   Critical: { label: "Critical", color: "text-red-700", bg: "bg-red-50", border: "border-red-200" },
   High: { label: "High", color: "text-orange-700", bg: "bg-orange-50", border: "border-orange-200" },
   Medium: { label: "Medium", color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200" },
-  Low: { label: "Low", color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200" },
+  Low: { label: "Low", color: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200" },
 };
 
 const DIRECTED_CONFIG: Record<string, { color: string; bg: string; border: string }> = {
   Architect: { color: "text-violet-700", bg: "bg-violet-50", border: "border-violet-200" },
   "General Contractor": { color: "text-orange-700", bg: "bg-orange-50", border: "border-orange-200" },
-  Engineer: { color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200" },
+  Engineer: { color: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200" },
   Owner: { color: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200" },
   "Design Team": { color: "text-pink-700", bg: "bg-pink-50", border: "border-pink-200" },
 };
@@ -648,9 +648,9 @@ function RfiSummaryCards({ meta }: { meta: RfiMeta }) {
         <p className="text-2xl font-black text-amber-700">{meta.medium_count}</p>
         <p className="text-xs text-amber-600 mt-1">Medium</p>
       </div>
-      <div className="bg-blue-50 rounded-xl border border-blue-200 p-4 text-center">
-        <p className="text-2xl font-black text-blue-700">{meta.low_count}</p>
-        <p className="text-xs text-blue-600 mt-1">Low</p>
+      <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-4 text-center">
+        <p className="text-2xl font-black text-emerald-700">{meta.low_count}</p>
+        <p className="text-xs text-emerald-600 mt-1">Low</p>
       </div>
     </div>
   );
@@ -739,7 +739,7 @@ function DirectedToSummary({ meta }: { meta: RfiMeta }) {
                 <span className="text-xs text-gray-400">{count} ({pct}%)</span>
               </div>
               <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <div className={`h-full ${cfg.bg} rounded-full transition-all`} style={{ width: `${pct}%`, backgroundColor: cfg.color.includes("violet") ? "#7C3AED" : cfg.color.includes("orange") ? "#EA580C" : cfg.color.includes("blue") ? "#2563EB" : cfg.color.includes("emerald") ? "#16A34A" : "#EC4899" }} />
+                <div className={`h-full ${cfg.bg} rounded-full transition-all`} style={{ width: `${pct}%`, backgroundColor: cfg.color.includes("violet") ? "#7C3AED" : cfg.color.includes("orange") ? "#EA580C" : cfg.color.includes("emerald") ? "#16A34A" : "#EC4899" }} />
               </div>
             </div>
           );

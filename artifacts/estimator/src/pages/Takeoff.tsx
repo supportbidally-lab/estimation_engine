@@ -219,7 +219,7 @@ const severityIcon: Record<string, typeof AlertCircle> = {
 const severityStyle: Record<string, string> = {
   Critical: "text-red-600 bg-red-50 border-red-200",
   Warning: "text-orange-500 bg-orange-50 border-orange-200",
-  Info: "text-blue-500 bg-blue-50 border-blue-200",
+  Info: "text-emerald-500 bg-emerald-50 border-emerald-200",
 };
 
 function StepIndicator({ step, current }: { step: number; current: number }) {
@@ -664,9 +664,9 @@ function Step2Upload({ state, setState, onAnalyse }: {
         </div>
       )}
 
-      <div className="mt-4 bg-blue-50 border border-blue-100 rounded-lg p-4 flex gap-3">
-        <Zap size={16} className="text-blue-500 mt-0.5 shrink-0" />
-        <p className="text-xs text-blue-700">
+      <div className="mt-4 bg-emerald-50 border border-emerald-100 rounded-lg p-4 flex gap-3">
+        <Zap size={16} className="text-emerald-500 mt-0.5 shrink-0" />
+        <p className="text-xs text-emerald-700">
           The AI reads floor plans, elevations, sections, and detail sheets. Upload all relevant drawing sheets for the most complete takeoff. Multi-page PDFs are fully supported.
         </p>
       </div>
@@ -816,10 +816,10 @@ function AssumptionsPanel({ assumptions }: { assumptions: Assumption[] }) {
 
   return (
     <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden mb-6">
-      <div className="px-5 py-3 bg-blue-50 border-b border-blue-100 flex items-center gap-2">
-        <Info size={16} className="text-blue-500" />
-        <span className="text-sm font-semibold text-blue-700">AI Assumptions ({assumptions.length})</span>
-        <span className="ml-auto text-xs text-blue-500">Verify against drawings</span>
+      <div className="px-5 py-3 bg-emerald-50 border-b border-emerald-100 flex items-center gap-2">
+        <Info size={16} className="text-emerald-500" />
+        <span className="text-sm font-semibold text-emerald-700">AI Assumptions ({assumptions.length})</span>
+        <span className="ml-auto text-xs text-emerald-500">Verify against drawings</span>
       </div>
       <div className="divide-y divide-gray-50">
         {shown.map((a, i) => (
@@ -835,7 +835,7 @@ function AssumptionsPanel({ assumptions }: { assumptions: Assumption[] }) {
       </div>
       {assumptions.length > 5 && (
         <button onClick={() => setExpanded(!expanded)}
-          className="w-full py-2 text-xs text-blue-500 hover:text-blue-700 font-medium border-t border-gray-100">
+          className="w-full py-2 text-xs text-emerald-500 hover:text-emerald-700 font-medium border-t border-gray-100">
           {expanded ? "Show fewer" : `Show all ${assumptions.length} assumptions`}
         </button>
       )}

@@ -141,7 +141,7 @@ const RISK_COLORS: Record<string, { bg: string; border: string; text: string }> 
   Critical: { bg: "bg-red-50", border: "border-red-200", text: "text-red-700" },
   High: { bg: "bg-orange-50", border: "border-orange-200", text: "text-orange-700" },
   Medium: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700" },
-  Low: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700" },
+  Low: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700" },
 };
 
 const COMPLEXITY_COLORS: Record<string, string> = {

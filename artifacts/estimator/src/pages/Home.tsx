@@ -256,7 +256,7 @@ export default function Home() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
                 {[
-                  { icon: <FileCheck className="w-6 h-6" />, title: "Submittal Management", desc: "Track, review, and manage millwork submittals from creation through approval — with version control and automated status tracking.", color: "bg-indigo-500/10 text-indigo-600", accent: "bg-indigo-500" },
+                  { icon: <FileCheck className="w-6 h-6" />, title: "Submittal Management", desc: "Track, review, and manage millwork submittals from creation through approval — with version control and automated status tracking.", color: "bg-emerald-500/10 text-emerald-600", accent: "bg-emerald-500" },
                   { icon: <MapPin className="w-6 h-6" />, title: "Field Verification", desc: "Digital field measurement workflows with photo documentation, dimension verification, and discrepancy flagging before fabrication.", color: "bg-teal-500/10 text-teal-600", accent: "bg-teal-500" },
                   { icon: <FileEdit className="w-6 h-6" />, title: "Online PDF Editor", desc: "Mark up, annotate, and redline architectural drawings directly in the browser — with measurement tools and cloud collaboration.", color: "bg-orange-500/10 text-orange-600", accent: "bg-orange-500" },
                   { icon: <MessageCircle className="w-6 h-6" />, title: "RFI Management", desc: "Create, track, and resolve RFIs with full audit trail, deadline tracking, and automated follow-ups to keep your project moving.", color: "bg-pink-500/10 text-pink-600", accent: "bg-pink-500" },

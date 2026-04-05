@@ -524,8 +524,8 @@ function OverviewTab({
       label: "Total Projects",
       value: `${dashboard?.stats?.totalProjects ?? 0}`,
       icon: FileText,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
+      color: "text-emerald-600",
+      bg: "bg-emerald-50",
     },
     {
       label: "This Month",
@@ -968,10 +968,10 @@ function BillingTab({
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-blue-400">
+      <Card className="border-l-4 border-l-emerald-400">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <Lock className="w-5 h-5 text-blue-500" />
+            <Lock className="w-5 h-5 text-emerald-500" />
             <div>
               <div className="font-display font-bold text-sm text-primary">
                 Secure Payment Processing
@@ -1014,7 +1014,7 @@ function UsageTab({
       <div className="grid md:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-5 text-center">
-            <BarChart3 className="w-8 h-8 mx-auto text-blue-500 mb-2" />
+            <BarChart3 className="w-8 h-8 mx-auto text-emerald-500 mb-2" />
             <div className="text-3xl font-bold text-primary font-mono">
               {dashboard?.stats?.totalProjects ?? 0}
             </div>

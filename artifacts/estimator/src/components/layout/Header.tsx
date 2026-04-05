@@ -15,9 +15,9 @@ const takeoffServices = [
     title: "Online Takeoff",
     desc: "AI-powered quantity extraction from your architectural drawings",
     outcome: "Never miss a line item",
-    color: "text-blue-400",
-    bg: "bg-blue-500/10",
-    hoverBg: "group-hover/item:bg-blue-500/[0.08]",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    hoverBg: "group-hover/item:bg-emerald-500/[0.08]",
     href: "/takeoff",
   },
   {
@@ -68,9 +68,9 @@ const estimationServices = [
     title: "Risk Analysis",
     desc: "Coordination issues, material risks & constructability flags",
     outcome: "Catch problems early",
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/10",
-    hoverBg: "group-hover/item:bg-cyan-500/[0.08]",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    hoverBg: "group-hover/item:bg-emerald-500/[0.08]",
     href: "/risk-analysis",
   },
 ];
@@ -79,8 +79,8 @@ const upcomingProducts = [
   {
     icon: <FileCheck className="w-4 h-4" />,
     title: "Submittal Management",
-    color: "text-indigo-400",
-    bg: "bg-indigo-500/10",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
   },
   {
     icon: <MapPin className="w-4 h-4" />,
@@ -191,8 +191,8 @@ export function Header() {
                     <div className="grid grid-cols-2 gap-6">
                       <div>
                         <div className="flex items-center gap-2 mb-3 px-1">
-                          <Ruler className="w-3.5 h-3.5 text-blue-400" />
-                          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-blue-400/80 font-semibold">
+                          <Ruler className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-400/80 font-semibold">
                             Takeoff
                           </span>
                           <div className="flex-1 h-px bg-white/[0.06]" />

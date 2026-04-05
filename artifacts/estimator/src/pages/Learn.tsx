@@ -129,7 +129,7 @@ const videoCategories = [
 ];
 
 const categoryColors: Record<string, string> = {
-  "getting-started": "bg-blue-500/10 text-blue-700 border-blue-200",
+  "getting-started": "bg-emerald-500/10 text-emerald-700 border-emerald-200",
   tools: "bg-emerald-500/10 text-emerald-700 border-emerald-200",
   advanced: "bg-amber-500/10 text-amber-700 border-amber-200",
   workflows: "bg-violet-500/10 text-violet-700 border-violet-200",
@@ -150,8 +150,8 @@ const aiTools = [
     description: "AI-powered quantity extraction from your uploaded drawings — floor plans, RCPs, elevations, and finish schedules. Every millwork item identified, measured, and categorised with confidence scores.",
     features: ["PDF takeoff report", "Excel BOM + CSV export", "Confidence scoring per item", "Hardware schedule", "Missing info alerts"],
     link: "/takeoff",
-    color: "from-blue-500/10 to-blue-500/5",
-    iconColor: "text-blue-600",
+    color: "from-emerald-500/10 to-emerald-500/5",
+    iconColor: "text-emerald-600",
   },
   {
     icon: Layers,

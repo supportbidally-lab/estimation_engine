@@ -69,7 +69,7 @@ const serviceIcons: Record<string, React.ReactNode> = {
 };
 
 const categoryColors: Record<string, { bg: string; border: string; text: string; accent: string }> = {
-  input: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700", accent: "bg-blue-500" },
+  input: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700", accent: "bg-emerald-500" },
   pricing: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700", accent: "bg-amber-500" },
   analysis: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700", accent: "bg-emerald-500" },
   output: { bg: "bg-violet-50", border: "border-violet-200", text: "text-violet-700", accent: "bg-violet-500" },
@@ -595,7 +595,7 @@ export default function FlowTemplates() {
               which scenarios to compare, and how the final bid gets assembled.
             </p>
             <div className="flex flex-wrap justify-center gap-2 text-[10px] font-medium text-muted-foreground mt-2">
-              <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-200">Document Analysis</span>
+              <span className="px-2 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">Document Analysis</span>
               <span className="px-1">→</span>
               <span className="px-2 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200">Pricing Lookup</span>
               <span className="px-1">→</span>

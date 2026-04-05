@@ -72,8 +72,8 @@ export function StepSoftware({ data, onChange, onNext, onBack }: StepSoftwarePro
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-display font-bold text-primary flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-cyan-100 flex items-center justify-center">
-            <Monitor className="w-5 h-5 text-cyan-600" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+            <Monitor className="w-5 h-5 text-emerald-600" />
           </div>
           Software & Tools
         </h2>

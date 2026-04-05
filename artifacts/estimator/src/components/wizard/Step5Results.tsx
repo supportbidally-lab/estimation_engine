@@ -232,12 +232,12 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
 
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         {[
-          { icon: <Ruler className="w-5 h-5" />, label: "Online Takeoff", color: "text-blue-600 bg-blue-50", check: true },
+          { icon: <Ruler className="w-5 h-5" />, label: "Online Takeoff", color: "text-emerald-600 bg-emerald-50", check: true },
           { icon: <ClipboardList className="w-5 h-5" />, label: "Scope of Work", color: "text-emerald-600 bg-emerald-50", check: true },
           { icon: <MessageSquareWarning className="w-5 h-5" />, label: "RFI Log", color: "text-violet-600 bg-violet-50", check: rfis.length > 0 },
           { icon: <BarChart3 className="w-5 h-5" />, label: "Project Report", color: "text-amber-600 bg-amber-50", check: !!report.executiveSummary },
           { icon: <Calculator className="w-5 h-5" />, label: "Estimation", color: "text-rose-600 bg-rose-50", check: true },
-          { icon: <ShieldAlert className="w-5 h-5" />, label: "Risk Analysis", color: "text-cyan-600 bg-cyan-50", check: risks.length > 0 },
+          { icon: <ShieldAlert className="w-5 h-5" />, label: "Risk Analysis", color: "text-emerald-600 bg-emerald-50", check: risks.length > 0 },
         ].map((d, i) => (
           <div key={i} className={`flex flex-col items-center gap-2 py-4 px-2 rounded-xl border ${d.check ? "border-green-200 bg-green-50/30" : "border-border bg-muted/30"}`}>
             <div className={`w-10 h-10 rounded-xl ${d.color} flex items-center justify-center`}>{d.icon}</div>
@@ -356,7 +356,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
               )}
               {rfis.map((rfi: any, i: number) => (
                 <Card key={i} className="border-border/60 overflow-hidden">
-                  <div className={`h-1 w-full ${rfi.priority === "High" ? "bg-red-500" : rfi.priority === "Medium" ? "bg-amber-500" : "bg-blue-400"}`} />
+                  <div className={`h-1 w-full ${rfi.priority === "High" ? "bg-red-500" : rfi.priority === "Medium" ? "bg-amber-500" : "bg-emerald-400"}`} />
                   <CardContent className="p-5 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -364,7 +364,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
                         <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border font-bold ${
                           rfi.priority === "High" ? "bg-red-50 text-red-600 border-red-200" :
                           rfi.priority === "Medium" ? "bg-amber-50 text-amber-600 border-amber-200" :
-                          "bg-blue-50 text-blue-600 border-blue-200"
+                          "bg-emerald-50 text-emerald-600 border-emerald-200"
                         }`}>{rfi.priority}</span>
                         <span className="text-[10px] font-mono uppercase text-muted-foreground px-2 py-0.5 rounded bg-muted">{rfi.discipline}</span>
                       </div>
@@ -404,7 +404,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
                   <div className={`h-1 w-full ${
                     risk.severity === "Critical" ? "bg-red-600" :
                     risk.severity === "High" ? "bg-orange-500" :
-                    risk.severity === "Medium" ? "bg-amber-500" : "bg-blue-400"
+                    risk.severity === "Medium" ? "bg-amber-500" : "bg-emerald-400"
                   }`} />
                   <CardContent className="p-5 space-y-3">
                     <div className="flex items-center gap-2">
@@ -413,7 +413,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
                         risk.severity === "Critical" ? "bg-red-50 text-red-700 border-red-300" :
                         risk.severity === "High" ? "bg-orange-50 text-orange-600 border-orange-200" :
                         risk.severity === "Medium" ? "bg-amber-50 text-amber-600 border-amber-200" :
-                        "bg-blue-50 text-blue-600 border-blue-200"
+                        "bg-emerald-50 text-emerald-600 border-emerald-200"
                       }`}>{risk.severity}</span>
                       <span className="text-[10px] font-mono uppercase text-muted-foreground px-2 py-0.5 rounded bg-muted">{risk.category}</span>
                     </div>
@@ -479,12 +479,12 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {([
-              { type: "takeoff" as DeliverableType, icon: <Ruler className="w-5 h-5" />, label: "Online Takeoff", desc: "Item-by-item millwork takeoff with quantities, dimensions & drawing refs", color: "text-blue-600 bg-blue-50", accentBar: "bg-blue-400/40 group-hover:bg-blue-400" },
+              { type: "takeoff" as DeliverableType, icon: <Ruler className="w-5 h-5" />, label: "Online Takeoff", desc: "Item-by-item millwork takeoff with quantities, dimensions & drawing refs", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
               { type: "scope" as DeliverableType, icon: <ClipboardList className="w-5 h-5" />, label: "Scope of Work", desc: "Categorized scope overview with project summary & room breakdown", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
               { type: "rfi" as DeliverableType, icon: <MessageSquareWarning className="w-5 h-5" />, label: "RFI Log", desc: "Requests for information with priority levels & drawing references", color: "text-violet-600 bg-violet-50", accentBar: "bg-violet-400/40 group-hover:bg-violet-400" },
               { type: "project-report" as DeliverableType, icon: <BarChart3 className="w-5 h-5" />, label: "Project Report", desc: "Executive summary, complexity analysis & recommendations", color: "text-amber-600 bg-amber-50", accentBar: "bg-amber-400/40 group-hover:bg-amber-400" },
               { type: "estimation" as DeliverableType, icon: <Calculator className="w-5 h-5" />, label: "Cost Estimation", desc: "Detailed hours breakdown, multipliers & ballpark pricing", color: "text-rose-600 bg-rose-50", accentBar: "bg-rose-400/40 group-hover:bg-rose-400" },
-              { type: "risk-analysis" as DeliverableType, icon: <ShieldAlert className="w-5 h-5" />, label: "Risk Analysis", desc: "Risk severity ratings, categories & mitigation strategies", color: "text-cyan-600 bg-cyan-50", accentBar: "bg-cyan-400/40 group-hover:bg-cyan-400" },
+              { type: "risk-analysis" as DeliverableType, icon: <ShieldAlert className="w-5 h-5" />, label: "Risk Analysis", desc: "Risk severity ratings, categories & mitigation strategies", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
             ]).map((d) => (
               <Card key={d.type} className="card-hover border-border/60 overflow-hidden group">
                 <div className={`h-0.5 w-full ${d.accentBar} transition-colors`} />

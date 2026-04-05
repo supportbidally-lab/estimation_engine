@@ -128,12 +128,12 @@ export default function ProjectDetail({ projectId }: { projectId: string }) {
   const hasScopeData = !!project.scopeData;
 
   const deliverables = [
-    { type: "takeoff" as DeliverableType, icon: <Ruler className="w-6 h-6" />, label: "Online Takeoff", desc: "Item-by-item millwork takeoff with quantities, dimensions & drawing references", color: "text-blue-600 bg-blue-50", accentBar: "bg-blue-400/40 group-hover:bg-blue-400" },
+    { type: "takeoff" as DeliverableType, icon: <Ruler className="w-6 h-6" />, label: "Online Takeoff", desc: "Item-by-item millwork takeoff with quantities, dimensions & drawing references", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
     { type: "scope" as DeliverableType, icon: <ClipboardList className="w-6 h-6" />, label: "Scope of Work", desc: "Categorized scope overview with project summary & room breakdown", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
     { type: "rfi" as DeliverableType, icon: <MessageSquareWarning className="w-6 h-6" />, label: "RFI Log", desc: "Requests for information with priority levels & drawing references", color: "text-violet-600 bg-violet-50", accentBar: "bg-violet-400/40 group-hover:bg-violet-400" },
     { type: "project-report" as DeliverableType, icon: <BarChart3 className="w-6 h-6" />, label: "Project Report", desc: "Executive summary, complexity analysis & recommendations", color: "text-amber-600 bg-amber-50", accentBar: "bg-amber-400/40 group-hover:bg-amber-400" },
     { type: "estimation" as DeliverableType, icon: <Calculator className="w-6 h-6" />, label: "Cost Estimation", desc: "Detailed hours breakdown, multipliers & ballpark pricing", color: "text-rose-600 bg-rose-50", accentBar: "bg-rose-400/40 group-hover:bg-rose-400" },
-    { type: "risk-analysis" as DeliverableType, icon: <ShieldAlert className="w-6 h-6" />, label: "Risk Analysis", desc: "Risk severity ratings, categories & mitigation strategies", color: "text-cyan-600 bg-cyan-50", accentBar: "bg-cyan-400/40 group-hover:bg-cyan-400" },
+    { type: "risk-analysis" as DeliverableType, icon: <ShieldAlert className="w-6 h-6" />, label: "Risk Analysis", desc: "Risk severity ratings, categories & mitigation strategies", color: "text-emerald-600 bg-emerald-50", accentBar: "bg-emerald-400/40 group-hover:bg-emerald-400" },
   ];
 
   return (

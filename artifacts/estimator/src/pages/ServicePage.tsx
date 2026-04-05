@@ -24,8 +24,8 @@ const serviceConfig = {
     headlineAccent: "from Your Drawings.",
     description: "Upload architectural PDFs and get a detailed item-by-item millwork takeoff with quantities, dimensions, units, and drawing references — all extracted by AI in minutes.",
     icon: <Ruler className="w-8 h-8" />,
-    color: "text-blue-400",
-    bg: "bg-blue-500/10",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
     features: ["Item-by-item extraction", "Quantities & dimensions", "Drawing references", "Category grouping", "PDF & Excel export"],
   },
   scope: {
@@ -74,8 +74,8 @@ const serviceConfig = {
     headlineAccent: "Mitigation Report.",
     description: "Identify coordination issues, material risks, long-lead items, MEP conflicts, and constructability concerns before you commit to a bid — complete with severity ratings and mitigation strategies.",
     icon: <ShieldAlert className="w-8 h-8" />,
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/10",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
     features: ["Severity ratings", "Risk categories", "Mitigation strategies", "Long-lead flags", "MEP coordination"],
   },
 } as const;

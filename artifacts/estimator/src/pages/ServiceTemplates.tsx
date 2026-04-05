@@ -499,7 +499,7 @@ export default function ServiceTemplates() {
                         <div className="font-semibold text-primary text-sm flex items-center gap-2">
                           {t.name}
                           {t.isDefault && <span className="text-[10px] bg-secondary/10 text-secondary px-1.5 py-0.5 rounded font-mono">DEFAULT</span>}
-                          {t.isUploaded && <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-mono">UPLOADED</span>}
+                          {t.isUploaded && <span className="text-[10px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded font-mono">UPLOADED</span>}
                         </div>
                         {t.description && <p className="text-xs text-muted-foreground mt-0.5">{t.description}</p>}
                       </div>

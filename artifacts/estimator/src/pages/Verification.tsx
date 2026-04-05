@@ -331,10 +331,10 @@ export default function Verification() {
                   <>
                     <div className="text-center">
                       <div className={`w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3 ${
-                        activeTab === "email" ? "bg-blue-50" : "bg-purple-50"
+                        activeTab === "email" ? "bg-emerald-50" : "bg-purple-50"
                       }`}>
                         {activeTab === "email"
-                          ? <Mail className="w-7 h-7 text-blue-500" />
+                          ? <Mail className="w-7 h-7 text-emerald-500" />
                           : <Phone className="w-7 h-7 text-purple-500" />
                         }
                       </div>
