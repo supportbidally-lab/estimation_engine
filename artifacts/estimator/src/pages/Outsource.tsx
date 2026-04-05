@@ -107,10 +107,10 @@ function ServiceCard({ service }: { service: typeof services[0] }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden hover:border-white/[0.1] transition-all duration-300 group">
+    <div className="rounded-2xl border border-white/[0.1] bg-white/[0.05] overflow-hidden hover:border-secondary/25 hover:bg-white/[0.07] transition-all duration-300 group">
       <div className="p-6 md:p-8">
         <div className="flex items-start gap-5">
-          <div className="w-14 h-14 rounded-xl bg-secondary/10 border border-secondary/15 text-secondary flex items-center justify-center flex-shrink-0">
+          <div className="w-14 h-14 rounded-xl bg-secondary/15 border border-secondary/25 text-secondary flex items-center justify-center flex-shrink-0">
             {service.icon}
           </div>
           <div className="flex-1 min-w-0">
@@ -122,16 +122,16 @@ function ServiceCard({ service }: { service: typeof services[0] }) {
                 </span>
               )}
             </div>
-            <p className="text-sm text-white/45 leading-relaxed mb-4">{service.desc}</p>
+            <p className="text-sm text-white/60 leading-relaxed mb-4">{service.desc}</p>
 
             <div className="flex flex-wrap items-center gap-4 mb-4">
               <div className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-white/25" />
-                <span className="text-xs text-white/40">{service.turnaround}</span>
+                <Clock className="w-3.5 h-3.5 text-white/40" />
+                <span className="text-xs text-white/55">{service.turnaround}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <DollarSign className="w-3.5 h-3.5 text-secondary/60" />
-                <span className="text-xs text-white/40">Starting at <span className="text-white font-semibold">{service.starting}</span></span>
+                <DollarSign className="w-3.5 h-3.5 text-secondary/70" />
+                <span className="text-xs text-white/55">Starting at <span className="text-white font-semibold">{service.starting}</span></span>
               </div>
             </div>
 
@@ -144,13 +144,13 @@ function ServiceCard({ service }: { service: typeof services[0] }) {
             </button>
 
             {expanded && (
-              <div className="mt-4 pt-4 border-t border-white/[0.06]">
-                <p className="text-[10px] text-white/30 uppercase tracking-wider font-semibold mb-3">What You'll Receive</p>
+              <div className="mt-4 pt-4 border-t border-white/[0.1]">
+                <p className="text-[10px] text-white/45 uppercase tracking-wider font-semibold mb-3">What You'll Receive</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {service.deliverables.map((d) => (
                     <div key={d} className="flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-secondary/50 flex-shrink-0" />
-                      <span className="text-xs text-white/50">{d}</span>
+                      <span className="text-xs text-white/60">{d}</span>
                     </div>
                   ))}
                 </div>
@@ -206,7 +206,7 @@ function ProviderRegistration() {
   };
 
   return (
-    <div id="provider-registration" className="border-t border-white/[0.04]">
+    <div id="provider-registration" className="border-t border-white/[0.08]">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
@@ -217,7 +217,7 @@ function ProviderRegistration() {
             <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
               Join Our <span className="text-secondary italic">Provider Network</span>
             </h2>
-            <p className="text-sm text-white/40 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm text-white/55 max-w-2xl mx-auto leading-relaxed">
               We're always looking for skilled millwork professionals — estimators, drafters, fabricators, finishers, and installers. 
               Register below and our team will review your application within 2 business days.
             </p>
@@ -229,10 +229,10 @@ function ProviderRegistration() {
               { icon: <CalendarCheck className="w-5 h-5" />, stat: "48hrs", label: "Avg. Match Time" },
               { icon: <Star className="w-5 h-5" />, stat: "92%", label: "Provider Satisfaction" },
             ].map((item) => (
-              <div key={item.label} className="text-center p-5 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+              <div key={item.label} className="text-center p-5 rounded-xl bg-white/[0.05] border border-white/[0.1]">
                 <div className="w-10 h-10 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center mx-auto mb-3">{item.icon}</div>
                 <div className="text-xl font-display font-bold text-secondary">{item.stat}</div>
-                <div className="text-[11px] text-white/40 mt-0.5">{item.label}</div>
+                <div className="text-[11px] text-white/55 mt-0.5">{item.label}</div>
               </div>
             ))}
           </div>
@@ -252,7 +252,7 @@ function ProviderRegistration() {
                   <div className="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0 mt-0.5">{b.icon}</div>
                   <div>
                     <h4 className="text-sm font-bold text-white mb-0.5">{b.title}</h4>
-                    <p className="text-xs text-white/35 leading-relaxed">{b.desc}</p>
+                    <p className="text-xs text-white/50 leading-relaxed">{b.desc}</p>
                   </div>
                 </div>
               ))}
@@ -260,74 +260,74 @@ function ProviderRegistration() {
 
             <div className="lg:col-span-3">
               {submitted ? (
-                <div className="rounded-2xl bg-white/[0.03] border border-secondary/20 p-10 text-center">
+                <div className="rounded-2xl bg-white/[0.05] border border-secondary/25 p-10 text-center">
                   <div className="w-16 h-16 rounded-full bg-secondary/15 flex items-center justify-center mx-auto mb-4">
                     <CheckCircle2 className="w-8 h-8 text-secondary" />
                   </div>
                   <h3 className="text-xl font-display font-bold text-white mb-2">Application Submitted!</h3>
-                  <p className="text-sm text-white/40 mb-4 max-w-md mx-auto">
+                  <p className="text-sm text-white/55 mb-4 max-w-md mx-auto">
                     Thank you for applying to join the Bidally Provider Network. Our team will review your application and get back to you within 2 business days.
                   </p>
-                  <p className="text-xs text-white/25">Check your email for a confirmation.</p>
+                  <p className="text-xs text-white/40">Check your email for a confirmation.</p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-6 md:p-8 space-y-5">
+                <form onSubmit={handleSubmit} className="rounded-2xl bg-white/[0.05] border border-white/[0.12] p-6 md:p-8 space-y-5">
                   <div className="flex items-center gap-3 mb-1">
                     <div className="w-8 h-8 rounded-lg bg-secondary/15 flex items-center justify-center">
                       <FileText className="w-4 h-4 text-secondary" />
                     </div>
                     <div>
                       <h3 className="text-base font-display font-bold text-white">Provider Application</h3>
-                      <p className="text-[11px] text-white/30">All fields marked * are required</p>
+                      <p className="text-[11px] text-white/45">All fields marked * are required</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-white/50 mb-1.5">Full Name *</label>
+                      <label className="block text-xs font-semibold text-white/60 mb-1.5">Full Name *</label>
                       <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input type="text" required placeholder="John Smith" value={formData.fullName} onChange={e => handleChange("fullName", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-secondary/40 transition-colors" />
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                        <input type="text" required placeholder="John Smith" value={formData.fullName} onChange={e => handleChange("fullName", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-secondary/40 transition-colors" />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-white/50 mb-1.5">Email Address *</label>
+                      <label className="block text-xs font-semibold text-white/60 mb-1.5">Email Address *</label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input type="email" required placeholder="john@company.com" value={formData.email} onChange={e => handleChange("email", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-secondary/40 transition-colors" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-white/50 mb-1.5">Phone Number *</label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input type="tel" required placeholder="(555) 123-4567" value={formData.phone} onChange={e => handleChange("phone", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-secondary/40 transition-colors" />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-white/50 mb-1.5">Company Name</label>
-                      <div className="relative">
-                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input type="text" placeholder="Your Company LLC" value={formData.company} onChange={e => handleChange("company", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-secondary/40 transition-colors" />
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                        <input type="email" required placeholder="john@company.com" value={formData.email} onChange={e => handleChange("email", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-secondary/40 transition-colors" />
                       </div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-white/50 mb-1.5">Primary Specialty *</label>
-                      <select required value={formData.specialty} onChange={e => handleChange("specialty", e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-secondary/40 transition-colors cursor-pointer">
+                      <label className="block text-xs font-semibold text-white/60 mb-1.5">Phone Number *</label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                        <input type="tel" required placeholder="(555) 123-4567" value={formData.phone} onChange={e => handleChange("phone", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-secondary/40 transition-colors" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-white/60 mb-1.5">Company Name</label>
+                      <div className="relative">
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                        <input type="text" placeholder="Your Company LLC" value={formData.company} onChange={e => handleChange("company", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-secondary/40 transition-colors" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/60 mb-1.5">Primary Specialty *</label>
+                      <select required value={formData.specialty} onChange={e => handleChange("specialty", e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm focus:outline-none focus:border-secondary/40 transition-colors cursor-pointer">
                         {specialties.map(s => (
                           <option key={s.value} value={s.value} className="bg-[#0a200a] text-white">{s.label}</option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-white/50 mb-1.5">Years of Experience *</label>
-                      <select required value={formData.experience} onChange={e => handleChange("experience", e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-secondary/40 transition-colors cursor-pointer">
+                      <label className="block text-xs font-semibold text-white/60 mb-1.5">Years of Experience *</label>
+                      <select required value={formData.experience} onChange={e => handleChange("experience", e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm focus:outline-none focus:border-secondary/40 transition-colors cursor-pointer">
                         <option value="" className="bg-[#0a200a]">Select experience</option>
                         <option value="1-3" className="bg-[#0a200a]">1–3 years</option>
                         <option value="3-5" className="bg-[#0a200a]">3–5 years</option>
@@ -338,21 +338,21 @@ function ProviderRegistration() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-white/50 mb-1.5">Portfolio / Website URL</label>
+                    <label className="block text-xs font-semibold text-white/60 mb-1.5">Portfolio / Website URL</label>
                     <div className="relative">
-                      <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                      <input type="url" placeholder="https://yourportfolio.com" value={formData.portfolio} onChange={e => handleChange("portfolio", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-secondary/40 transition-colors" />
+                      <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                      <input type="url" placeholder="https://yourportfolio.com" value={formData.portfolio} onChange={e => handleChange("portfolio", e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-secondary/40 transition-colors" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-white/50 mb-1.5">About You *</label>
-                    <textarea required rows={3} placeholder="Tell us about your experience, certifications, and what type of projects you specialize in..." value={formData.about} onChange={e => handleChange("about", e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-secondary/40 transition-colors resize-none" />
+                    <label className="block text-xs font-semibold text-white/60 mb-1.5">About You *</label>
+                    <textarea required rows={3} placeholder="Tell us about your experience, certifications, and what type of projects you specialize in..." value={formData.about} onChange={e => handleChange("about", e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-white/[0.06] border border-white/[0.12] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-secondary/40 transition-colors resize-none" />
                   </div>
 
                   <div className="flex items-start gap-2">
                     <input type="checkbox" required id="terms" className="mt-1 accent-[#C9A84C]" />
-                    <label htmlFor="terms" className="text-xs text-white/35">
+                    <label htmlFor="terms" className="text-xs text-white/50">
                       I agree to the Bidally <span className="text-secondary/70 underline cursor-pointer">Provider Terms of Service</span> and <span className="text-secondary/70 underline cursor-pointer">Privacy Policy</span>. I confirm the information provided is accurate.
                     </label>
                   </div>
@@ -371,7 +371,7 @@ function ProviderRegistration() {
                     )}
                   </button>
 
-                  <p className="text-[10px] text-white/20 text-center">
+                  <p className="text-[10px] text-white/35 text-center">
                     Applications reviewed within 2 business days. We'll contact you at the email provided.
                   </p>
                 </form>
@@ -388,7 +388,7 @@ export default function Outsource() {
   return (
     <>
       <Header />
-      <div className="min-h-screen bg-[#040d04]">
+      <div className="min-h-screen bg-[#0a1a0a]">
         <SEOHead
           title="Outsource — Millwork Services & Provider Network | Bidally AI"
           description="Hire expert millwork professionals for estimating, drafting, fabrication, finishing, and installation. Or join as a provider and grow your business with Bidally AI."
@@ -396,8 +396,8 @@ export default function Outsource() {
 
         <div className="relative overflow-hidden">
           <div className="absolute inset-0">
-            <div className="absolute top-0 left-1/4 w-[700px] h-[400px] bg-secondary/[0.03] rounded-full blur-[140px]" />
-            <div className="absolute bottom-0 right-1/4 w-[500px] h-[300px] bg-emerald-600/[0.02] rounded-full blur-[120px]" />
+            <div className="absolute top-0 left-1/4 w-[700px] h-[400px] bg-secondary/[0.06] rounded-full blur-[140px]" />
+            <div className="absolute bottom-0 right-1/4 w-[500px] h-[300px] bg-emerald-600/[0.04] rounded-full blur-[120px]" />
           </div>
 
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 relative">
@@ -410,10 +410,10 @@ export default function Outsource() {
                 Expert Millwork Services,<br />
                 <span className="text-secondary italic">Delivered With Confidence</span>
               </h1>
-              <p className="text-base text-white/40 leading-relaxed max-w-2xl mx-auto mb-3">
+              <p className="text-base text-white/60 leading-relaxed max-w-2xl mx-auto mb-3">
                 You don't know the service provider — and you shouldn't have to. We vet every professional, manage every project, and run a 5-level quality check on every deliverable before your money is spent.
               </p>
-              <p className="text-sm text-secondary/60 font-semibold mb-8">
+              <p className="text-sm text-secondary font-semibold mb-8">
                 Your payment is only released after you approve the work.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -436,7 +436,7 @@ export default function Outsource() {
           </div>
         </div>
 
-        <div className="border-t border-white/[0.04] bg-white/[0.01]">
+        <div className="border-t border-white/[0.08] bg-white/[0.03]">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
               {[
@@ -447,18 +447,18 @@ export default function Outsource() {
               ].map((s) => (
                 <div key={s.label} className="text-center">
                   <div className="text-2xl md:text-3xl font-display font-bold text-secondary">{s.num}</div>
-                  <div className="text-xs text-white/35 mt-1">{s.label}</div>
+                  <div className="text-xs text-white/50 mt-1">{s.label}</div>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        <div id="services" className="border-t border-white/[0.04]">
+        <div id="services" className="border-t border-white/[0.08]">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
             <div className="max-w-3xl mx-auto text-center mb-14">
               <h2 className="text-3xl font-display font-bold text-white mb-3">Services You Can Hire</h2>
-              <p className="text-sm text-white/40 leading-relaxed">
+              <p className="text-sm text-white/55 leading-relaxed">
                 From estimating to installation, we provide end-to-end millwork services through our network of vetted professionals. 
                 Every project is managed by Bidally to ensure quality and on-time delivery.
               </p>
@@ -470,9 +470,9 @@ export default function Outsource() {
             </div>
 
             <div className="max-w-4xl mx-auto mt-10">
-              <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-8 text-center">
+              <div className="rounded-2xl bg-white/[0.05] border border-white/[0.1] p-8 text-center">
                 <h3 className="text-lg font-display font-bold text-white mb-2">Need a custom scope?</h3>
-                <p className="text-sm text-white/35 mb-5 max-w-lg mx-auto">
+                <p className="text-sm text-white/50 mb-5 max-w-lg mx-auto">
                   If your project requires multiple services or a custom combination, book a consultation and we'll build a tailored package for you.
                 </p>
                 <Link
@@ -487,22 +487,22 @@ export default function Outsource() {
           </div>
         </div>
 
-        <div className="border-t border-white/[0.04] bg-white/[0.01]">
+        <div className="border-t border-white/[0.08] bg-white/[0.03]">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
             <div className="max-w-3xl mx-auto text-center mb-14">
               <h2 className="text-3xl font-display font-bold text-white mb-3">How It Works</h2>
-              <p className="text-sm text-white/40">A simple, managed process from request to delivery.</p>
+              <p className="text-sm text-white/55">A simple, managed process from request to delivery.</p>
             </div>
             <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
               {processSteps.map((step, i) => (
-                <div key={step.num} className="flex items-start gap-5 p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                <div key={step.num} className="flex items-start gap-5 p-6 rounded-2xl bg-white/[0.05] border border-white/[0.1]">
                   <div className="w-12 h-12 rounded-xl bg-secondary/10 border border-secondary/15 text-secondary flex items-center justify-center flex-shrink-0">
                     {step.icon}
                   </div>
                   <div>
                     <div className="text-[10px] text-secondary/50 font-bold uppercase tracking-wider mb-1">Step {step.num}</div>
                     <h4 className="text-sm font-bold text-white mb-1.5">{step.title}</h4>
-                    <p className="text-xs text-white/35 leading-relaxed">{step.desc}</p>
+                    <p className="text-xs text-white/50 leading-relaxed">{step.desc}</p>
                   </div>
                 </div>
               ))}
@@ -510,10 +510,10 @@ export default function Outsource() {
           </div>
         </div>
 
-        <div className="border-t border-white/[0.04] bg-white/[0.01]">
+        <div className="border-t border-white/[0.08] bg-white/[0.04]">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
             <div className="max-w-3xl mx-auto text-center mb-6">
-              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary text-xs font-semibold mb-5">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/15 border border-secondary/25 text-secondary text-xs font-semibold mb-5">
                 <Shield className="w-3.5 h-3.5" />
                 Quality Guaranteed
               </span>
@@ -521,7 +521,7 @@ export default function Outsource() {
                 You Don't Know the Provider.<br />
                 <span className="text-secondary italic">We Make Sure You Don't Have To.</span>
               </h2>
-              <p className="text-sm text-white/40 leading-relaxed max-w-2xl mx-auto">
+              <p className="text-sm text-white/55 leading-relaxed max-w-2xl mx-auto">
                 Every deliverable goes through our rigorous 5-level quality check before it reaches you. Your money is held securely and only released after you review and approve the work.
               </p>
             </div>
@@ -546,7 +546,7 @@ export default function Outsource() {
                           <span className="text-[10px] font-bold text-secondary/50 uppercase tracking-wider">Level {check.level}</span>
                         </div>
                         <h4 className="text-sm font-bold text-white mb-1">{check.title}</h4>
-                        <p className="text-xs text-white/35 leading-relaxed">{check.desc}</p>
+                        <p className="text-xs text-white/50 leading-relaxed">{check.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -555,12 +555,12 @@ export default function Outsource() {
             </div>
 
             <div className="max-w-4xl mx-auto mt-12">
-              <div className="rounded-2xl bg-secondary/[0.06] border border-secondary/15 p-8 text-center">
+              <div className="rounded-2xl bg-secondary/[0.1] border border-secondary/25 p-8 text-center">
                 <div className="flex items-center justify-center gap-2 mb-3">
                   <Shield className="w-5 h-5 text-secondary" />
                   <h3 className="text-lg font-display font-bold text-white">Your Money Is Protected</h3>
                 </div>
-                <p className="text-sm text-white/40 leading-relaxed max-w-xl mx-auto">
+                <p className="text-sm text-white/55 leading-relaxed max-w-xl mx-auto">
                   Funds are held in secure escrow from the moment you place an order. Payment is only released to the provider after all 5 quality levels are cleared and you give your final approval. If the work doesn't meet standards, you get a full refund.
                 </p>
               </div>
