@@ -223,9 +223,8 @@ function ProviderRegistration() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-14">
+          <div className="grid grid-cols-3 gap-4 mb-14">
             {[
-              { icon: <DollarSign className="w-5 h-5" />, stat: "$15/hr", label: "Avg. Provider Rate" },
               { icon: <Briefcase className="w-5 h-5" />, stat: "200+", label: "Active Projects" },
               { icon: <CalendarCheck className="w-5 h-5" />, stat: "48hrs", label: "Avg. Match Time" },
               { icon: <Star className="w-5 h-5" />, stat: "92%", label: "Provider Satisfaction" },
