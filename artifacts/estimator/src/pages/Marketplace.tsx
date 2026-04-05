@@ -5,253 +5,355 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import {
   HardHat, PenTool, Hammer, PaintBucket, Warehouse, ArrowRight,
-  Shield, CheckCircle2, Sparkles, Clock, Zap,
-  BadgeCheck, Globe, Phone, ShoppingCart, Package, FileText,
-  Award, DollarSign, Star, CalendarDays, Headphones, Lock,
-  Tag, TrendingUp, Percent, ChevronRight, CreditCard, Receipt,
+  Shield, CheckCircle2, Sparkles, Clock, Star, Heart,
+  Search, Phone, ShoppingCart, CalendarDays, ChevronDown,
+  MapPin, ThumbsUp, Repeat, Filter, SlidersHorizontal, TrendingUp,
+  Award, Zap, BadgeCheck, Tag, Eye, MessageCircle,
 } from "lucide-react";
 
-type ServiceTier = {
-  name: string;
-  price: string;
-  unit: string;
-  desc: string;
-  includes: string[];
-  highlight?: boolean;
-};
+const categories = [
+  { id: "all", label: "All Services", icon: <Sparkles className="w-4 h-4" /> },
+  { id: "estimating", label: "Estimating", icon: <HardHat className="w-4 h-4" /> },
+  { id: "drafting", label: "Drafting", icon: <PenTool className="w-4 h-4" /> },
+  { id: "fabrication", label: "Fabrication", icon: <Hammer className="w-4 h-4" /> },
+  { id: "finishing", label: "Finishing", icon: <PaintBucket className="w-4 h-4" /> },
+  { id: "installation", label: "Installation", icon: <Warehouse className="w-4 h-4" /> },
+];
 
-type Service = {
+type Gig = {
   id: string;
-  icon: React.ReactNode;
+  category: string;
+  sellerName: string;
+  sellerTitle: string;
+  sellerLevel: string;
+  sellerAvatar: string;
+  rating: number;
+  reviews: number;
   title: string;
-  subtitle: string;
   desc: string;
-  tiers: ServiceTier[];
-  color: string;
-  borderColor: string;
-  iconBg: string;
-  iconColor: string;
-  accentColor: string;
-  badgeBg: string;
-  popular: boolean;
+  tags: string[];
+  price: string;
+  delivery: string;
+  ordersInQueue: number;
+  thumbUrl: string;
+  thumbGradient: string;
+  thumbIcon: React.ReactNode;
+  featured?: boolean;
+  topRated?: boolean;
+  repeatBuyers: number;
 };
 
-const services: Service[] = [
+const gigs: Gig[] = [
   {
-    id: "estimating",
-    icon: <HardHat className="w-7 h-7" />,
-    title: "Millwork Estimating",
-    subtitle: "Complete bid-ready packages",
-    desc: "Detailed takeoffs, material breakdowns, labor estimates, and complete bid packages by certified millwork estimators.",
-    tiers: [
-      {
-        name: "Basic Takeoff",
-        price: "$499",
-        unit: "per project",
-        desc: "For small residential or single-room scopes",
-        includes: ["Material takeoff", "Quantity schedule", "1 revision round", "3-day delivery"],
-      },
-      {
-        name: "Full Estimate",
-        price: "$1,299",
-        unit: "per project",
-        desc: "Complete bid package for commercial projects",
-        includes: ["Material + labor takeoff", "Bid-ready package", "Value engineering", "2 revision rounds", "5-day delivery"],
-        highlight: true,
-      },
-      {
-        name: "Enterprise",
-        price: "Custom",
-        unit: "quote",
-        desc: "Multi-phase or large-scale projects",
-        includes: ["Full scope analysis", "Phased pricing", "Dedicated estimator", "Unlimited revisions", "Priority delivery"],
-      },
-    ],
-    color: "from-emerald-500/20 to-emerald-600/5",
-    borderColor: "border-emerald-500/20",
-    iconBg: "bg-emerald-500/15",
-    iconColor: "text-emerald-400",
-    accentColor: "text-emerald-400",
-    badgeBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
-    popular: true,
+    id: "g1",
+    category: "estimating",
+    sellerName: "A2Z Estimating",
+    sellerTitle: "Certified Millwork Estimator",
+    sellerLevel: "Top Rated Plus",
+    sellerAvatar: "AE",
+    rating: 4.9,
+    reviews: 347,
+    title: "I will provide a complete millwork takeoff and bid-ready estimate",
+    desc: "Full material takeoff, labor analysis, bid package with alternate pricing and value engineering options",
+    tags: ["Takeoff", "Bid Package", "Value Engineering"],
+    price: "499",
+    delivery: "3 days",
+    ordersInQueue: 12,
+    thumbUrl: "",
+    thumbGradient: "from-emerald-600/30 via-emerald-700/20 to-emerald-900/40",
+    thumbIcon: <HardHat className="w-16 h-16 text-emerald-400/40" />,
+    featured: true,
+    topRated: true,
+    repeatBuyers: 78,
   },
   {
-    id: "drafting",
-    icon: <PenTool className="w-7 h-7" />,
-    title: "Millwork Drafting",
-    subtitle: "Production-ready shop drawings",
-    desc: "CAD drawings, shop details, section views, and fabrication-ready documentation from experienced millwork drafters.",
-    tiers: [
-      {
-        name: "Detail Drawings",
-        price: "$349",
-        unit: "per sheet",
-        desc: "Individual shop drawings or details",
-        includes: ["Single detail sheet", "Section views", "1 revision", "4-day delivery"],
-      },
-      {
-        name: "Drawing Set",
-        price: "$1,899",
-        unit: "per set",
-        desc: "Complete shop drawing package",
-        includes: ["Full drawing set", "Cut lists & schedules", "Assembly details", "2 revisions", "7-day delivery"],
-        highlight: true,
-      },
-      {
-        name: "Full Project",
-        price: "Custom",
-        unit: "quote",
-        desc: "End-to-end drafting for entire projects",
-        includes: ["All shop drawings", "Coordination drawings", "Dedicated drafter", "Unlimited revisions", "Priority support"],
-      },
-    ],
-    color: "from-sky-500/20 to-sky-600/5",
-    borderColor: "border-sky-500/20",
-    iconBg: "bg-sky-500/15",
-    iconColor: "text-sky-400",
-    accentColor: "text-sky-400",
-    badgeBg: "bg-sky-500/15 text-sky-400 border-sky-500/25",
-    popular: true,
+    id: "g2",
+    category: "estimating",
+    sellerName: "ProEstimate Co",
+    sellerTitle: "CPE Certified Estimator",
+    sellerLevel: "Level 2",
+    sellerAvatar: "PE",
+    rating: 4.8,
+    reviews: 189,
+    title: "I will create a detailed commercial millwork cost estimate with breakdowns",
+    desc: "Itemized cost estimate with material, labor, overhead, and profit breakdowns for bid submission",
+    tags: ["Commercial", "Cost Breakdown", "Itemized"],
+    price: "799",
+    delivery: "5 days",
+    ordersInQueue: 6,
+    thumbUrl: "",
+    thumbGradient: "from-emerald-600/20 via-green-700/15 to-emerald-900/30",
+    thumbIcon: <HardHat className="w-16 h-16 text-emerald-400/30" />,
+    topRated: true,
+    repeatBuyers: 52,
   },
   {
-    id: "fabrication",
-    icon: <Hammer className="w-7 h-7" />,
-    title: "Millwork Fabrication",
-    subtitle: "Custom-built to your spec",
-    desc: "Custom cabinetry, casework, architectural panels, and specialty wood products manufactured to exact specifications.",
-    tiers: [
-      {
-        name: "Standard Build",
-        price: "From $2,500",
-        unit: "per unit",
-        desc: "Stock materials with standard finishes",
-        includes: ["Standard wood species", "Factory finish", "Quality inspection", "Crating included"],
-      },
-      {
-        name: "Custom Build",
-        price: "From $5,000",
-        unit: "per unit",
-        desc: "Premium materials with custom specs",
-        includes: ["Premium wood species", "Custom finish matching", "Shop drawings included", "Shipping & crating"],
-        highlight: true,
-      },
-      {
-        name: "Full Production",
-        price: "Custom",
-        unit: "quote",
-        desc: "Large-scale manufacturing runs",
-        includes: ["All species & finishes", "Prototype approval", "Phased production", "Delivery coordination", "Install support"],
-      },
-    ],
-    color: "from-orange-500/20 to-orange-600/5",
-    borderColor: "border-orange-500/20",
-    iconBg: "bg-orange-500/15",
-    iconColor: "text-orange-400",
-    accentColor: "text-orange-400",
-    badgeBg: "bg-orange-500/15 text-orange-400 border-orange-500/25",
-    popular: false,
+    id: "g3",
+    category: "drafting",
+    sellerName: "ShopDraw Studio",
+    sellerTitle: "Senior CAD Drafter",
+    sellerLevel: "Top Rated",
+    sellerAvatar: "SD",
+    rating: 5.0,
+    reviews: 224,
+    title: "I will create production-ready millwork shop drawings in AutoCAD",
+    desc: "Detailed shop drawings with sections, elevations, cut lists, and hardware schedules ready for fabrication",
+    tags: ["AutoCAD", "Shop Drawings", "Cut Lists"],
+    price: "349",
+    delivery: "4 days",
+    ordersInQueue: 9,
+    thumbUrl: "",
+    thumbGradient: "from-sky-600/30 via-sky-700/20 to-sky-900/40",
+    thumbIcon: <PenTool className="w-16 h-16 text-sky-400/40" />,
+    featured: true,
+    topRated: true,
+    repeatBuyers: 91,
   },
   {
-    id: "finishing",
-    icon: <PaintBucket className="w-7 h-7" />,
-    title: "Finishing & Coating",
-    subtitle: "Staining, lacquer & specialty finishes",
-    desc: "Professional finishing services — staining, lacquer, paint, or specialty coatings matched to any sample or specification.",
-    tiers: [
-      {
-        name: "Standard Finish",
-        price: "From $800",
-        unit: "per project",
-        desc: "Catalog stains and clear coats",
-        includes: ["Standard stain/clear coat", "2 coat system", "Sample approval", "1-week turnaround"],
-      },
-      {
-        name: "Custom Match",
-        price: "From $1,500",
-        unit: "per project",
-        desc: "Color matching to any sample or spec",
-        includes: ["Custom color match", "Multi-step system", "Touch-up kit", "Sample sign-off", "2-week turnaround"],
-        highlight: true,
-      },
-      {
-        name: "Specialty",
-        price: "Custom",
-        unit: "quote",
-        desc: "High-performance or decorative finishes",
-        includes: ["Lacquer / conversion varnish", "Metallic or faux finishes", "High-durability coatings", "Lab-tested formula"],
-      },
-    ],
-    color: "from-pink-500/20 to-pink-600/5",
-    borderColor: "border-pink-500/20",
-    iconBg: "bg-pink-500/15",
-    iconColor: "text-pink-400",
-    accentColor: "text-pink-400",
-    badgeBg: "bg-pink-500/15 text-pink-400 border-pink-500/25",
-    popular: false,
+    id: "g4",
+    category: "drafting",
+    sellerName: "DetailWorks",
+    sellerTitle: "Millwork Detail Specialist",
+    sellerLevel: "Level 2",
+    sellerAvatar: "DW",
+    rating: 4.7,
+    reviews: 132,
+    title: "I will draft custom cabinetry and casework shop drawings with 3D views",
+    desc: "Shop drawings with 3D isometric views, assembly details, and material specifications",
+    tags: ["3D Views", "Cabinetry", "Assembly"],
+    price: "599",
+    delivery: "6 days",
+    ordersInQueue: 4,
+    thumbUrl: "",
+    thumbGradient: "from-sky-600/20 via-blue-700/15 to-sky-900/30",
+    thumbIcon: <PenTool className="w-16 h-16 text-sky-400/30" />,
+    repeatBuyers: 38,
   },
   {
-    id: "installation",
-    icon: <Warehouse className="w-7 h-7" />,
-    title: "Millwork Installation",
-    subtitle: "Professional on-site crews",
-    desc: "Skilled install teams for commercial and residential projects. Coordinated scheduling, clean installs, punch list completion.",
-    tiers: [
-      {
-        name: "Day Rate",
-        price: "$850",
-        unit: "per day / 2-man crew",
-        desc: "For small installs or punch lists",
-        includes: ["2-person crew", "Basic tools & hardware", "8-hour day", "Clean-up included"],
-      },
-      {
-        name: "Project Rate",
-        price: "From $3,500",
-        unit: "per project",
-        desc: "Full-scope residential or commercial",
-        includes: ["Site survey", "Crew sizing", "Scheduled install", "Punch list completion", "Post-install walkthrough"],
-        highlight: true,
-      },
-      {
-        name: "Multi-Phase",
-        price: "Custom",
-        unit: "quote",
-        desc: "Large commercial or phased rollouts",
-        includes: ["Dedicated foreman", "Phased scheduling", "GC coordination", "Warranty service", "Progress reporting"],
-      },
-    ],
-    color: "from-teal-500/20 to-teal-600/5",
-    borderColor: "border-teal-500/20",
-    iconBg: "bg-teal-500/15",
-    iconColor: "text-teal-400",
-    accentColor: "text-teal-400",
-    badgeBg: "bg-teal-500/15 text-teal-400 border-teal-500/25",
-    popular: false,
+    id: "g5",
+    category: "fabrication",
+    sellerName: "A2Z Millwork Shop",
+    sellerTitle: "AWI Certified Fabricator",
+    sellerLevel: "Top Rated Plus",
+    sellerAvatar: "AM",
+    rating: 4.9,
+    reviews: 156,
+    title: "I will fabricate custom architectural millwork and casework to your specs",
+    desc: "Custom cabinetry, casework, paneling, and specialty millwork — premium woods, factory finish, shipped nationwide",
+    tags: ["Custom Build", "AWI Quality", "Nationwide"],
+    price: "2,500",
+    delivery: "3 weeks",
+    ordersInQueue: 3,
+    thumbUrl: "",
+    thumbGradient: "from-orange-600/30 via-orange-700/20 to-orange-900/40",
+    thumbIcon: <Hammer className="w-16 h-16 text-orange-400/40" />,
+    featured: true,
+    repeatBuyers: 64,
+  },
+  {
+    id: "g6",
+    category: "finishing",
+    sellerName: "FinishPro LLC",
+    sellerTitle: "Finishing Specialist",
+    sellerLevel: "Level 2",
+    sellerAvatar: "FP",
+    rating: 4.8,
+    reviews: 98,
+    title: "I will apply custom stain, lacquer, or specialty finish to your millwork",
+    desc: "Color matching, multi-step finishing systems, lacquer, conversion varnish, and specialty coatings",
+    tags: ["Color Match", "Lacquer", "Custom Stain"],
+    price: "800",
+    delivery: "1 week",
+    ordersInQueue: 5,
+    thumbUrl: "",
+    thumbGradient: "from-pink-600/30 via-pink-700/20 to-pink-900/40",
+    thumbIcon: <PaintBucket className="w-16 h-16 text-pink-400/40" />,
+    repeatBuyers: 45,
+  },
+  {
+    id: "g7",
+    category: "installation",
+    sellerName: "InstallRight Crew",
+    sellerTitle: "OSHA 30 Certified",
+    sellerLevel: "Top Rated",
+    sellerAvatar: "IR",
+    rating: 4.6,
+    reviews: 201,
+    title: "I will install your millwork with a professional crew — commercial & residential",
+    desc: "2-person crew, on-site coordination, punch list completion, post-install walkthrough included",
+    tags: ["Commercial", "Residential", "Punch List"],
+    price: "850",
+    delivery: "Scheduled",
+    ordersInQueue: 7,
+    thumbUrl: "",
+    thumbGradient: "from-teal-600/30 via-teal-700/20 to-teal-900/40",
+    thumbIcon: <Warehouse className="w-16 h-16 text-teal-400/40" />,
+    topRated: true,
+    repeatBuyers: 56,
+  },
+  {
+    id: "g8",
+    category: "estimating",
+    sellerName: "BidReady Inc",
+    sellerTitle: "Bid Specialist",
+    sellerLevel: "Level 1",
+    sellerAvatar: "BR",
+    rating: 4.6,
+    reviews: 74,
+    title: "I will prepare a residential millwork estimate with material list",
+    desc: "Detailed material list, quantity takeoff, and budget estimate for residential millwork projects",
+    tags: ["Residential", "Material List", "Budget"],
+    price: "299",
+    delivery: "2 days",
+    ordersInQueue: 8,
+    thumbUrl: "",
+    thumbGradient: "from-emerald-600/15 via-green-700/10 to-emerald-900/20",
+    thumbIcon: <HardHat className="w-16 h-16 text-emerald-400/20" />,
+    repeatBuyers: 22,
   },
 ];
 
-const stats = [
-  { value: "$12M+", label: "Services Sold", icon: <DollarSign className="w-5 h-5" /> },
-  { value: "2,400+", label: "Projects Delivered", icon: <Package className="w-5 h-5" /> },
-  { value: "98%", label: "Client Satisfaction", icon: <Star className="w-5 h-5" /> },
-  { value: "48hr", label: "Avg First Response", icon: <Clock className="w-5 h-5" /> },
+const sortOptions = [
+  { value: "recommended", label: "Recommended" },
+  { value: "bestselling", label: "Best Selling" },
+  { value: "rating", label: "Highest Rated" },
+  { value: "price-low", label: "Price: Low to High" },
+  { value: "price-high", label: "Price: High to Low" },
+  { value: "newest", label: "Newest" },
 ];
 
-const guarantees = [
-  { icon: <Shield className="w-5 h-5" />, title: "Money-Back Guarantee", desc: "Not satisfied? Get a full refund within 7 days of delivery — no questions asked." },
-  { icon: <BadgeCheck className="w-5 h-5" />, title: "Revision Rounds Included", desc: "Every package includes revision rounds so you get exactly what you need." },
-  { icon: <Lock className="w-5 h-5" />, title: "Secure Payments", desc: "Pay securely through our platform. Funds are held until you approve the deliverables." },
-  { icon: <Headphones className="w-5 h-5" />, title: "Dedicated Project Manager", desc: "A Bidally PM oversees your project from kickoff to final sign-off." },
-  { icon: <Globe className="w-5 h-5" />, title: "Nationwide Delivery", desc: "Physical products shipped anywhere in North America with full tracking." },
-  { icon: <Award className="w-5 h-5" />, title: "Certified Professionals", desc: "Every provider is AWI/WI certified and background-verified by our team." },
-];
+function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
+  const starSize = size === "sm" ? "w-3.5 h-3.5" : "w-4 h-4";
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((s) => (
+        <Star
+          key={s}
+          className={`${starSize} ${s <= Math.floor(rating) ? "text-yellow-400 fill-yellow-400" : s <= rating ? "text-yellow-400 fill-yellow-400/50" : "text-white/15"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SellerBadge({ level }: { level: string }) {
+  const colors = level === "Top Rated Plus"
+    ? "bg-secondary/15 text-secondary border-secondary/25"
+    : level === "Top Rated"
+      ? "bg-blue-500/15 text-blue-400 border-blue-500/25"
+      : level === "Level 2"
+        ? "bg-purple-500/15 text-purple-400 border-purple-500/25"
+        : "bg-white/[0.06] text-white/50 border-white/[0.08]";
+
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${colors}`}>
+      {(level === "Top Rated Plus" || level === "Top Rated") && <Award className="w-3 h-3" />}
+      {level}
+    </span>
+  );
+}
+
+function GigCard({ gig }: { gig: Gig }) {
+  const [liked, setLiked] = useState(false);
+
+  return (
+    <div className="group rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden hover:border-white/[0.12] hover:bg-white/[0.03] transition-all duration-300 hover:shadow-xl hover:shadow-black/20 flex flex-col">
+      <div className={`relative h-40 bg-gradient-to-br ${gig.thumbGradient} flex items-center justify-center overflow-hidden`}>
+        {gig.thumbIcon}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+
+        {gig.featured && (
+          <div className="absolute top-3 left-3 px-2 py-0.5 rounded bg-secondary text-[#0a200a] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+            <Zap className="w-3 h-3" /> Bidally's Choice
+          </div>
+        )}
+
+        <button
+          onClick={(e) => { e.preventDefault(); setLiked(!liked); }}
+          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center hover:bg-black/60 transition-colors"
+        >
+          <Heart className={`w-4 h-4 ${liked ? "text-red-400 fill-red-400" : "text-white/70"}`} />
+        </button>
+
+        <div className="absolute bottom-3 right-3 flex items-center gap-1.5 px-2 py-1 rounded bg-black/50 backdrop-blur-sm">
+          <Eye className="w-3 h-3 text-white/60" />
+          <span className="text-[10px] text-white/60">{gig.ordersInQueue} in queue</span>
+        </div>
+      </div>
+
+      <div className="p-4 flex-1 flex flex-col">
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-secondary/30 to-secondary/10 flex items-center justify-center text-[10px] font-bold text-secondary flex-shrink-0">
+            {gig.sellerAvatar}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-white truncate">{gig.sellerName}</span>
+              <SellerBadge level={gig.sellerLevel} />
+            </div>
+            <span className="text-[10px] text-white/30">{gig.sellerTitle}</span>
+          </div>
+        </div>
+
+        <Link href="/meeting" className="block mb-3 flex-1">
+          <h3 className="text-sm font-semibold text-white/80 leading-snug group-hover:text-white transition-colors line-clamp-2">
+            {gig.title}
+          </h3>
+        </Link>
+
+        <div className="flex items-center gap-2 mb-3">
+          <StarRating rating={gig.rating} />
+          <span className="text-xs font-bold text-yellow-400">{gig.rating}</span>
+          <span className="text-[10px] text-white/30">({gig.reviews})</span>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {gig.tags.map((tag) => (
+            <span key={tag} className="px-2 py-0.5 rounded text-[10px] text-white/40 bg-white/[0.04] border border-white/[0.06]">
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        {gig.repeatBuyers > 30 && (
+          <div className="flex items-center gap-1.5 mb-3">
+            <Repeat className="w-3 h-3 text-secondary/50" />
+            <span className="text-[10px] text-white/30">{gig.repeatBuyers}% repeat buyers</span>
+          </div>
+        )}
+
+        <div className="mt-auto pt-3 border-t border-white/[0.06] flex items-center justify-between">
+          <div>
+            <span className="text-[10px] text-white/30 uppercase tracking-wider">Starting at</span>
+            <div className="text-lg font-display font-bold text-white">${gig.price}</div>
+          </div>
+          <Link
+            href="/meeting"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary/15 border border-secondary/25 text-secondary text-xs font-semibold hover:bg-secondary/25 transition-all"
+          >
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Order Now
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Marketplace() {
-  const [activeFilter, setActiveFilter] = useState<string>("all");
-  const [expandedService, setExpandedService] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("recommended");
 
-  const filteredServices = activeFilter === "all"
-    ? services
-    : services.filter(s => s.id === activeFilter);
+  const filtered = gigs
+    .filter(g => activeCategory === "all" || g.category === activeCategory)
+    .filter(g => {
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      return g.title.toLowerCase().includes(q) || g.tags.some(t => t.toLowerCase().includes(q)) || g.sellerName.toLowerCase().includes(q);
+    });
+
+  const resultCount = filtered.length;
 
   return (
     <>
@@ -259,172 +361,125 @@ export default function Marketplace() {
       <div className="min-h-screen bg-[#040d04]">
         <SEOHead
           title="Marketplace — Buy Millwork Services | Bidally AI"
-          description="Buy millwork estimating, drafting, fabrication, finishing, and installation services. Fixed pricing, guaranteed quality, delivered by vetted professionals."
+          description="Browse and buy millwork services — estimating, drafting, fabrication, finishing, and installation from vetted professionals. Bidally AI Marketplace."
         />
 
-        <div className="relative overflow-hidden">
+        <div className="relative overflow-hidden border-b border-white/[0.04]">
           <div className="absolute inset-0">
-            <div className="absolute top-0 left-1/4 w-[800px] h-[400px] bg-secondary/[0.04] rounded-full blur-[150px]" />
-            <div className="absolute top-20 right-1/4 w-[600px] h-[300px] bg-emerald-500/[0.03] rounded-full blur-[120px]" />
+            <div className="absolute top-0 left-1/3 w-[600px] h-[300px] bg-secondary/[0.03] rounded-full blur-[120px]" />
           </div>
 
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 relative">
-            <div className="text-center max-w-4xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary/10 border border-secondary/20 mb-6">
-                <Tag className="w-3.5 h-3.5 text-secondary" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-secondary font-semibold">
-                  Bidally AI Marketplace
-                </span>
-              </div>
-
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold text-white leading-[1.1] mb-6">
-                Buy Millwork Services.{" "}
-                <br className="hidden md:block" />
-                <span className="text-secondary italic">Delivered by Experts.</span>
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 relative">
+            <div className="max-w-3xl mx-auto text-center mb-8">
+              <h1 className="text-3xl md:text-4xl font-display font-bold text-white mb-3">
+                Find Millwork Services <span className="text-secondary italic">You Need</span>
               </h1>
-
-              <p className="text-lg text-white/50 max-w-2xl mx-auto mb-4 leading-relaxed">
-                Fixed pricing. Guaranteed quality. Choose a service, pick your package, and we deliver — backed by certified millwork professionals and managed by the Bidally team.
+              <p className="text-sm text-white/40">
+                Browse services from vetted professionals. Order directly. We manage delivery.
               </p>
+            </div>
 
-              <div className="flex items-center justify-center gap-4 text-sm text-white/30 mb-10">
-                <span className="flex items-center gap-1.5"><CreditCard className="w-3.5 h-3.5" /> Secure checkout</span>
-                <span className="text-white/10">|</span>
-                <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Money-back guarantee</span>
-                <span className="text-white/10">|</span>
-                <span className="flex items-center gap-1.5"><Receipt className="w-3.5 h-3.5" /> Pay on approval</span>
+            <div className="max-w-2xl mx-auto mb-6">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
+                <input
+                  type="text"
+                  placeholder='Try "millwork estimate" or "shop drawings"'
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-12 pr-32 py-3.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-white placeholder:text-white/25 focus:outline-none focus:border-secondary/40 focus:bg-white/[0.07] transition-all text-sm"
+                />
+                <button className="absolute right-2 top-1/2 -translate-y-1/2 px-5 py-2 rounded-lg bg-secondary text-[#0a200a] text-sm font-semibold hover:bg-secondary/90 transition-colors">
+                  Search
+                </button>
               </div>
+            </div>
 
-              <div className="flex items-center justify-center gap-2 flex-wrap">
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              {categories.map((cat) => (
                 <button
-                  onClick={() => { setActiveFilter("all"); setExpandedService(null); }}
-                  className={`px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all ${
-                    activeFilter === "all"
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                    activeCategory === cat.id
                       ? "bg-secondary/20 text-secondary border border-secondary/30"
-                      : "bg-white/[0.04] text-white/50 border border-white/[0.06] hover:bg-white/[0.06] hover:text-white/70"
+                      : "bg-white/[0.03] text-white/50 border border-white/[0.06] hover:bg-white/[0.06] hover:text-white/70"
                   }`}
                 >
-                  All Services
+                  {cat.icon}
+                  {cat.label}
                 </button>
-                {services.map((svc) => (
-                  <button
-                    key={svc.id}
-                    onClick={() => { setActiveFilter(svc.id); setExpandedService(svc.id); }}
-                    className={`px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all ${
-                      activeFilter === svc.id
-                        ? "bg-secondary/20 text-secondary border border-secondary/30"
-                        : "bg-white/[0.04] text-white/50 border border-white/[0.06] hover:bg-white/[0.06] hover:text-white/70"
-                    }`}
-                  >
-                    {svc.title}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <div className="space-y-8">
-            {filteredServices.map((svc) => {
-              const isExpanded = expandedService === svc.id || activeFilter !== "all";
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-white/50">
+                <span className="font-bold text-white">{resultCount}</span> services available
+              </span>
+              {activeCategory !== "all" && (
+                <span className="text-xs text-white/30">
+                  in {categories.find(c => c.id === activeCategory)?.label}
+                </span>
+              )}
+            </div>
 
-              return (
-                <div key={svc.id} className={`rounded-2xl border ${svc.borderColor} bg-gradient-to-b ${svc.color} overflow-hidden transition-all duration-300`}>
-                  <button
-                    onClick={() => setExpandedService(expandedService === svc.id ? null : svc.id)}
-                    className="w-full p-6 flex items-center gap-5 text-left hover:bg-white/[0.02] transition-colors"
-                  >
-                    <div className={`w-14 h-14 rounded-2xl ${svc.iconBg} ${svc.iconColor} flex items-center justify-center flex-shrink-0`}>
-                      {svc.icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-1">
-                        <h2 className="text-xl font-display font-bold text-white">{svc.title}</h2>
-                        {svc.popular && (
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${svc.badgeBg}`}>
-                            Best Seller
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-white/40">{svc.desc}</p>
-                    </div>
-                    <div className="flex items-center gap-3 flex-shrink-0">
-                      <span className="text-sm text-white/30">From <span className="text-secondary font-bold text-lg">{svc.tiers[0].price}</span></span>
-                      <ChevronRight className={`w-5 h-5 text-white/30 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`} />
-                    </div>
-                  </button>
-
-                  {isExpanded && (
-                    <div className="px-6 pb-6">
-                      <div className="border-t border-white/[0.06] pt-6">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          {svc.tiers.map((tier) => (
-                            <div
-                              key={tier.name}
-                              className={`relative rounded-xl p-5 transition-all ${
-                                tier.highlight
-                                  ? "bg-secondary/[0.08] border-2 border-secondary/30 shadow-lg shadow-secondary/5"
-                                  : "bg-white/[0.02] border border-white/[0.06]"
-                              }`}
-                            >
-                              {tier.highlight && (
-                                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-secondary text-[#0a200a] text-[10px] font-bold uppercase tracking-wider">
-                                  Most Popular
-                                </div>
-                              )}
-
-                              <h4 className="text-sm font-bold text-white mb-1">{tier.name}</h4>
-                              <div className="flex items-baseline gap-1 mb-1">
-                                <span className={`text-2xl font-display font-bold ${tier.highlight ? "text-secondary" : "text-white"}`}>
-                                  {tier.price}
-                                </span>
-                                <span className="text-xs text-white/30">/ {tier.unit}</span>
-                              </div>
-                              <p className="text-xs text-white/35 mb-4">{tier.desc}</p>
-
-                              <div className="space-y-2 mb-5">
-                                {tier.includes.map((item) => (
-                                  <div key={item} className="flex items-center gap-2">
-                                    <CheckCircle2 className={`w-3.5 h-3.5 flex-shrink-0 ${tier.highlight ? "text-secondary/70" : "text-secondary/50"}`} />
-                                    <span className="text-xs text-white/50">{item}</span>
-                                  </div>
-                                ))}
-                              </div>
-
-                              <Link
-                                href="/meeting"
-                                className={`flex items-center justify-center gap-2 w-full py-2.5 rounded-lg text-sm font-semibold transition-all ${
-                                  tier.highlight
-                                    ? "bg-secondary text-[#0a200a] hover:bg-secondary/90 hover:scale-[1.02]"
-                                    : "bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.1]"
-                                }`}
-                              >
-                                <ShoppingCart className="w-4 h-4" />
-                                {tier.price === "Custom" ? "Get a Quote" : "Buy Now"}
-                              </Link>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-white/30" />
+                <span className="text-xs text-white/30">Sort by:</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="bg-white/[0.04] border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-white/70 focus:outline-none focus:border-secondary/30 cursor-pointer"
+                >
+                  {sortOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value} className="bg-[#0a200a] text-white">
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {filtered.map((gig) => (
+              <GigCard key={gig.id} gig={gig} />
+            ))}
+          </div>
+
+          {filtered.length === 0 && (
+            <div className="text-center py-20">
+              <Search className="w-12 h-12 text-white/10 mx-auto mb-4" />
+              <h3 className="text-lg font-display font-bold text-white/50 mb-2">No services found</h3>
+              <p className="text-sm text-white/30">Try adjusting your search or browse a different category.</p>
+            </div>
+          )}
         </div>
 
         <div className="border-t border-white/[0.04] bg-white/[0.01]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {stats.map((stat) => (
-                <div key={stat.label} className="text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center mx-auto mb-4 text-secondary">
-                    {stat.icon}
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-display font-bold text-white mb-2">How It Works</h2>
+              <p className="text-sm text-white/35">Simple. Transparent. Guaranteed.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
+              {[
+                { num: "1", icon: <Search className="w-5 h-5" />, title: "Browse & Choose", desc: "Find the service that fits your project scope and budget" },
+                { num: "2", icon: <ShoppingCart className="w-5 h-5" />, title: "Place Your Order", desc: "Submit requirements, upload drawings, and confirm your order" },
+                { num: "3", icon: <BadgeCheck className="w-5 h-5" />, title: "We Deliver", desc: "Our vetted professional completes the work — managed by Bidally" },
+                { num: "4", icon: <ThumbsUp className="w-5 h-5" />, title: "Review & Approve", desc: "Review deliverables, request revisions, and approve when satisfied" },
+              ].map((step) => (
+                <div key={step.num} className="text-center">
+                  <div className="w-12 h-12 rounded-xl bg-secondary/10 border border-secondary/15 flex items-center justify-center text-secondary mx-auto mb-3">
+                    {step.icon}
                   </div>
-                  <div className="text-3xl font-display font-bold text-white mb-1">{stat.value}</div>
-                  <div className="text-xs text-white/40 uppercase tracking-wider font-medium">{stat.label}</div>
+                  <h4 className="text-sm font-bold text-white mb-1">{step.title}</h4>
+                  <p className="text-xs text-white/35 leading-relaxed">{step.desc}</p>
                 </div>
               ))}
             </div>
@@ -432,25 +487,20 @@ export default function Marketplace() {
         </div>
 
         <div className="border-t border-white/[0.04]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
-                Buy With Confidence
-              </h2>
-              <p className="text-white/40 max-w-lg mx-auto">
-                Every purchase is backed by our satisfaction guarantee and managed end-to-end by the Bidally team.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {guarantees.map((item) => (
-                <div key={item.title} className="flex items-start gap-4 p-5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              {[
+                { icon: <Shield className="w-5 h-5" />, title: "Buyer Protection", desc: "Money-back guarantee on every order" },
+                { icon: <BadgeCheck className="w-5 h-5" />, title: "Vetted Sellers", desc: "Every provider verified & certified" },
+                { icon: <MessageCircle className="w-5 h-5" />, title: "24/7 Support", desc: "Bidally team manages your project" },
+                { icon: <Repeat className="w-5 h-5" />, title: "Free Revisions", desc: "Revision rounds included in every package" },
+              ].map((item) => (
+                <div key={item.title} className="text-center">
+                  <div className="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mx-auto mb-3">
                     {item.icon}
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-white mb-1">{item.title}</h4>
-                    <p className="text-xs text-white/35 leading-relaxed">{item.desc}</p>
-                  </div>
+                  <h4 className="text-xs font-bold text-white mb-1">{item.title}</h4>
+                  <p className="text-[11px] text-white/30">{item.desc}</p>
                 </div>
               ))}
             </div>
@@ -458,66 +508,28 @@ export default function Marketplace() {
         </div>
 
         <div className="border-t border-white/[0.04]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
-            <div className="relative rounded-3xl overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-secondary/10 via-secondary/5 to-emerald-500/10" />
-              <div className="absolute inset-0 border border-secondary/15 rounded-3xl" />
-              <div className="relative p-10 md:p-16">
-                <div className="flex flex-col lg:flex-row items-center gap-10">
-                  <div className="flex-1 text-center lg:text-left">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/15 border border-secondary/25 mb-4">
-                      <Percent className="w-3.5 h-3.5 text-secondary" />
-                      <span className="text-[10px] font-semibold text-secondary uppercase tracking-wider">Volume Discount</span>
-                    </div>
-                    <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
-                      Need Multiple Services?
-                    </h2>
-                    <p className="text-white/50 max-w-lg mb-2">
-                      Bundle estimating, drafting, fabrication, and installation into one project — and save 15–25% compared to ordering separately.
-                    </p>
-                    <p className="text-sm text-secondary/70 font-medium">
-                      Talk to our sales team to build a custom package for your project.
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-3">
-                    <Link
-                      href="/meeting"
-                      className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-secondary text-[#0a200a] font-bold text-sm hover:bg-secondary/90 transition-all hover:scale-105 shadow-lg shadow-secondary/20"
-                    >
-                      <CalendarDays className="w-4 h-4" />
-                      Get a Custom Quote
-                    </Link>
-                    <a
-                      href="tel:+15125476984"
-                      className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-full bg-white/[0.06] border border-white/[0.1] text-white font-semibold text-sm hover:bg-white/[0.1] transition-all"
-                    >
-                      <Phone className="w-4 h-4" />
-                      (512) 547-6984
-                    </a>
-                  </div>
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="relative rounded-2xl overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-r from-secondary/8 via-secondary/4 to-emerald-500/8" />
+              <div className="absolute inset-0 border border-secondary/15 rounded-2xl" />
+              <div className="relative p-8 md:p-12 flex flex-col md:flex-row items-center gap-8">
+                <div className="flex-1">
+                  <h3 className="text-2xl font-display font-bold text-white mb-2">
+                    Have a skill to sell?
+                  </h3>
+                  <p className="text-sm text-white/40">
+                    Join the Bidally network as a millwork professional. Create your profile, showcase your work, and start earning.
+                  </p>
                 </div>
+                <Link
+                  href="/millwork-estimator"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-secondary text-[#0a200a] font-semibold text-sm hover:bg-secondary/90 transition-all hover:scale-105 flex-shrink-0"
+                >
+                  <HardHat className="w-4 h-4" />
+                  Become a Seller
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t border-white/[0.04] bg-white/[0.01]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Sparkles className="w-4 h-4 text-secondary" />
-                <span className="text-sm text-white/40">
-                  Are you a millwork professional looking for work?
-                </span>
-              </div>
-              <Link
-                href="/millwork-estimator"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-secondary hover:text-secondary/80 transition-colors"
-              >
-                <HardHat className="w-4 h-4" />
-                Join Our Provider Network
-                <ArrowRight className="w-4 h-4" />
-              </Link>
             </div>
           </div>
         </div>
