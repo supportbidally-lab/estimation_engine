@@ -8,6 +8,7 @@ import {
   DollarSign, ArrowRight, Sparkles, Zap, Gift, Users, CalendarDays, Code2,
   HardHat, Store,
 } from "lucide-react";
+import { BidallyLogoMark } from "./BidallyLogo";
 
 const takeoffServices = [
   {
@@ -138,10 +139,7 @@ export function Header() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-[72px] items-center justify-between">
           <Link href="/" className="flex items-center gap-3.5 hover:opacity-90 transition-opacity group">
-            <div className="relative flex h-11 w-11 items-center justify-center rounded-lg gold-gradient font-display font-bold text-primary text-lg shadow-lg shadow-secondary/25 group-hover:shadow-secondary/40 transition-shadow">
-              B
-              <div className="absolute inset-0 rounded-lg border border-white/20" />
-            </div>
+            <BidallyLogoMark size={44} className="shadow-lg shadow-secondary/25 group-hover:shadow-secondary/40 transition-shadow rounded-[10px]" />
             <div className="flex flex-col">
               <span className="font-display text-[17px] font-bold text-white leading-none tracking-wide">
                 Bid<span className="text-secondary">ally</span> <span className="text-secondary font-normal italic">AI</span>

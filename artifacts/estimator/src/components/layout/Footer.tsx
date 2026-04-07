@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Phone, Mail, MapPin, ExternalLink, Shield, Award } from "lucide-react";
 import { Disclaimer } from "@/components/ui/Disclaimer";
+import { BidallyLogoMark } from "./BidallyLogo";
 
 export function Footer() {
   return (
@@ -11,9 +12,7 @@ export function Footer() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 md:gap-8">
             <div className="md:col-span-1 space-y-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg gold-gradient font-display font-bold text-primary text-base shadow-lg shadow-secondary/20">
-                  B
-                </div>
+                <BidallyLogoMark size={40} />
                 <div>
                   <div className="font-display text-sm font-bold text-white">
                     Bid<span className="text-secondary">ally</span> <span className="text-secondary font-normal italic">AI</span>
