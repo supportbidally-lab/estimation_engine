@@ -16,7 +16,7 @@ router.post("/generate", async (req, res): Promise<void> => {
     const awiMult = Number(params.awiMult || 1.0);
     const schedMult = Number(params.schedMult || 1.0);
 
-    const estimate = calcEstimate(scope, detailMult, awiMult, schedMult);
+    const estimate = calcEstimate(scope, detailMult, awiMult, schedMult, projectInfo);
     const excelB64 = await buildExcel(scope, projectInfo, params, estimate);
     const pdfB64 = await buildPdf(scope, projectInfo, params, estimate);
 

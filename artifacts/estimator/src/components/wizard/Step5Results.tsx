@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Button, Card, CardContent } from "@/components/ui";
-import { ArrowLeft, Download, Mail, Loader2, CheckCircle, FileText, Table, Send, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, AlertTriangle, Info } from "lucide-react";
+import { ArrowLeft, Download, Mail, Loader2, CheckCircle, FileText, Table, Send, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, AlertTriangle, Info, DollarSign, Wrench, Package, TrendingUp } from "lucide-react";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { WaitingAnimation } from "./WaitingAnimation";
 import { useToast } from "@/hooks/use-toast";
@@ -14,7 +14,10 @@ import {
   type EstimateResult,
   type RfiItem,
   type RiskItem,
-  type ProjectReport
+  type ProjectReport,
+  type CostSummary,
+  type CostLineItem,
+  type CategoryCost,
 } from "@workspace/api-client-react";
 
 type DeliverableType = "takeoff" | "scope" | "rfi" | "project-report" | "estimation" | "risk-analysis";
@@ -170,8 +173,12 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
   const rfiCountHigh = rfis.filter((r) => r.priority === "High").length;
   const riskCountCritHigh = risks.filter((r) => r.severity === "Critical" || r.severity === "High").length;
 
+  const costBreakdown = estimate.costBreakdown;
+  const costLineItems = estimate.lineItems || [];
+
   const tabs = [
     { key: "overview", label: "Overview", icon: <BarChart3 className="w-4 h-4" /> },
+    { key: "costBreakdown", label: "Cost Breakdown", icon: <DollarSign className="w-4 h-4" /> },
     { key: "rfis", label: `RFIs (${rfis.length})`, icon: <MessageSquareWarning className="w-4 h-4" /> },
     { key: "risks", label: `Risks (${risks.length})`, icon: <ShieldAlert className="w-4 h-4" /> },
     { key: "downloads", label: "Downloads", icon: <Download className="w-4 h-4" /> },
@@ -187,20 +194,52 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
         <p className="text-muted-foreground text-lg">Six AI-powered reports generated from your drawings. Download, review, and submit for a binding quote.</p>
       </div>
 
-      <div className="navy-gradient rounded-2xl p-8 md:p-12 text-center text-white shadow-2xl relative overflow-hidden">
+      <div className="navy-gradient rounded-2xl p-8 md:p-12 text-white shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-80 h-80 bg-secondary/[0.06] rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
         <div className="absolute bottom-0 left-0 w-60 h-60 bg-secondary/[0.04] rounded-full blur-3xl translate-y-1/2 -translate-x-1/4" />
         <div className="relative z-10">
-          <div className="text-[10px] font-mono text-white/40 uppercase tracking-[0.3em] mb-6">Ballpark Estimate — Indicative Only</div>
-          <div className="text-5xl md:text-7xl font-display font-bold text-gold-gradient mb-4 tracking-tight">
-            ${estimate.priceLow.toLocaleString()} &ndash; ${estimate.priceHigh.toLocaleString()}
+          <div className="text-center">
+            <div className="text-[10px] font-mono text-white/40 uppercase tracking-[0.3em] mb-6">RS Means-Calibrated Cost Estimate</div>
+            <div className="text-5xl md:text-7xl font-display font-bold text-gold-gradient mb-2 tracking-tight">
+              ${estimate.priceLow.toLocaleString()} &ndash; ${estimate.priceHigh.toLocaleString()}
+            </div>
+            {estimate.costBreakdown && (
+              <div className="text-sm text-white/50 font-mono mb-6">
+                Base: ${estimate.costBreakdown.grandTotal.toLocaleString()} | {estimate.costBreakdown.totalLaborHours.toLocaleString()} labor hours
+              </div>
+            )}
           </div>
-          <div className="text-lg text-white/60 font-mono mb-8">{estimate.totalHoursLow}&ndash;{estimate.totalHoursHigh} hours</div>
+
+          {estimate.costBreakdown && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 mb-6">
+              <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
+                <Package className="w-5 h-5 text-secondary mx-auto mb-2" />
+                <div className="text-lg font-bold text-white font-mono">${estimate.costBreakdown.totalMaterialCost.toLocaleString()}</div>
+                <div className="text-[10px] text-white/40 uppercase tracking-wider mt-1">Materials</div>
+              </div>
+              <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
+                <Wrench className="w-5 h-5 text-secondary mx-auto mb-2" />
+                <div className="text-lg font-bold text-white font-mono">${estimate.costBreakdown.totalLaborCost.toLocaleString()}</div>
+                <div className="text-[10px] text-white/40 uppercase tracking-wider mt-1">Labor</div>
+              </div>
+              <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
+                <TrendingUp className="w-5 h-5 text-secondary mx-auto mb-2" />
+                <div className="text-lg font-bold text-white font-mono">${(estimate.costBreakdown.overheadCost + estimate.costBreakdown.profitCost).toLocaleString()}</div>
+                <div className="text-[10px] text-white/40 uppercase tracking-wider mt-1">OH & Profit</div>
+              </div>
+              <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
+                <ShieldAlert className="w-5 h-5 text-secondary mx-auto mb-2" />
+                <div className="text-lg font-bold text-white font-mono">${(estimate.costBreakdown.contingencyCost + estimate.costBreakdown.totalWasteCost).toLocaleString()}</div>
+                <div className="text-[10px] text-white/40 uppercase tracking-wider mt-1">Contingency & Waste</div>
+              </div>
+            </div>
+          )}
+
           <div className="divider-gold max-w-sm mx-auto mb-6" />
           <div className="flex flex-wrap items-center justify-center gap-4 mb-4">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] text-white/70 text-xs font-mono">
               <ClipboardList className="w-3.5 h-3.5 text-secondary" />
-              {scopeData?.totalItems || 0} Scope Items
+              {estimate.costBreakdown?.totalItems || scopeData?.totalItems || 0} Costed Items
             </div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] text-white/70 text-xs font-mono">
               <MessageSquareWarning className="w-3.5 h-3.5 text-secondary" />
@@ -221,9 +260,9 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
             <div className="flex items-start gap-2.5">
               <Info className="w-4 h-4 text-secondary/70 shrink-0 mt-0.5" />
               <p className="text-[11px] text-white/50 leading-relaxed">
-                <span className="font-semibold text-secondary/80">AI-Assisted Estimate</span> — These figures are generated by Bidally AI as an intelligent starting point.
-                For a bid-ready estimate, always have your qualified estimator verify scope, quantities, and pricing.
-                <span className="font-medium text-white/60"> AI + human expertise = winning bids.</span>
+                <span className="font-semibold text-secondary/80">Data-Driven Estimate</span> — Costs derived from RS Means-calibrated millwork pricing database with auto-selected measurement units (EA, LF, SF, CF).
+                Material + labor + waste calculated per line item.
+                <span className="font-medium text-white/60"> Verify with your team before final submission.</span>
               </p>
             </div>
           </div>
@@ -333,6 +372,173 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
                 </ul>
               </CardContent>
             </Card>
+          )}
+        </div>
+      )}
+
+      {activeTab === "costBreakdown" && costBreakdown && (
+        <div className="space-y-6 animate-fade-up">
+          <Card className="border-secondary/20 overflow-hidden">
+            <div className="h-1 w-full gold-gradient" />
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-gold-dim">
+                <DollarSign className="w-3.5 h-3.5" />
+                Cost Buildup Summary
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-primary">Direct Costs</h4>
+                  <div className="space-y-1">
+                    {[
+                      { label: "Materials", value: costBreakdown.totalMaterialCost },
+                      { label: "Labor (Shop + Field + Finish)", value: costBreakdown.totalLaborCost },
+                      { label: "Waste Allowance", value: costBreakdown.totalWasteCost },
+                    ].map((row, i) => (
+                      <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm">
+                        <span className="text-muted-foreground">{row.label}</span>
+                        <span className="font-mono font-semibold text-primary">${row.value.toLocaleString()}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between items-center py-2 px-3 rounded bg-secondary/10 border border-secondary/20 text-sm font-bold">
+                      <span className="text-primary">Subtotal</span>
+                      <span className="font-mono text-primary">${costBreakdown.subtotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-primary">Markups & Adjustments</h4>
+                  <div className="space-y-1">
+                    {[
+                      { label: `Overhead (${costBreakdown.overheadPct}%)`, value: costBreakdown.overheadCost },
+                      { label: `Profit (${costBreakdown.profitPct}%)`, value: costBreakdown.profitCost },
+                      { label: `Contingency (${costBreakdown.contingencyPct}%)`, value: costBreakdown.contingencyCost },
+                    ].map((row, i) => (
+                      <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm">
+                        <span className="text-muted-foreground">{row.label}</span>
+                        <span className="font-mono font-semibold text-primary">${row.value.toLocaleString()}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between items-center py-2 px-3 rounded bg-emerald-50 border border-emerald-200 text-sm font-bold">
+                      <span className="text-emerald-800">Grand Total</span>
+                      <span className="font-mono text-emerald-800">${costBreakdown.grandTotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/60">
+            <CardContent className="p-6 space-y-4">
+              <h3 className="font-display font-bold text-primary flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-secondary" />
+                Cost by Category
+              </h3>
+              <div className="space-y-2">
+                {costBreakdown.categoryBreakdown.map((cat: CategoryCost, i: number) => (
+                  <div key={i} className="space-y-1">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="font-medium text-primary">{cat.category} <span className="text-muted-foreground font-normal">({cat.itemCount} items)</span></span>
+                      <div className="flex items-center gap-4">
+                        <span className="text-xs text-muted-foreground font-mono">Mat: ${cat.materialCost.toLocaleString()} | Lab: ${cat.laborCost.toLocaleString()}</span>
+                        <span className="font-mono font-bold text-primary w-24 text-right">${cat.totalCost.toLocaleString()}</span>
+                        <span className="text-xs text-muted-foreground font-mono w-12 text-right">{cat.percentage}%</span>
+                      </div>
+                    </div>
+                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-secondary/60 rounded-full transition-all" style={{ width: `${Math.min(cat.percentage, 100)}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/60">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display font-bold text-primary flex items-center gap-2">
+                  <Calculator className="w-4 h-4 text-secondary" />
+                  Labor Hours Breakdown
+                </h3>
+                <div className="text-sm font-mono text-muted-foreground">
+                  Total: <span className="font-bold text-primary">{costBreakdown.totalLaborHours.toLocaleString()} hrs</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="p-4 rounded-xl bg-muted/50 text-center">
+                  <div className="text-lg font-bold font-mono text-primary">{costBreakdown.totalShopHours.toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground mt-1">Shop Hours</div>
+                </div>
+                <div className="p-4 rounded-xl bg-muted/50 text-center">
+                  <div className="text-lg font-bold font-mono text-primary">{costBreakdown.totalFieldHours.toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground mt-1">Field Hours</div>
+                </div>
+                <div className="p-4 rounded-xl bg-muted/50 text-center">
+                  <div className="text-lg font-bold font-mono text-primary">{costBreakdown.totalFinishHours.toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground mt-1">Finish Hours</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {costLineItems.length > 0 && (
+            <Card className="border-border/60">
+              <CardContent className="p-6 space-y-4">
+                <h3 className="font-display font-bold text-primary flex items-center gap-2">
+                  <Table className="w-4 h-4 text-secondary" />
+                  Line Item Detail ({costLineItems.length} items)
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Item</th>
+                        <th className="text-left py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Room</th>
+                        <th className="text-center py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Qty</th>
+                        <th className="text-center py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Unit</th>
+                        <th className="text-right py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Material</th>
+                        <th className="text-right py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Labor</th>
+                        <th className="text-right py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Total</th>
+                        <th className="text-center py-2 px-2 text-xs font-mono text-muted-foreground uppercase">Match</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {costLineItems.map((item: CostLineItem, i: number) => (
+                        <tr key={i} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
+                          <td className="py-2.5 px-2 max-w-[200px]">
+                            <div className="font-medium text-primary truncate" title={item.itemName}>{item.itemName.slice(0, 60)}{item.itemName.length > 60 ? "..." : ""}</div>
+                            <div className="text-[10px] text-muted-foreground">{item.category}</div>
+                          </td>
+                          <td className="py-2.5 px-2 text-muted-foreground text-xs">{item.room}</td>
+                          <td className="py-2.5 px-2 text-center font-mono text-primary">{item.quantity}</td>
+                          <td className="py-2.5 px-2 text-center">
+                            <span className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono font-bold text-primary">{item.unit}</span>
+                          </td>
+                          <td className="py-2.5 px-2 text-right font-mono text-muted-foreground">${item.materialCostTotal.toLocaleString()}</td>
+                          <td className="py-2.5 px-2 text-right font-mono text-muted-foreground">${item.totalLaborCost.toLocaleString()}</td>
+                          <td className="py-2.5 px-2 text-right font-mono font-bold text-primary">${item.lineTotalCost.toLocaleString()}</td>
+                          <td className="py-2.5 px-2 text-center">
+                            <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
+                              item.matchConfidence === "exact" ? "bg-emerald-50 text-emerald-700" :
+                              item.matchConfidence === "category" ? "bg-amber-50 text-amber-700" :
+                              "bg-red-50 text-red-700"
+                            }`}>{item.matchConfidence}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {estimate.methodology && (
+            <div className="flex items-start gap-2.5 p-4 rounded-xl bg-muted/30 border border-border/60">
+              <Info className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
+              <p className="text-xs text-muted-foreground leading-relaxed">{estimate.methodology}</p>
+            </div>
           )}
         </div>
       )}

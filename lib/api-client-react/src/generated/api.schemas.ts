@@ -121,6 +121,64 @@ export interface EstimateParams {
   software?: string;
 }
 
+export interface CostLineItem {
+  itemName: string;
+  category: string;
+  matchedCostEntry: string | null;
+  matchConfidence: "exact" | "category" | "fallback";
+  unit: string;
+  quantity: number;
+  materialCostPerUnit: number;
+  materialCostTotal: number;
+  shopLaborHours: number;
+  fieldLaborHours: number;
+  finishLaborHours: number;
+  totalLaborHours: number;
+  shopLaborCost: number;
+  fieldLaborCost: number;
+  finishLaborCost: number;
+  totalLaborCost: number;
+  wasteCost: number;
+  lineTotalCost: number;
+  notes: string;
+  room: string;
+  level: string;
+  drawingRefs: string[];
+  complexityRating: string;
+}
+
+export interface CategoryCost {
+  category: string;
+  itemCount: number;
+  materialCost: number;
+  laborCost: number;
+  totalCost: number;
+  percentage: number;
+}
+
+export interface CostSummary {
+  totalMaterialCost: number;
+  totalLaborCost: number;
+  totalWasteCost: number;
+  subtotal: number;
+  overheadPct: number;
+  overheadCost: number;
+  profitPct: number;
+  profitCost: number;
+  contingencyPct: number;
+  contingencyCost: number;
+  grandTotal: number;
+  priceLow: number;
+  priceHigh: number;
+  totalShopHours: number;
+  totalFieldHours: number;
+  totalFinishHours: number;
+  totalLaborHours: number;
+  totalItems: number;
+  categoryBreakdown: CategoryCost[];
+  unitBreakdown: { unit: string; count: number; totalCost: number }[];
+}
+
 export interface EstimateResult {
   baseHours: number;
   adjustedHours: number;
@@ -132,6 +190,9 @@ export interface EstimateResult {
   priceHigh: number;
   rateLow: number;
   rateHigh: number;
+  costBreakdown?: CostSummary;
+  lineItems?: CostLineItem[];
+  methodology?: string;
 }
 
 export interface AnalyseRequest {
