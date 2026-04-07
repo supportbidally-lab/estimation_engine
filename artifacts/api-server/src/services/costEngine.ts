@@ -53,11 +53,46 @@ export interface CostEstimateResult {
   methodology: string;
 }
 
+export interface IndirectCostItem {
+  label: string;
+  code: string;
+  basisLabel: string;
+  rate: number;
+  cost: number;
+}
+
 export interface CostSummary {
   totalMaterialCost: number;
   totalLaborCost: number;
   totalWasteCost: number;
   subtotal: number;
+
+  salesTaxPct: number;
+  salesTaxCost: number;
+  transportPct: number;
+  transportCost: number;
+  equipmentPct: number;
+  equipmentCost: number;
+  supervisionPct: number;
+  supervisionCost: number;
+  engineeringPct: number;
+  engineeringCost: number;
+  permitsPct: number;
+  permitsCost: number;
+  insurancePct: number;
+  insuranceCost: number;
+  bondPct: number;
+  bondCost: number;
+  mobilizationCost: number;
+  fuelSurchargePct: number;
+  fuelSurchargeCost: number;
+  cleanupCost: number;
+  dumpsterCost: number;
+  escalationPct: number;
+  escalationCost: number;
+  totalIndirectCost: number;
+  indirectCostItems: IndirectCostItem[];
+
   overheadPct: number;
   overheadCost: number;
   profitPct: number;
@@ -193,6 +228,19 @@ export function calculateDetailedCost(
     overheadPct?: number;
     profitPct?: number;
     contingencyPct?: number;
+    salesTaxPct?: number;
+    transportPct?: number;
+    equipmentPct?: number;
+    supervisionPct?: number;
+    engineeringPct?: number;
+    permitsPct?: number;
+    insurancePct?: number;
+    bondPct?: number;
+    mobilizationFlat?: number;
+    fuelSurchargePct?: number;
+    cleanupFlat?: number;
+    dumpsterFlat?: number;
+    escalationPct?: number;
   } = {}
 ): CostEstimateResult {
   const {
@@ -203,6 +251,19 @@ export function calculateDetailedCost(
     overheadPct = 12,
     profitPct = 10,
     contingencyPct = 5,
+    salesTaxPct = 8.25,
+    transportPct = 3.5,
+    equipmentPct = 2.0,
+    supervisionPct = 6.0,
+    engineeringPct = 4.0,
+    permitsPct = 1.5,
+    insurancePct = 2.5,
+    bondPct = 1.5,
+    mobilizationFlat = 1500,
+    fuelSurchargePct = 1.5,
+    cleanupFlat = 750,
+    dumpsterFlat = 850,
+    escalationPct = 3.0,
   } = options;
 
   const laborRates = getLaborRate(location, unionLabor, prevailingWage);
@@ -298,10 +359,46 @@ export function calculateDetailedCost(
   const totalWaste = roundTo2(lineItems.reduce((s, i) => s + i.wasteCost, 0));
   const subtotal = roundTo2(totalMaterial + totalLabor + totalWaste);
 
-  const overheadCost = roundTo2(subtotal * (overheadPct / 100));
-  const profitCost = roundTo2(subtotal * (profitPct / 100));
-  const contingencyCost = roundTo2(subtotal * (contingencyPct / 100));
-  const grandTotal = roundTo50(subtotal + overheadCost + profitCost + contingencyCost);
+  const salesTaxCost = roundTo2(totalMaterial * (salesTaxPct / 100));
+  const transportCost = roundTo2(totalMaterial * (transportPct / 100));
+  const equipmentCost = roundTo2(totalLabor * (equipmentPct / 100));
+  const supervisionCost = roundTo2(totalLabor * (supervisionPct / 100));
+  const engineeringCost = roundTo2(subtotal * (engineeringPct / 100));
+  const permitCost = roundTo2(subtotal * (permitsPct / 100));
+  const insuranceCost = roundTo2(subtotal * (insurancePct / 100));
+  const fuelSurchargeCost = roundTo2(totalMaterial * (fuelSurchargePct / 100));
+  const escalationCost = roundTo2(totalMaterial * (escalationPct / 100));
+
+  const indirectCostItems: IndirectCostItem[] = [
+    { label: "Sales Tax", code: "TAX", basisLabel: "on Materials", rate: salesTaxPct, cost: salesTaxCost },
+    { label: "Transportation & Delivery", code: "TRANS", basisLabel: "on Materials", rate: transportPct, cost: transportCost },
+    { label: "Equipment & Small Tools", code: "EQUIP", basisLabel: "on Labor", rate: equipmentPct, cost: equipmentCost },
+    { label: "Supervision & PM", code: "SUPER", basisLabel: "on Labor", rate: supervisionPct, cost: supervisionCost },
+    { label: "Engineering & Shop Drawings", code: "ENG", basisLabel: "on Subtotal", rate: engineeringPct, cost: engineeringCost },
+    { label: "Permits & Fees", code: "PERMIT", basisLabel: "on Subtotal", rate: permitsPct, cost: permitCost },
+    { label: "Insurance (GL & Builder's Risk)", code: "INS", basisLabel: "on Subtotal", rate: insurancePct, cost: insuranceCost },
+    { label: "Fuel Surcharge", code: "FUEL", basisLabel: "on Materials", rate: fuelSurchargePct, cost: fuelSurchargeCost },
+    { label: "Material Escalation", code: "ESC", basisLabel: "on Materials", rate: escalationPct, cost: escalationCost },
+    { label: "Mobilization / Demobilization", code: "MOB", basisLabel: "Flat", rate: 0, cost: roundTo2(mobilizationFlat) },
+    { label: "Site Cleanup & Protection", code: "CLEAN", basisLabel: "Flat", rate: 0, cost: roundTo2(cleanupFlat) },
+    { label: "Dumpster & Disposal", code: "DUMP", basisLabel: "Flat", rate: 0, cost: roundTo2(dumpsterFlat) },
+  ];
+
+  const totalIndirectCost = roundTo2(indirectCostItems.reduce((s, i) => s + i.cost, 0));
+
+  const bondBasis = roundTo2(subtotal + totalIndirectCost);
+  const bondCost = roundTo2(bondBasis * (bondPct / 100));
+  indirectCostItems.push(
+    { label: "Performance & Payment Bond", code: "BOND", basisLabel: "on Direct+Indirect", rate: bondPct, cost: bondCost }
+  );
+  const totalIndirectWithBond = roundTo2(totalIndirectCost + bondCost);
+
+  const costBeforeMarkup = roundTo2(subtotal + totalIndirectWithBond);
+
+  const overheadCost = roundTo2(costBeforeMarkup * (overheadPct / 100));
+  const profitCost = roundTo2(costBeforeMarkup * (profitPct / 100));
+  const contingencyCost = roundTo2(costBeforeMarkup * (contingencyPct / 100));
+  const grandTotal = roundTo50(costBeforeMarkup + overheadCost + profitCost + contingencyCost);
 
   const priceLow = roundTo50(grandTotal * 0.90);
   const priceHigh = roundTo50(grandTotal * 1.12);
@@ -350,6 +447,33 @@ export function calculateDetailedCost(
       totalLaborCost: totalLabor,
       totalWasteCost: totalWaste,
       subtotal,
+
+      salesTaxPct,
+      salesTaxCost,
+      transportPct,
+      transportCost,
+      equipmentPct,
+      equipmentCost,
+      supervisionPct,
+      supervisionCost,
+      engineeringPct,
+      engineeringCost,
+      permitsPct,
+      permitsCost: permitCost,
+      insurancePct,
+      insuranceCost,
+      bondPct,
+      bondCost,
+      mobilizationCost: roundTo2(mobilizationFlat),
+      fuelSurchargePct,
+      fuelSurchargeCost,
+      cleanupCost: roundTo2(cleanupFlat),
+      dumpsterCost: roundTo2(dumpsterFlat),
+      escalationPct,
+      escalationCost,
+      totalIndirectCost: totalIndirectWithBond,
+      indirectCostItems,
+
       overheadPct,
       overheadCost,
       profitPct,
@@ -371,6 +495,10 @@ export function calculateDetailedCost(
       `AWI Grade: ${awiGrade}. Labor rates: Shop $${laborRates.shopRate}/hr, Field $${laborRates.fieldRate}/hr (${location}). ` +
       `Measurement units automatically selected per item type (EA, LF, SF, CF). ` +
       `${unionLabor ? "Union labor rates applied. " : ""}${prevailingWage ? "Prevailing wage applied. " : ""}` +
+      `Includes 13 indirect cost categories: sales tax (${salesTaxPct}%), transport (${transportPct}%), ` +
+      `equipment (${equipmentPct}%), supervision (${supervisionPct}%), engineering (${engineeringPct}%), ` +
+      `permits (${permitsPct}%), insurance (${insurancePct}%), bond (${bondPct}%), fuel surcharge (${fuelSurchargePct}%), ` +
+      `material escalation (${escalationPct}%), mobilization ($${mobilizationFlat}), cleanup ($${cleanupFlat}), dumpster ($${dumpsterFlat}). ` +
       `Overhead: ${overheadPct}%, Profit: ${profitPct}%, Contingency: ${contingencyPct}%.`,
   };
 }

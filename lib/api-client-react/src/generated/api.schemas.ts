@@ -156,11 +156,46 @@ export interface CategoryCost {
   percentage: number;
 }
 
+export interface IndirectCostItem {
+  label: string;
+  code: string;
+  basisLabel: string;
+  rate: number;
+  cost: number;
+}
+
 export interface CostSummary {
   totalMaterialCost: number;
   totalLaborCost: number;
   totalWasteCost: number;
   subtotal: number;
+
+  salesTaxPct: number;
+  salesTaxCost: number;
+  transportPct: number;
+  transportCost: number;
+  equipmentPct: number;
+  equipmentCost: number;
+  supervisionPct: number;
+  supervisionCost: number;
+  engineeringPct: number;
+  engineeringCost: number;
+  permitsPct: number;
+  permitsCost: number;
+  insurancePct: number;
+  insuranceCost: number;
+  bondPct: number;
+  bondCost: number;
+  mobilizationCost: number;
+  fuelSurchargePct: number;
+  fuelSurchargeCost: number;
+  cleanupCost: number;
+  dumpsterCost: number;
+  escalationPct: number;
+  escalationCost: number;
+  totalIndirectCost: number;
+  indirectCostItems: IndirectCostItem[];
+
   overheadPct: number;
   overheadCost: number;
   profitPct: number;

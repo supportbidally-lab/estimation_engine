@@ -18,6 +18,7 @@ import {
   type CostSummary,
   type CostLineItem,
   type CategoryCost,
+  type IndirectCostItem,
 } from "@workspace/api-client-react";
 
 type DeliverableType = "takeoff" | "scope" | "rfi" | "project-report" | "estimation" | "risk-analysis";
@@ -211,7 +212,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
           </div>
 
           {estimate.costBreakdown && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6 mb-6">
               <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
                 <Package className="w-5 h-5 text-secondary mx-auto mb-2" />
                 <div className="text-lg font-bold text-white font-mono">${estimate.costBreakdown.totalMaterialCost.toLocaleString()}</div>
@@ -221,6 +222,11 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
                 <Wrench className="w-5 h-5 text-secondary mx-auto mb-2" />
                 <div className="text-lg font-bold text-white font-mono">${estimate.costBreakdown.totalLaborCost.toLocaleString()}</div>
                 <div className="text-[10px] text-white/40 uppercase tracking-wider mt-1">Labor</div>
+              </div>
+              <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
+                <AlertTriangle className="w-5 h-5 text-secondary mx-auto mb-2" />
+                <div className="text-lg font-bold text-white font-mono">${estimate.costBreakdown.totalIndirectCost.toLocaleString()}</div>
+                <div className="text-[10px] text-white/40 uppercase tracking-wider mt-1">Indirect Costs</div>
               </div>
               <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] p-4 text-center">
                 <TrendingUp className="w-5 h-5 text-secondary mx-auto mb-2" />
@@ -261,7 +267,7 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
               <Info className="w-4 h-4 text-secondary/70 shrink-0 mt-0.5" />
               <p className="text-[11px] text-white/50 leading-relaxed">
                 <span className="font-semibold text-secondary/80">Data-Driven Estimate</span> — Costs derived from RS Means-calibrated millwork pricing database with auto-selected measurement units (EA, LF, SF, CF).
-                Material + labor + waste calculated per line item.
+                Includes 13 indirect cost categories: tax, transport, equipment, supervision, engineering, permits, insurance, bond, fuel, escalation, mobilization, cleanup, and disposal.
                 <span className="font-medium text-white/60"> Verify with your team before final submission.</span>
               </p>
             </div>
@@ -380,50 +386,88 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
         <div className="space-y-6 animate-fade-up">
           <Card className="border-secondary/20 overflow-hidden">
             <div className="h-1 w-full gold-gradient" />
-            <CardContent className="p-6 space-y-4">
+            <CardContent className="p-6 space-y-5">
               <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-gold-dim">
                 <DollarSign className="w-3.5 h-3.5" />
                 Cost Buildup Summary
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-primary flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  Direct Costs
+                </h4>
+                <div className="space-y-1">
+                  {[
+                    { label: "Materials", value: costBreakdown.totalMaterialCost },
+                    { label: "Labor (Shop + Field + Finish)", value: costBreakdown.totalLaborCost },
+                    { label: "Waste Allowance", value: costBreakdown.totalWasteCost },
+                  ].map((row, i) => (
+                    <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm">
+                      <span className="text-muted-foreground">{row.label}</span>
+                      <span className="font-mono font-semibold text-primary">${row.value.toLocaleString()}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between items-center py-2 px-3 rounded bg-secondary/10 border border-secondary/20 text-sm font-bold">
+                    <span className="text-primary">Direct Cost Subtotal</span>
+                    <span className="font-mono text-primary">${costBreakdown.subtotal.toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+
+              {costBreakdown.indirectCostItems && costBreakdown.indirectCostItems.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-primary">Direct Costs</h4>
+                  <h4 className="text-sm font-semibold text-primary flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                    Indirect Costs
+                  </h4>
                   <div className="space-y-1">
-                    {[
-                      { label: "Materials", value: costBreakdown.totalMaterialCost },
-                      { label: "Labor (Shop + Field + Finish)", value: costBreakdown.totalLaborCost },
-                      { label: "Waste Allowance", value: costBreakdown.totalWasteCost },
-                    ].map((row, i) => (
-                      <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm">
-                        <span className="text-muted-foreground">{row.label}</span>
-                        <span className="font-mono font-semibold text-primary">${row.value.toLocaleString()}</span>
+                    {costBreakdown.indirectCostItems.map((item: IndirectCostItem, i: number) => (
+                      <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm group">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground/70 uppercase">{item.code}</span>
+                          <span className="text-muted-foreground">{item.label}</span>
+                          <span className="text-[10px] text-muted-foreground/50 hidden group-hover:inline">
+                            {item.rate > 0 ? `${item.rate}% ${item.basisLabel}` : item.basisLabel}
+                          </span>
+                        </div>
+                        <span className="font-mono font-semibold text-primary">${item.cost.toLocaleString()}</span>
                       </div>
                     ))}
-                    <div className="flex justify-between items-center py-2 px-3 rounded bg-secondary/10 border border-secondary/20 text-sm font-bold">
-                      <span className="text-primary">Subtotal</span>
-                      <span className="font-mono text-primary">${costBreakdown.subtotal.toLocaleString()}</span>
+                    <div className="flex justify-between items-center py-2 px-3 rounded bg-amber-50 border border-amber-200 text-sm font-bold">
+                      <span className="text-amber-800">Total Indirect Costs</span>
+                      <span className="font-mono text-amber-800">${costBreakdown.totalIndirectCost.toLocaleString()}</span>
                     </div>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-primary">Markups & Adjustments</h4>
-                  <div className="space-y-1">
-                    {[
-                      { label: `Overhead (${costBreakdown.overheadPct}%)`, value: costBreakdown.overheadCost },
-                      { label: `Profit (${costBreakdown.profitPct}%)`, value: costBreakdown.profitCost },
-                      { label: `Contingency (${costBreakdown.contingencyPct}%)`, value: costBreakdown.contingencyCost },
-                    ].map((row, i) => (
-                      <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm">
-                        <span className="text-muted-foreground">{row.label}</span>
-                        <span className="font-mono font-semibold text-primary">${row.value.toLocaleString()}</span>
-                      </div>
-                    ))}
-                    <div className="flex justify-between items-center py-2 px-3 rounded bg-emerald-50 border border-emerald-200 text-sm font-bold">
-                      <span className="text-emerald-800">Grand Total</span>
-                      <span className="font-mono text-emerald-800">${costBreakdown.grandTotal.toLocaleString()}</span>
+              )}
+
+              <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-primary flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
+                  Markups & Adjustments
+                </h4>
+                <div className="space-y-1">
+                  {[
+                    { label: `Overhead (${costBreakdown.overheadPct}%)`, value: costBreakdown.overheadCost },
+                    { label: `Profit (${costBreakdown.profitPct}%)`, value: costBreakdown.profitCost },
+                    { label: `Contingency (${costBreakdown.contingencyPct}%)`, value: costBreakdown.contingencyCost },
+                  ].map((row, i) => (
+                    <div key={i} className="flex justify-between items-center py-1.5 px-3 rounded bg-muted/30 text-sm">
+                      <span className="text-muted-foreground">{row.label}</span>
+                      <span className="font-mono font-semibold text-primary">${row.value.toLocaleString()}</span>
                     </div>
-                  </div>
+                  ))}
                 </div>
+              </div>
+
+              <div className="flex justify-between items-center py-3 px-4 rounded-lg bg-emerald-50 border-2 border-emerald-300 text-base font-bold">
+                <span className="text-emerald-800">Grand Total</span>
+                <span className="font-mono text-emerald-800 text-lg">${costBreakdown.grandTotal.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between items-center text-xs text-muted-foreground px-1">
+                <span>Bid Range: ${costBreakdown.priceLow.toLocaleString()} — ${costBreakdown.priceHigh.toLocaleString()}</span>
+                <span>{costBreakdown.totalItems} line items</span>
               </div>
             </CardContent>
           </Card>
