@@ -11,7 +11,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 500
 const uploadSessions = new Map<string, {
   archFiles: { name: string; type: string; size: number; data: string }[];
   sampleFiles: { name: string; type: string; size: number; data: string }[];
-  pendingChunks: Map<string, { chunks: string[]; totalParts: number; name: string; type: string; field: string }>;
+  pendingChunks: Map<string, { buffers: (Buffer | null)[]; totalParts: number; name: string; type: string; field: string }>;
   createdAt: number;
 }>();
 
@@ -862,25 +862,24 @@ router.post("/analyse/upload-chunk", (req, res): void => {
 
       const partIdx = parseInt(partIndex, 10);
       const total = parseInt(totalParts, 10);
-      const chunkB64 = req.file.buffer.toString("base64");
 
       if (total > 1) {
         const fileKey = `${field}:${fileName}`;
         let pending = session.pendingChunks.get(fileKey);
         if (!pending) {
-          pending = { chunks: new Array(total).fill(""), totalParts: total, name: fileName, type: req.file.mimetype, field };
+          pending = { buffers: new Array(total).fill(null), totalParts: total, name: fileName, type: req.file.mimetype, field };
           session.pendingChunks.set(fileKey, pending);
         }
-        pending.chunks[partIdx] = chunkB64;
+        pending.buffers[partIdx] = req.file.buffer;
 
-        const received = pending.chunks.filter(c => c !== "").length;
+        const received = pending.buffers.filter(b => b !== null).length;
         if (received === total) {
-          const fullData = pending.chunks.join("");
-          const fullSize = Math.round(fullData.length * 3 / 4);
-          const fileData = { name: pending.name, type: pending.type, size: fullSize, data: fullData };
+          const fullBuffer = Buffer.concat(pending.buffers as Buffer[]);
+          const fullData = fullBuffer.toString("base64");
+          const fileData = { name: pending.name, type: pending.type, size: fullBuffer.length, data: fullData };
           if (field === "sampleFiles") { session.sampleFiles.push(fileData); } else { session.archFiles.push(fileData); }
           session.pendingChunks.delete(fileKey);
-          res.json({ ok: true, received: { name: fileData.name, size: fullSize }, complete: true });
+          res.json({ ok: true, received: { name: fileData.name, size: fullBuffer.length }, complete: true });
         } else {
           res.json({ ok: true, received: { name: fileName, part: partIdx + 1, of: total }, complete: false });
         }
@@ -889,7 +888,7 @@ router.post("/analyse/upload-chunk", (req, res): void => {
           name: req.file.originalname,
           type: req.file.mimetype,
           size: req.file.size,
-          data: chunkB64,
+          data: req.file.buffer.toString("base64"),
         };
         if (field === "sampleFiles") { session.sampleFiles.push(fileData); } else { session.archFiles.push(fileData); }
         res.json({ ok: true, received: { name: fileData.name, size: fileData.size }, complete: true });
