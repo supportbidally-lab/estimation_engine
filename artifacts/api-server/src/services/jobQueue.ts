@@ -8,6 +8,18 @@ const DOWNLOAD_TTL_MS = 10 * 60 * 1000;
 const CLEANUP_INTERVAL_MS = 2 * 60 * 1000;
 const POLL_INTERVAL_MS = 500;
 
+const jobBlobStore = new Map<string, any>();
+
+export function storeJobBlob(jobId: string, data: any): void {
+  jobBlobStore.set(jobId, data);
+}
+
+export function retrieveJobBlob(jobId: string): any | undefined {
+  const data = jobBlobStore.get(jobId);
+  jobBlobStore.delete(jobId);
+  return data;
+}
+
 type WorkerFn = (
   jobId: string,
   inputMeta: any,

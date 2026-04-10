@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
 import multer from "multer";
-import { registerService, enqueueJob, getJobStatus } from "../../services/jobQueue";
+import { registerService, enqueueJob, getJobStatus, storeJobBlob, retrieveJobBlob } from "../../services/jobQueue";
 import { applyPostProcessing } from "../../services/postProcessing";
 import { buildTrainingContext, tryGetUserId } from "../../services/trainingContext";
 
@@ -727,7 +727,13 @@ registerService({
   serviceType: "estimator-analyse",
   maxConcurrent: 15,
   workerFn: async (jobId, inputMeta, updateProgress) => {
-    const { archFilesData, sampleFilesData, projectInfo, userId: jobUserId } = inputMeta;
+    let workerData = inputMeta;
+    if (inputMeta.blobRef) {
+      const blob = retrieveJobBlob(jobId);
+      if (!blob) throw new Error("File data expired or missing from memory");
+      workerData = blob;
+    }
+    const { archFilesData, sampleFilesData, projectInfo, userId: jobUserId } = workerData;
 
     const client = new Anthropic({
       baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
@@ -908,12 +914,15 @@ router.post("/analyse", async (req, res): Promise<void> => {
 
     uploadSessions.delete(sessionId);
 
+    const fileCount = archFilesData.length + sampleFilesData.length;
     const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
-      archFilesData,
-      sampleFilesData,
+      blobRef: true,
+      fileCount,
       projectInfo,
       userId,
     });
+
+    storeJobBlob(jobId, { archFilesData, sampleFilesData, projectInfo, userId });
 
     res.json({ ok: true, jobId, queuePosition });
   } catch (err: any) {
