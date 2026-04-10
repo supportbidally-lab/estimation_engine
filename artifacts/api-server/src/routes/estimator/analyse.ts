@@ -1,9 +1,12 @@
 import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
+import multer from "multer";
 import { registerService, enqueueJob, getJobStatus } from "../../services/jobQueue";
 import { applyPostProcessing } from "../../services/postProcessing";
 import { buildTrainingContext, tryGetUserId } from "../../services/trainingContext";
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });
 
 const router: IRouter = Router();
 
@@ -817,21 +820,53 @@ router.get("/analyse/status/:jobId", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/analyse", async (req, res): Promise<void> => {
-  const data = req.body;
-  const archFiles = data.archFiles || [];
-  const sampleFiles = data.sampleFiles || [];
-  const projectInfo = data.projectInfo || null;
-  const userId = await tryGetUserId(req);
+router.post("/analyse", upload.fields([
+  { name: "archFiles", maxCount: 50 },
+  { name: "sampleFiles", maxCount: 20 },
+]), async (req, res): Promise<void> => {
+  try {
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    let archFilesData: any[];
+    let sampleFilesData: any[];
+    let projectInfo: any = null;
 
-  const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
-    archFilesData: archFiles,
-    sampleFilesData: sampleFiles,
-    projectInfo,
-    userId,
-  });
+    if (files && (files.archFiles || files.sampleFiles)) {
+      archFilesData = (files.archFiles || []).map((f) => ({
+        name: f.originalname,
+        type: f.mimetype,
+        size: f.size,
+        data: f.buffer.toString("base64"),
+      }));
+      sampleFilesData = (files.sampleFiles || []).map((f) => ({
+        name: f.originalname,
+        type: f.mimetype,
+        size: f.size,
+        data: f.buffer.toString("base64"),
+      }));
+      if (req.body.projectInfo) {
+        try { projectInfo = JSON.parse(req.body.projectInfo); } catch { projectInfo = null; }
+      }
+    } else {
+      const data = req.body;
+      archFilesData = data.archFiles || [];
+      sampleFilesData = data.sampleFiles || [];
+      projectInfo = data.projectInfo || null;
+    }
 
-  res.json({ ok: true, jobId, queuePosition });
+    const userId = await tryGetUserId(req);
+
+    const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
+      archFilesData,
+      sampleFilesData,
+      projectInfo,
+      userId,
+    });
+
+    res.json({ ok: true, jobId, queuePosition });
+  } catch (err: any) {
+    console.error("[analyse] Error processing upload:", err.message);
+    res.status(500).json({ ok: false, error: err.message || "Upload processing failed" });
+  }
 });
 
 export default router;

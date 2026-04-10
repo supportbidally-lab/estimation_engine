@@ -94,14 +94,32 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
     const runAnalysis = async () => {
       try {
         const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+        const formData = new FormData();
+
+        for (const f of archFiles) {
+          const byteChars = atob(f.data);
+          const byteArr = new Uint8Array(byteChars.length);
+          for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+          const blob = new Blob([byteArr], { type: f.type || "application/pdf" });
+          formData.append("archFiles", blob, f.name);
+        }
+
+        for (const f of sampleFiles) {
+          const byteChars = atob(f.data);
+          const byteArr = new Uint8Array(byteChars.length);
+          for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+          const blob = new Blob([byteArr], { type: f.type || "application/pdf" });
+          formData.append("sampleFiles", blob, f.name);
+        }
+
+        if (projectInfo) {
+          formData.append("projectInfo", JSON.stringify(projectInfo));
+        }
+
         const response = await fetch(`${baseUrl}/api/analyse`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            archFiles,
-            sampleFiles: sampleFiles.length > 0 ? sampleFiles : undefined,
-            projectInfo: projectInfo || undefined,
-          }),
+          body: formData,
         });
 
         if (!response.ok) {
