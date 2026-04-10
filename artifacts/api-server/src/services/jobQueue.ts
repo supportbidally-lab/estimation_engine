@@ -131,6 +131,21 @@ async function runWorker(serviceType: string, jobId: string, inputMeta: any, wor
   }
 }
 
+async function withRetry<T>(fn: () => Promise<T>, retries = 3, delayMs = 500): Promise<T> {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      const isTransient = /connection terminated|ECONNRESET|ECONNREFUSED|timeout/i.test(err.message || "")
+        || /connection terminated/i.test(err.cause?.message || "");
+      if (!isTransient || attempt === retries) throw err;
+      console.warn(`[JobQueue] DB retry ${attempt}/${retries}: ${err.message}`);
+      await new Promise(r => setTimeout(r, delayMs * attempt));
+    }
+  }
+  throw new Error("Unreachable");
+}
+
 export async function enqueueJob(
   serviceType: string,
   inputMeta: any,
@@ -142,7 +157,7 @@ export async function enqueueJob(
 
   const jobId = `${serviceType}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-  await db.insert(analysisJobsTable).values({
+  await withRetry(() => db.insert(analysisJobsTable).values({
     id: jobId,
     serviceType,
     status: "queued",
@@ -151,9 +166,9 @@ export async function enqueueJob(
     inputMeta,
     userId: opts?.userId,
     priority: opts?.priority ?? 0,
-  });
+  }));
 
-  const queueResult = await db
+  const queueResult = await withRetry(() => db
     .select({ count: sql<number>`count(*)` })
     .from(analysisJobsTable)
     .where(
@@ -164,7 +179,7 @@ export async function enqueueJob(
           eq(analysisJobsTable.status, "processing"),
         ),
       ),
-    );
+    ));
 
   const queuePosition = Number(queueResult[0]?.count || 1);
 
