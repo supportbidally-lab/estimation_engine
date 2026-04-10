@@ -863,6 +863,8 @@ router.post("/analyse/upload-chunk", (req, res): void => {
       const partIdx = parseInt(partIndex, 10);
       const total = parseInt(totalParts, 10);
 
+      console.log(`[upload-chunk] sessionId=${sessionId}, field=${field}, fileName=${fileName}, partIdx=${partIdx}, total=${total}, bufSize=${req.file.buffer.length}`);
+
       if (total > 1) {
         const fileKey = `${field}:${fileName}`;
         let pending = session.pendingChunks.get(fileKey);
@@ -873,12 +875,14 @@ router.post("/analyse/upload-chunk", (req, res): void => {
         pending.buffers[partIdx] = req.file.buffer;
 
         const received = pending.buffers.filter(b => b !== null).length;
+        console.log(`[upload-chunk] ${fileKey}: received ${received}/${total}`);
         if (received === total) {
           const fullBuffer = Buffer.concat(pending.buffers as Buffer[]);
           const fullData = fullBuffer.toString("base64");
           const fileData = { name: pending.name, type: pending.type, size: fullBuffer.length, data: fullData };
           if (field === "sampleFiles") { session.sampleFiles.push(fileData); } else { session.archFiles.push(fileData); }
           session.pendingChunks.delete(fileKey);
+          console.log(`[upload-chunk] ASSEMBLED ${fileKey}: ${fullBuffer.length} bytes`);
           res.json({ ok: true, received: { name: fileData.name, size: fullBuffer.length }, complete: true });
         } else {
           res.json({ ok: true, received: { name: fileName, part: partIdx + 1, of: total }, complete: false });
@@ -908,8 +912,14 @@ router.post("/analyse", async (req, res): Promise<void> => {
 
     const archFilesData = session.archFiles;
     const sampleFilesData = session.sampleFiles;
+    const pendingCount = session.pendingChunks.size;
     const projectInfo = projectInfoRaw || null;
     const userId = await tryGetUserId(req);
+
+    console.log(`[analyse] Session ${sessionId}: ${archFilesData.length} arch files, ${sampleFilesData.length} sample files, ${pendingCount} still pending`);
+    for (const f of archFilesData) {
+      console.log(`[analyse]   arch file: ${f.name}, type=${f.type}, size=${f.size}, dataLen=${f.data?.length || 0}`);
+    }
 
     uploadSessions.delete(sessionId);
 
@@ -922,6 +932,7 @@ router.post("/analyse", async (req, res): Promise<void> => {
     });
 
     storeJobBlob(jobId, { archFilesData, sampleFilesData, projectInfo, userId });
+    console.log(`[analyse] Stored blob for job ${jobId}, fileCount=${fileCount}`);
 
     res.json({ ok: true, jobId, queuePosition });
   } catch (err: any) {
