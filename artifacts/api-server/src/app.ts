@@ -60,8 +60,8 @@ app.post(
   }
 );
 
-app.use(express.json({ limit: "100mb" }));
-app.use(express.urlencoded({ extended: true, limit: "100mb" }));
+app.use(express.json({ limit: 104857600 }));
+app.use(express.urlencoded({ extended: true, limit: 104857600, parameterLimit: 50000 }));
 app.use(authMiddleware);
 
 app.use("/api", router);
