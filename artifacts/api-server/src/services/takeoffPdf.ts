@@ -3,7 +3,7 @@ import {
   TakeoffItem,
   TakeoffMeta,
   ProjectInfo,
-  groupByCategory,
+  groupByLevelThenRoom,
   dimStr,
   totalQty,
   confidenceStats,
@@ -388,7 +388,6 @@ export async function generateTakeoffPDF(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    const grouped = groupByCategory(items);
     const totalQ = totalQty(items);
     let pageNum = 0;
 
@@ -416,44 +415,47 @@ export async function generateTakeoffPDF(
     rect(doc, MARGIN, y, CONTENT_W, 18, NAVY);
     fillColor(doc, WHITE);
     doc.font("Helvetica-Bold").fontSize(9);
-    doc.text("  TAKEOFF SUMMARY BY CATEGORY", MARGIN, y + 4, {
+    doc.text("  TAKEOFF SUMMARY BY LEVEL / AREA", MARGIN, y + 4, {
       width: CONTENT_W,
     });
     y += 18;
 
+    const levelMap = groupByLevelThenRoom(items);
+
     const sumCols: ColDef[] = [
-      { label: "Category", width: 200 },
+      { label: "Level", width: 100 },
+      { label: "Room / Area", width: 170 },
       { label: "Line Items", width: 70, align: "center" },
       { label: "Total Qty", width: 70, align: "center" },
-      { label: "% of Scope", width: 70, align: "center" },
-      { label: "High Conf.", width: 55, align: "center" },
-      { label: "Rev. Items", width: 55, align: "center" },
+      { label: "% of Scope", width: 60, align: "center" },
+      { label: "High Conf.", width: 50, align: "center" },
     ];
     y = drawTableHeader(doc, sumCols, MARGIN, y);
 
     let rowIdx = 0;
-    for (const [cat, citems] of Object.entries(grouped)) {
-      const catQty = totalQty(citems);
-      const pct = totalQ ? ((catQty / totalQ) * 100).toFixed(1) + "%" : "0%";
-      const highConf = citems.filter(i => (i.confidence || "Medium") === "High").length;
-      const revItems = citems.filter(i => i.revision_flag).length;
-      const bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
-      y = drawTableRow(
-        doc,
-        sumCols,
-        [cat, String(citems.length), String(catQty), pct, String(highConf), revItems > 0 ? String(revItems) : "—"],
-        MARGIN,
-        y,
-        bg
-      );
-      rowIdx++;
-      if (y > PAGE_H - 60) {
-        addPageNumber(doc, pageNum);
-        doc.addPage();
-        pageNum++;
-        drawHeader(doc, safeMeta, projectInfo);
-        y = 64;
-        y = drawTableHeader(doc, sumCols, MARGIN, y);
+    for (const [level, roomMap] of levelMap) {
+      for (const [room, roomItems] of roomMap) {
+        const roomQty = totalQty(roomItems);
+        const pct = totalQ ? ((roomQty / totalQ) * 100).toFixed(1) + "%" : "0%";
+        const highConf = roomItems.filter(i => (i.confidence || "Medium") === "High").length;
+        const bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
+        y = drawTableRow(
+          doc,
+          sumCols,
+          [level, room, String(roomItems.length), String(roomQty), pct, String(highConf)],
+          MARGIN,
+          y,
+          bg
+        );
+        rowIdx++;
+        if (y > PAGE_H - 60) {
+          addPageNumber(doc, pageNum);
+          doc.addPage();
+          pageNum++;
+          drawHeader(doc, safeMeta, projectInfo);
+          y = 64;
+          y = drawTableHeader(doc, sumCols, MARGIN, y);
+        }
       }
     }
 
@@ -461,10 +463,11 @@ export async function generateTakeoffPDF(
     rect(doc, MARGIN, y, sumTotalW, 16, GOLD);
     fillColor(doc, NAVY);
     doc.font("Helvetica-Bold").fontSize(8);
-    doc.text("TOTAL", MARGIN + 3, y + 4, { width: 194 });
-    doc.text(String(items.length), MARGIN + 200 + 3, y + 4, { width: 64, align: "center" });
-    doc.text(String(totalQ), MARGIN + 270 + 3, y + 4, { width: 64, align: "center" });
-    doc.text("100%", MARGIN + 340 + 3, y + 4, { width: 64, align: "center" });
+    doc.text("TOTAL", MARGIN + 3, y + 4, { width: 94 });
+    doc.text("", MARGIN + 100 + 3, y + 4, { width: 164 });
+    doc.text(String(items.length), MARGIN + 270 + 3, y + 4, { width: 64, align: "center" });
+    doc.text(String(totalQ), MARGIN + 340 + 3, y + 4, { width: 64, align: "center" });
+    doc.text("100%", MARGIN + 410 + 3, y + 4, { width: 54, align: "center" });
     y += 24;
 
     if (safeMeta.general_notes) {
@@ -485,93 +488,114 @@ export async function generateTakeoffPDF(
 
     const detailCols: ColDef[] = [
       { label: "#", width: 22, align: "center" },
-      { label: "Item Description", width: 130 },
-      { label: "Location", width: 75 },
-      { label: "Dimensions", width: 78, align: "center" },
-      { label: "Qty", width: 28, align: "center" },
-      { label: "Unit", width: 26, align: "center" },
-      { label: "Material", width: 72 },
-      { label: "Finish", width: 60 },
-      { label: "Complexity", width: 52, align: "center" },
+      { label: "Item Name", width: 110 },
+      { label: "Description", width: 160 },
+      { label: "Dimensions", width: 72, align: "center" },
+      { label: "Qty", width: 26, align: "center" },
+      { label: "Unit", width: 24, align: "center" },
+      { label: "Material", width: 68 },
+      { label: "Finish", width: 55 },
+      { label: "Complexity", width: 48, align: "center" },
       { label: "Conf.", width: 36, align: "center" },
-      { label: "Sheet", width: 36, align: "center" },
-      { label: "Notes", width: 105 },
+      { label: "Sheet", width: 34, align: "center" },
+      { label: "Notes", width: 65 },
     ];
 
     let rowGlobal = 1;
 
-    for (const [cat, citems] of Object.entries(grouped)) {
+    for (const [level, roomMap] of levelMap) {
       doc.addPage();
       pageNum++;
       drawHeader(doc, safeMeta, projectInfo);
       y = 64;
 
-      rect(doc, MARGIN, y, CONTENT_W, 18, NAVY);
-      fillColor(doc, GOLD);
-      doc.font("Helvetica-Bold").fontSize(9);
-      doc.text(`  ${cat.toUpperCase()}`, MARGIN, y + 4, { width: CONTENT_W });
-      y += 18;
+      rect(doc, MARGIN, y, CONTENT_W, 20, "#163855");
+      fillColor(doc, WHITE);
+      doc.font("Helvetica-Bold").fontSize(10);
+      doc.text(`  ▸  ${level}`, MARGIN, y + 5, { width: CONTENT_W });
+      y += 20;
 
-      y = drawTableHeader(doc, detailCols, MARGIN, y);
-      rowIdx = 0;
-
-      for (const item of citems) {
-        if (y > PAGE_H - 50) {
+      for (const [room, roomItems] of roomMap) {
+        if (y > PAGE_H - 80) {
           addPageNumber(doc, pageNum);
           doc.addPage();
           pageNum++;
           drawHeader(doc, safeMeta, projectInfo);
           y = 64;
-          rect(doc, MARGIN, y, CONTENT_W, 14, NAVY);
-          fillColor(doc, GOLD);
-          doc.font("Helvetica-Bold").fontSize(8);
-          doc.text(`  ${cat.toUpperCase()} (continued)`, MARGIN, y + 3, {
-            width: CONTENT_W,
-          });
-          y += 14;
-          y = drawTableHeader(doc, detailCols, MARGIN, y);
-          rowIdx = 0;
+          rect(doc, MARGIN, y, CONTENT_W, 16, "#163855");
+          fillColor(doc, WHITE);
+          doc.font("Helvetica-Bold").fontSize(9);
+          doc.text(`  ▸  ${level} (continued)`, MARGIN, y + 4, { width: CONTENT_W });
+          y += 16;
         }
 
-        let bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
-        if (item.revision_flag) bg = "#FEF9E7";
+        rect(doc, MARGIN, y, CONTENT_W, 16, "#FAF3E0");
+        fillColor(doc, NAVY);
+        doc.font("Helvetica-Bold").fontSize(8);
+        doc.text(`    ${room}`, MARGIN, y + 4, { width: CONTENT_W });
+        y += 16;
 
-        y = drawTableRow(
-          doc,
-          detailCols,
-          [
-            String(rowGlobal),
-            item.item_name,
-            item.location,
-            dimStr(item),
-            String(item.quantity),
-            item.unit,
-            item.material,
-            item.finish,
-            item.complexity,
-            item.confidence || "Medium",
-            item.sheet_ref || "—",
-            item.notes || "",
-          ],
-          MARGIN,
-          y,
-          bg
+        y = drawTableHeader(doc, detailCols, MARGIN, y);
+        rowIdx = 0;
+
+        for (const item of roomItems) {
+          if (y > PAGE_H - 50) {
+            addPageNumber(doc, pageNum);
+            doc.addPage();
+            pageNum++;
+            drawHeader(doc, safeMeta, projectInfo);
+            y = 64;
+            rect(doc, MARGIN, y, CONTENT_W, 14, "#163855");
+            fillColor(doc, WHITE);
+            doc.font("Helvetica-Bold").fontSize(8);
+            doc.text(`  ${level} > ${room} (continued)`, MARGIN, y + 3, {
+              width: CONTENT_W,
+            });
+            y += 14;
+            y = drawTableHeader(doc, detailCols, MARGIN, y);
+            rowIdx = 0;
+          }
+
+          let bg = rowIdx % 2 === 0 ? WHITE : LGRAY;
+          if (item.revision_flag) bg = "#FEF9E7";
+
+          y = drawTableRow(
+            doc,
+            detailCols,
+            [
+              String(rowGlobal),
+              item.item_name,
+              item.description || "",
+              dimStr(item),
+              String(item.quantity),
+              item.unit,
+              item.material,
+              item.finish,
+              item.complexity,
+              item.confidence || "Medium",
+              item.sheet_ref || "—",
+              item.notes || "",
+            ],
+            MARGIN,
+            y,
+            bg
+          );
+          rowIdx++;
+          rowGlobal++;
+        }
+
+        const roomQty = totalQty(roomItems);
+        rect(doc, MARGIN, y, CONTENT_W, 14, "#E8F0E8");
+        fillColor(doc, NAVY);
+        doc.font("Helvetica-Bold").fontSize(7);
+        doc.text(
+          `Subtotal — ${room}: ${roomItems.length} items, ${roomQty} units`,
+          MARGIN + 3,
+          y + 3,
+          { width: CONTENT_W - 6 }
         );
-        rowIdx++;
-        rowGlobal++;
+        y += 18;
       }
-
-      const catQty = totalQty(citems);
-      rect(doc, MARGIN, y, CONTENT_W, 14, "#E8F0E8");
-      fillColor(doc, NAVY);
-      doc.font("Helvetica-Bold").fontSize(7);
-      doc.text(
-        `Subtotal — ${cat}: ${citems.length} items, ${catQty} units`,
-        MARGIN + 3,
-        y + 3,
-        { width: CONTENT_W - 6 }
-      );
-      y += 18;
 
       addPageNumber(doc, pageNum);
     }

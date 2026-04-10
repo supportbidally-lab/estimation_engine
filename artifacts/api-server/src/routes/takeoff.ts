@@ -81,7 +81,9 @@ Your task: Analyze the architectural drawing(s) and extract ALL millwork and cas
 
 For EACH millwork item found, extract:
 - item_name: descriptive name (e.g. "Base Cabinet B24", "Upper Cabinet W3042", "Crown Moulding 4-1/4")
+- description: detailed physical description of the item — construction type, door/drawer config, edge profile, panel style, special features (e.g. "Full overlay frameless base cabinet, 1 door 1 drawer, 3/4 plywood box, soft-close hardware, adjustable shelf"). Max 200 chars.
 - category: MUST be one of exactly: ["Base Cabinets","Upper Cabinets","Tall Cabinets / Pantry","Vanity Cabinets","Shelving / Bookcases","Reception / Casework","Millwork Trim / Moulding","Doors / Frames","Countertops","Paneling / Wainscoting","Window Stools / Sills","Specialty Millwork","Hardware","Blocking / Solid Components","Other"]
+- level: building level/floor where the item is located (e.g. "Level 1", "Level 2", "Basement", "Ground Floor", "Mezzanine"). If not shown on drawings, infer from sheet context or default to "Level 1".
 - location: room or area name (e.g. "Kitchen", "Master Bath", "Office 101", "Lobby")
 - width_inches: numeric width in inches, 0 if not shown
 - height_inches: numeric height in inches, 0 if not shown
@@ -184,9 +186,11 @@ Rules:
 function parseItems(data: any): TakeoffItem[] {
   return (data.items || []).map((item: any) => ({
     item_name: item.item_name || "Unknown Item",
+    description: String(item.description || "").slice(0, 200),
     category: TAKEOFF_CATEGORIES.includes(item.category)
       ? item.category
       : "Other",
+    level: item.level || "Level 1",
     location: item.location || "—",
     width_inches: Number(item.width_inches) || 0,
     height_inches: Number(item.height_inches) || 0,

@@ -14,7 +14,9 @@ import {
 
 interface TakeoffItem {
   item_name: string;
+  description: string;
   category: string;
+  level: string;
   location: string;
   width_inches: number;
   height_inches: number;
@@ -171,6 +173,19 @@ function groupByCategory(items: TakeoffItem[]) {
     grouped[cat].push(item);
   }
   return grouped;
+}
+
+function groupByLevelThenRoom(items: TakeoffItem[]): Map<string, Map<string, TakeoffItem[]>> {
+  const levelMap = new Map<string, Map<string, TakeoffItem[]>>();
+  for (const item of items) {
+    const level = item.level || "Level 1";
+    const room = item.location || "Unspecified";
+    if (!levelMap.has(level)) levelMap.set(level, new Map());
+    const roomMap = levelMap.get(level)!;
+    if (!roomMap.has(room)) roomMap.set(room, []);
+    roomMap.get(room)!.push(item);
+  }
+  return levelMap;
 }
 
 function totalQty(items: TakeoffItem[]) {
@@ -898,10 +913,12 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
   downloading: { pdf: boolean; excel: boolean; csv: boolean };
 }) {
   const [activeTab, setActiveTab] = useState<"summary" | "detail">("summary");
-  const [expandedCat, setExpandedCat] = useState<string | null>(null);
-  const grouped = groupByCategory(state.items);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const levelMap = groupByLevelThenRoom(state.items);
   const totalQ = totalQty(state.items);
-  const catCount = Object.keys(grouped).length;
+  const levelCount = levelMap.size;
+  let roomCount = 0;
+  for (const [, rm] of levelMap) roomCount += rm.size;
   const stats = confidenceStats(state.items);
 
   const confColor = { High: "text-emerald-600 bg-emerald-50", Medium: "text-orange-500 bg-orange-50", Low: "text-red-500 bg-red-50" };
@@ -923,7 +940,7 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
         {[
           { label: "Line Items", value: state.items.length, icon: Package },
           { label: "Total Qty", value: totalQ.toLocaleString(), icon: Layers },
-          { label: "Categories", value: catCount, icon: Tag },
+          { label: "Levels / Areas", value: `${levelCount} / ${roomCount}`, icon: Building2 },
           { label: "Confidence", value: state.meta.drawing_confidence,
             icon: Shield, extra: confColor[state.meta.drawing_confidence] },
           { label: "Sheets", value: state.meta.sheets_analyzed || "—", icon: FileText },
@@ -982,7 +999,7 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`flex-1 py-3 text-sm font-semibold capitalize transition-all
                 ${activeTab === tab ? "text-[#0a200a] border-b-2 border-[#C9A84C]" : "text-gray-400 hover:text-gray-600"}`}>
-              {tab === "summary" ? "Category Summary" : "Item Detail"}
+              {tab === "summary" ? "Summary by Area" : "Item Detail"}
             </button>
           ))}
         </div>
@@ -992,7 +1009,8 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-[#0a200a] text-white">
-                  <th className="text-left px-4 py-2.5 rounded-tl-lg text-xs font-semibold">Category</th>
+                  <th className="text-left px-4 py-2.5 rounded-tl-lg text-xs font-semibold">Level</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold">Room / Area</th>
                   <th className="text-center px-4 py-2.5 text-xs font-semibold">Items</th>
                   <th className="text-center px-4 py-2.5 text-xs font-semibold">Total Qty</th>
                   <th className="text-center px-4 py-2.5 text-xs font-semibold">% of Scope</th>
@@ -1000,31 +1018,40 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(grouped).map(([cat, citems], i) => {
-                  const qty = totalQty(citems);
-                  const pct = totalQ ? ((qty / totalQ) * 100).toFixed(1) : "0";
-                  const highConf = citems.filter(it => (it.confidence || "Medium") === "High").length;
-                  return (
-                    <tr key={cat} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                      <td className="px-4 py-2.5 text-[#0a200a] font-medium">{cat}</td>
-                      <td className="px-4 py-2.5 text-center text-gray-600">{citems.length}</td>
-                      <td className="px-4 py-2.5 text-center text-gray-600">{qty}</td>
-                      <td className="px-4 py-2.5 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <div className="w-16 bg-gray-100 rounded-full h-1.5">
-                            <div className="bg-[#C9A84C] h-1.5 rounded-full" style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="text-xs text-gray-500">{pct}%</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-center">
-                        <span className="text-xs font-bold text-emerald-600">{highConf}/{citems.length}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {(() => {
+                  let rowIdx = 0;
+                  const rows: React.ReactNode[] = [];
+                  for (const [level, roomMap] of levelMap) {
+                    for (const [room, roomItems] of roomMap) {
+                      const qty = totalQty(roomItems);
+                      const pct = totalQ ? ((qty / totalQ) * 100).toFixed(1) : "0";
+                      const highConf = roomItems.filter(it => (it.confidence || "Medium") === "High").length;
+                      rows.push(
+                        <tr key={`${level}-${room}`} className={rowIdx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="px-4 py-2.5 text-[#0a200a] font-semibold">{level}</td>
+                          <td className="px-4 py-2.5 text-[#0a200a] font-medium">{room}</td>
+                          <td className="px-4 py-2.5 text-center text-gray-600">{roomItems.length}</td>
+                          <td className="px-4 py-2.5 text-center text-gray-600">{qty}</td>
+                          <td className="px-4 py-2.5 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <div className="w-16 bg-gray-100 rounded-full h-1.5">
+                                <div className="bg-[#C9A84C] h-1.5 rounded-full" style={{ width: `${pct}%` }} />
+                              </div>
+                              <span className="text-xs text-gray-500">{pct}%</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-center">
+                            <span className="text-xs font-bold text-emerald-600">{highConf}/{roomItems.length}</span>
+                          </td>
+                        </tr>
+                      );
+                      rowIdx++;
+                    }
+                  }
+                  return rows;
+                })()}
                 <tr className="bg-[#C9A84C]/10 font-bold border-t-2 border-[#C9A84C]">
-                  <td className="px-4 py-2.5 text-[#0a200a]">TOTAL</td>
+                  <td className="px-4 py-2.5 text-[#0a200a]" colSpan={2}>TOTAL</td>
                   <td className="px-4 py-2.5 text-center text-[#0a200a]">{state.items.length}</td>
                   <td className="px-4 py-2.5 text-center text-[#0a200a]">{totalQ}</td>
                   <td className="px-4 py-2.5 text-center text-[#0a200a]">100%</td>
@@ -1035,59 +1062,69 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {Object.entries(grouped).map(([cat, citems]) => (
-              <div key={cat}>
-                <button
-                  onClick={() => setExpandedCat(expandedCat === cat ? null : cat)}
-                  className="w-full flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold text-[#0a200a] text-sm">{cat}</span>
-                    <span className="text-xs bg-[#0a200a]/10 text-[#0a200a] px-2 py-0.5 rounded-full font-medium">
-                      {citems.length} items
-                    </span>
-                  </div>
-                  <ChevronRight size={14} className={`text-gray-400 transition-transform ${expandedCat === cat ? "rotate-90" : ""}`} />
-                </button>
+            {Array.from(levelMap).map(([level, roomMap]) => (
+              <div key={level}>
+                <div className="px-5 py-2.5 bg-[#0a200a]/5 border-b border-gray-100">
+                  <span className="text-xs font-bold text-[#0a200a] uppercase tracking-widest">▸ {level}</span>
+                </div>
+                {Array.from(roomMap).map(([room, roomItems]) => {
+                  const key = `${level}::${room}`;
+                  return (
+                    <div key={key}>
+                      <button
+                        onClick={() => setExpandedKey(expandedKey === key ? null : key)}
+                        className="w-full flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="font-semibold text-[#0a200a] text-sm">{room}</span>
+                          <span className="text-xs bg-[#0a200a]/10 text-[#0a200a] px-2 py-0.5 rounded-full font-medium">
+                            {roomItems.length} items
+                          </span>
+                        </div>
+                        <ChevronRight size={14} className={`text-gray-400 transition-transform ${expandedKey === key ? "rotate-90" : ""}`} />
+                      </button>
 
-                {expandedCat === cat && (
-                  <div className="overflow-x-auto bg-gray-50">
-                    <table className="w-full text-xs min-w-[800px]">
-                      <thead>
-                        <tr className="bg-[#C9A84C]/20 text-[#0a200a]">
-                          {["Item", "Location", "Dimensions", "Qty", "Unit", "Material", "Complexity", "Confidence", "Fab. Type", "Sheet"].map(h => (
-                            <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {citems.map((item, i) => (
-                          <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"} ${item.revision_flag ? "border-l-2 border-l-orange-400" : ""}`}>
-                            <td className="px-3 py-2 font-medium text-[#0a200a]">
-                              {item.item_name}
-                              {item.revision_flag && <span className="ml-1 text-orange-500 text-xs font-bold">REV</span>}
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">{item.location}</td>
-                            <td className="px-3 py-2 text-gray-500 font-mono">{dimStr(item)}</td>
-                            <td className="px-3 py-2 text-center font-bold text-[#0a200a]">{item.quantity}</td>
-                            <td className="px-3 py-2 text-center text-gray-500">{item.unit}</td>
-                            <td className="px-3 py-2 text-gray-500">{item.material}</td>
-                            <td className="px-3 py-2">
-                              <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${complexityColor[item.complexity] || ""}`}>
-                                {item.complexity}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2">
-                              <ConfidenceBadge level={item.confidence || "Medium"} />
-                            </td>
-                            <td className="px-3 py-2 text-gray-400 text-xs">{item.fabrication_type || "—"}</td>
-                            <td className="px-3 py-2 text-gray-400">{item.sheet_ref || "—"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                      {expandedKey === key && (
+                        <div className="overflow-x-auto bg-gray-50">
+                          <table className="w-full text-xs min-w-[900px]">
+                            <thead>
+                              <tr className="bg-[#C9A84C]/20 text-[#0a200a]">
+                                {["Item", "Description", "Dimensions", "Qty", "Unit", "Material", "Finish", "Complexity", "Conf.", "Sheet"].map(h => (
+                                  <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {roomItems.map((item, i) => (
+                                <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"} ${item.revision_flag ? "border-l-2 border-l-orange-400" : ""}`}>
+                                  <td className="px-3 py-2 font-medium text-[#0a200a]">
+                                    {item.item_name}
+                                    {item.revision_flag && <span className="ml-1 text-orange-500 text-xs font-bold">REV</span>}
+                                  </td>
+                                  <td className="px-3 py-2 text-gray-500 max-w-[200px] truncate" title={item.description}>{item.description || "—"}</td>
+                                  <td className="px-3 py-2 text-gray-500 font-mono">{dimStr(item)}</td>
+                                  <td className="px-3 py-2 text-center font-bold text-[#0a200a]">{item.quantity}</td>
+                                  <td className="px-3 py-2 text-center text-gray-500">{item.unit}</td>
+                                  <td className="px-3 py-2 text-gray-500">{item.material}</td>
+                                  <td className="px-3 py-2 text-gray-500">{item.finish}</td>
+                                  <td className="px-3 py-2">
+                                    <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${complexityColor[item.complexity] || ""}`}>
+                                      {item.complexity}
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-2">
+                                    <ConfidenceBadge level={item.confidence || "Medium"} />
+                                  </td>
+                                  <td className="px-3 py-2 text-gray-400">{item.sheet_ref || "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>

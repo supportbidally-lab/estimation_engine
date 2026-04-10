@@ -29,6 +29,7 @@ The frontend (`artifacts/estimator`) features a premium design with a Navy, Gold
 -   **Email Service**: Resend for HTML emails.
 -   **File Upload**: `multer` for multipart form data.
 -   **Report Generation**: `pdfkit` and `exceljs` for PDF/Excel reports.
+-   **Takeoff System (Level → Room → Item)**: AI extraction prompt requests `level` (floor) and `description` (detailed physical description) per item. All takeoff outputs (Excel BOM, PDF, CSV, frontend UI) organized hierarchically: Level → Room/Area → Item. Excel BOM sheet has 18 columns including Description, with level header bars, room sub-headers, per-room subtotals, and grand total. PDF detail pages grouped by level then room. Summary tables show Level + Room/Area breakdown (not category). Frontend results page uses Level/Room accordion with Description column visible in item detail.
 -   **Authentication**: Replit OIDC for user login.
 -   **Account Management**: Comprehensive tabbed account dashboard (Overview, Billing & Plans, Usage, Security, Settings) with Stripe billing portal integration, credit tracking, session management, profile editing, and transaction history.
 

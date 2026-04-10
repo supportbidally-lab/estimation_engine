@@ -3,30 +3,26 @@ import {
   TakeoffItem,
   TakeoffMeta,
   ProjectInfo,
-  groupByCategory,
+  groupByLevelThenRoom,
   dimStr,
   totalQty,
   confidenceStats,
 } from "./takeoffTypes";
 
 const NAVY = "0D2B45";
+const NAVY_MID = "163855";
 const GOLD = "C9A84C";
 const WHITE = "FFFFFF";
 const LGRAY = "F5F5F5";
-const GREEN_BG = "E9F7EF";
-const ORANGE_BG = "FEF9E7";
-const RED_BG = "FDEDEC";
+const MGRAY = "E8E6E0";
+const CREAM = "FAF3E0";
 const GREEN_FG = "27AE60";
 const ORANGE_FG = "E67E22";
 const RED_FG = "C0392B";
+const GREEN_BG = "E9F7EF";
+const ORANGE_BG = "FEF9E7";
+const RED_BG = "FDEDEC";
 const BLUE_FG = "2980B9";
-
-const CAT_COLORS = [
-  "EAF0FB", "FFF8E7", "EAFAF1", "FDF2F8",
-  "EBF5FB", "FEF9E7", "F9EBEA", "F4F6F7",
-  "FEF5E7", "E9F7EF", "EBF5FB", "FDEDEC",
-  "F9F9F9", "FDFEFE", "F0F0FF",
-];
 
 function hdrFill(hex: string): ExcelJS.Fill {
   return { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + hex } };
@@ -57,6 +53,8 @@ function confColor(level: string): { bg: string; fg: string } {
   return { bg: ORANGE_BG, fg: ORANGE_FG };
 }
 
+const TOTAL_COLS = 18;
+
 function buildSummarySheet(
   wb: ExcelJS.Workbook,
   items: TakeoffItem[],
@@ -66,7 +64,7 @@ function buildSummarySheet(
   const ws = wb.addWorksheet("Summary");
   ws.views = [{ showGridLines: false }];
 
-  ws.mergeCells("A1:K2");
+  ws.mergeCells(`A1:K2`);
   const title = ws.getCell("A1");
   title.value = "BIDALLY AI — MILLWORK QUANTITY TAKEOFF";
   title.font = { name: "Arial", size: 16, bold: true, color: { argb: "FF" + GOLD } };
@@ -120,57 +118,55 @@ function buildSummarySheet(
   ws.getColumn(1).width = 24;
   ws.getColumn(2).width = 32;
 
-  const grouped = groupByCategory(items);
-  const totalQ = totalQty(items);
+  const levelMap = groupByLevelThenRoom(items);
   const startRow = 4 + info.length + 1;
 
-  const sumHeaders = ["Category", "Line Items", "Total Qty", "% of Scope", "High Conf.", "Rev. Items"];
-  const sumRow = ws.getRow(startRow);
-  sumHeaders.forEach((h, i) => {
-    const c = sumRow.getCell(1 + i);
+  const locHeaders = ["Level", "Room / Area", "Line Items", "Total Qty", "% of Scope"];
+  const locRow = ws.getRow(startRow);
+  locHeaders.forEach((h, i) => {
+    const c = locRow.getCell(1 + i);
     c.value = h;
     c.font = whiteBold();
     c.fill = hdrFill(NAVY);
     c.alignment = centerAlign();
     c.border = thinBorder();
   });
-  sumRow.height = 18;
+  locRow.height = 18;
 
   let r = startRow + 1;
-  let ci = 0;
-  for (const [cat, citems] of Object.entries(grouped)) {
-    const catQty = totalQty(citems);
-    const pct = totalQ ? ((catQty / totalQ) * 100).toFixed(1) + "%" : "0%";
-    const highConf = citems.filter(i => (i.confidence || "Medium") === "High").length;
-    const revItems = citems.filter(i => i.revision_flag).length;
-    const row = ws.getRow(r);
-    const bg = ci % 2 === 0 ? WHITE : LGRAY;
-    [cat, citems.length, catQty, pct, highConf, revItems > 0 ? revItems : "—"].forEach((v, i) => {
-      const c = row.getCell(1 + i);
-      c.value = v as any;
-      c.font = normalFont(9);
-      c.fill = hdrFill(bg);
-      c.alignment = i === 0 ? leftAlign(false) : centerAlign(false);
-      c.border = thinBorder();
-    });
-    row.height = 15;
-    r++;
-    ci++;
+  const totalQ = totalQty(items);
+  for (const [level, roomMap] of levelMap) {
+    for (const [room, roomItems] of roomMap) {
+      const roomQty = totalQty(roomItems);
+      const pct = totalQ ? ((roomQty / totalQ) * 100).toFixed(1) + "%" : "0%";
+      const row = ws.getRow(r);
+      const bg = r % 2 === 0 ? WHITE : LGRAY;
+      [level, room, roomItems.length, roomQty, pct].forEach((v, i) => {
+        const c = row.getCell(1 + i);
+        c.value = v as any;
+        c.font = normalFont(9);
+        c.fill = hdrFill(bg);
+        c.alignment = i <= 1 ? leftAlign(false) : centerAlign(false);
+        c.border = thinBorder();
+      });
+      row.height = 15;
+      r++;
+    }
   }
 
   const totalRow = ws.getRow(r);
-  ["TOTAL", items.length, totalQ, "100%", stats.high, ""].forEach((v, i) => {
+  ["TOTAL", "", items.length, totalQ, "100%"].forEach((v, i) => {
     const c = totalRow.getCell(1 + i);
     c.value = v as any;
     c.font = navyBold(9);
     c.fill = hdrFill(GOLD);
-    c.alignment = i === 0 ? leftAlign(false) : centerAlign(false);
+    c.alignment = i <= 1 ? leftAlign(false) : centerAlign(false);
     c.border = thinBorder();
   });
   totalRow.height = 16;
 
-  [3, 4, 5, 6, 7, 8].forEach((col, i) => {
-    ws.getColumn(col).width = [30, 12, 12, 12, 12, 12][i];
+  [3, 4, 5, 6, 7].forEach((col, i) => {
+    ws.getColumn(col).width = [14, 12, 12, 12, 12][i];
   });
 }
 
@@ -181,31 +177,52 @@ function buildBOMSheet(
   projectInfo: ProjectInfo
 ) {
   const ws = wb.addWorksheet("Takeoff BOM");
-  ws.views = [{ showGridLines: false, state: "frozen", ySplit: 1 }];
+  ws.views = [{ showGridLines: false }];
+
+  ws.mergeCells(`A1:${String.fromCharCode(64 + TOTAL_COLS)}1`);
+  const mainTitle = ws.getCell("A1");
+  mainTitle.value = "BIDALLY AI — QUANTITY TAKEOFF — BILL OF MATERIALS";
+  mainTitle.font = { name: "Arial", size: 14, bold: true, color: { argb: "FF" + GOLD } };
+  mainTitle.fill = hdrFill(NAVY);
+  mainTitle.alignment = centerAlign();
+  ws.getRow(1).height = 28;
+
+  ws.mergeCells(`A2:${String.fromCharCode(64 + TOTAL_COLS)}2`);
+  const subTitle = ws.getCell("A2");
+  subTitle.value = `Project: ${projectInfo.project_name || meta.project_name || "—"}   |   Client: ${projectInfo.client_name || "—"}   |   AWI: ${projectInfo.awi_grade || "Premium"}   |   Date: ${new Date().toISOString().slice(0, 10)}`;
+  subTitle.font = { name: "Arial", size: 9, color: { argb: "FF" + NAVY } };
+  subTitle.fill = hdrFill(CREAM);
+  subTitle.alignment = leftAlign(false);
+  ws.getRow(2).height = 18;
+
+  ws.addRow([]);
 
   const cols = [
-    { header: "Row #",            key: "row",   width: 6  },
-    { header: "Category",         key: "cat",   width: 20 },
-    { header: "Item Description", key: "name",  width: 26 },
-    { header: "Location",         key: "loc",   width: 16 },
-    { header: 'W"',               key: "w",     width: 7  },
-    { header: 'H"',               key: "h",     width: 7  },
-    { header: 'D"',               key: "d",     width: 7  },
-    { header: "Qty",              key: "qty",   width: 6  },
-    { header: "Unit",             key: "unit",  width: 7  },
-    { header: "Material",         key: "mat",   width: 16 },
-    { header: "Finish",           key: "fin",   width: 14 },
-    { header: "Complexity",       key: "cplx",  width: 12 },
-    { header: "Confidence",       key: "conf",  width: 12 },
-    { header: "Fab. Type",        key: "fab",   width: 16 },
-    { header: "Sheet Ref",        key: "sheet", width: 11 },
-    { header: "Notes",            key: "notes", width: 30 },
-    { header: "Cost (enter)",     key: "cost",  width: 14 },
+    { header: "#",              width: 5  },
+    { header: "Item Name",     width: 26 },
+    { header: "Description",   width: 40 },
+    { header: "Category",      width: 18 },
+    { header: 'W"',            width: 7  },
+    { header: 'H"',            width: 7  },
+    { header: 'D"',            width: 7  },
+    { header: "Qty",           width: 6  },
+    { header: "Unit",          width: 6  },
+    { header: "Material",      width: 18 },
+    { header: "Finish",        width: 14 },
+    { header: "Complexity",    width: 10 },
+    { header: "Confidence",    width: 10 },
+    { header: "Fab. Type",     width: 16 },
+    { header: "Sheet Ref",     width: 10 },
+    { header: "AWI Grade",     width: 10 },
+    { header: "Notes",         width: 30 },
+    { header: "Cost (enter)",  width: 14 },
   ];
 
-  ws.columns = cols.map(c => ({ width: c.width }));
+  cols.forEach((c, i) => {
+    ws.getColumn(i + 1).width = c.width;
+  });
 
-  const hRow = ws.getRow(1);
+  const hRow = ws.getRow(4);
   cols.forEach((col, i) => {
     const c = hRow.getCell(i + 1);
     c.value = col.header;
@@ -214,165 +231,125 @@ function buildBOMSheet(
     c.alignment = centerAlign();
     c.border = thinBorder();
   });
-  hRow.height = 20;
+  hRow.height = 22;
 
-  const grouped = groupByCategory(items);
-  const catColorMap: Record<string, string> = {};
-  Object.keys(grouped).forEach((cat, i) => {
-    catColorMap[cat] = CAT_COLORS[i % CAT_COLORS.length];
-  });
+  const levelMap = groupByLevelThenRoom(items);
+  let rowNum = 5;
+  let lineNum = 0;
 
-  let rowNum = 2;
-  let lineNum = 1;
-  for (const [cat, citems] of Object.entries(grouped)) {
-    const bg = catColorMap[cat];
-    for (const item of citems) {
-      const row = ws.getRow(rowNum);
-      const confidence = item.confidence || "Medium";
-      const cc = confColor(confidence);
-      const vals: any[] = [
-        lineNum,
-        item.category,
-        item.item_name,
-        item.location,
-        item.width_inches || "",
-        item.height_inches || "",
-        item.depth_inches || "",
-        item.quantity,
-        item.unit,
-        item.material,
-        item.finish,
-        item.complexity,
-        confidence,
-        item.fabrication_type || "Unknown",
-        item.sheet_ref || "—",
-        item.notes || "",
-        "",
-      ];
-      vals.forEach((v, i) => {
-        const c = row.getCell(i + 1);
-        c.value = v;
-        c.border = thinBorder();
+  for (const [level, roomMap] of levelMap) {
+    const lvRow = ws.getRow(rowNum);
+    ws.mergeCells(rowNum, 1, rowNum, TOTAL_COLS);
+    const lvCell = lvRow.getCell(1);
+    lvCell.value = `▸  ${level}`;
+    lvCell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE } };
+    lvCell.fill = hdrFill(NAVY_MID);
+    lvCell.alignment = leftAlign(false);
+    lvRow.height = 22;
+    rowNum++;
 
-        const centerCols = [0, 4, 5, 6, 7, 8, 11, 12, 14];
-        c.alignment = centerCols.includes(i) ? centerAlign(false) : leftAlign(i === 15);
-
-        if (i === 11) {
-          const clr = v === "Simple" ? GREEN_FG : v === "Medium" ? ORANGE_FG : RED_FG;
-          c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + clr } };
-          c.fill = hdrFill(bg);
-        } else if (i === 12) {
-          c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + cc.fg } };
-          c.fill = hdrFill(cc.bg);
-        } else if (i === 16) {
-          c.font = normalFont(8);
-          c.fill = hdrFill("FFFDE7");
-          c.numFmt = '$#,##0.00';
-        } else {
-          c.font = normalFont(8);
-          c.fill = hdrFill(item.revision_flag ? "FEF9E7" : bg);
-        }
-      });
-      row.height = 15;
+    for (const [room, roomItems] of roomMap) {
+      const rmRow = ws.getRow(rowNum);
+      ws.mergeCells(rowNum, 1, rowNum, TOTAL_COLS);
+      const rmCell = rmRow.getCell(1);
+      rmCell.value = `    ${room}`;
+      rmCell.font = { name: "Arial", size: 10, bold: true, italic: true, color: { argb: "FF" + NAVY } };
+      rmCell.fill = hdrFill(CREAM);
+      rmCell.alignment = leftAlign(false);
+      rmRow.height = 20;
       rowNum++;
-      lineNum++;
+
+      let roomQty = 0;
+      for (const item of roomItems) {
+        lineNum++;
+        const confidence = item.confidence || "Medium";
+        const cc = confColor(confidence);
+        const bg = lineNum % 2 === 0 ? LGRAY : WHITE;
+
+        const row = ws.getRow(rowNum);
+        const vals: any[] = [
+          lineNum,
+          item.item_name,
+          item.description || "",
+          item.category,
+          item.width_inches || "",
+          item.height_inches || "",
+          item.depth_inches || "",
+          item.quantity,
+          item.unit,
+          item.material,
+          item.finish,
+          item.complexity,
+          confidence,
+          item.fabrication_type || "Unknown",
+          item.sheet_ref || "—",
+          item.awi_grade_tag || "",
+          item.notes || "",
+          "",
+        ];
+        vals.forEach((v, i) => {
+          const c = row.getCell(i + 1);
+          c.value = v;
+          c.border = thinBorder();
+
+          const centerCols = [0, 4, 5, 6, 7, 8, 11, 12, 14, 15];
+          c.alignment = centerCols.includes(i) ? centerAlign(false) : leftAlign(i === 2 || i === 16);
+
+          if (i === 11) {
+            const clr = v === "Simple" ? GREEN_FG : v === "Medium" ? ORANGE_FG : RED_FG;
+            c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + clr } };
+            c.fill = hdrFill(bg);
+          } else if (i === 12) {
+            c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + cc.fg } };
+            c.fill = hdrFill(cc.bg);
+          } else if (i === 17) {
+            c.font = normalFont(8);
+            c.fill = hdrFill("FFFDE7");
+            c.numFmt = '$#,##0.00';
+          } else {
+            c.font = normalFont(8);
+            c.fill = hdrFill(item.revision_flag ? "FEF9E7" : bg);
+          }
+        });
+        row.height = 16;
+        roomQty += item.quantity;
+        rowNum++;
+      }
+
+      const subRow = ws.getRow(rowNum);
+      const subVals: any[] = [
+        "", "", "", `${room} Subtotal`, "", "", "", roomQty, "", "", "", "", "", "", "", "", "", "",
+      ];
+      subVals.forEach((v, i) => {
+        const c = subRow.getCell(i + 1);
+        c.value = v;
+        c.fill = hdrFill(MGRAY);
+        c.font = navyBold(8);
+        c.border = thinBorder();
+        if (i === 3) c.alignment = { horizontal: "right", vertical: "middle" };
+        if (i === 7) c.alignment = centerAlign(false);
+      });
+      subRow.height = 16;
+      rowNum++;
     }
   }
-}
 
-function buildCategorySheet(
-  wb: ExcelJS.Workbook,
-  cat: string,
-  citems: TakeoffItem[],
-  colorHex: string
-) {
-  const safeName = cat.slice(0, 31).replace(/[/\\?*[\]]/g, "").trim();
-  const ws = wb.addWorksheet(safeName);
-  ws.views = [{ showGridLines: false }];
-
-  ws.mergeCells("A1:L1");
-  const title = ws.getCell("A1");
-  title.value = `${cat.toUpperCase()} — TAKEOFF DETAIL`;
-  title.font = whiteBold(12);
-  title.fill = hdrFill(NAVY);
-  title.alignment = centerAlign();
-  ws.getRow(1).height = 22;
-
-  const cols = [
-    { header: "Item Description", width: 26 },
-    { header: "Location",         width: 16 },
-    { header: 'W"',               width: 7  },
-    { header: 'H"',               width: 7  },
-    { header: 'D"',               width: 7  },
-    { header: "Qty",              width: 6  },
-    { header: "Unit",             width: 7  },
-    { header: "Material",         width: 16 },
-    { header: "Finish",           width: 14 },
-    { header: "Confidence",       width: 12 },
-    { header: "Fab. Type",        width: 16 },
-    { header: "Notes",            width: 32 },
+  rowNum++;
+  const totalRow = ws.getRow(rowNum);
+  const grandQty = totalQty(items);
+  const totVals: any[] = [
+    "", "", "", "GRAND TOTAL", "", "", "", grandQty, "", "", "", "", "", "", "", "", `${items.length} items`, "",
   ];
-  ws.columns = cols.map(c => ({ width: c.width }));
-
-  const hRow = ws.getRow(2);
-  cols.forEach((col, i) => {
-    const c = hRow.getCell(i + 1);
-    c.value = col.header;
-    c.font = whiteBold();
-    c.fill = hdrFill(GOLD);
-    c.alignment = centerAlign();
+  totVals.forEach((v, i) => {
+    const c = totalRow.getCell(i + 1);
+    c.value = v;
+    c.fill = hdrFill(NAVY);
+    c.font = i === 3 ? { name: "Arial", size: 10, bold: true, color: { argb: "FF" + GOLD } } : whiteBold(9);
     c.border = thinBorder();
+    if (i === 3) c.alignment = { horizontal: "right", vertical: "middle" };
+    if (i === 7) c.alignment = centerAlign(false);
   });
-  hRow.height = 18;
-
-  citems.forEach((item, ri) => {
-    const row = ws.getRow(3 + ri);
-    const bg = ri % 2 === 0 ? WHITE : LGRAY;
-    const confidence = item.confidence || "Medium";
-    const cc = confColor(confidence);
-    const vals: any[] = [
-      item.item_name,
-      item.location,
-      item.width_inches || "",
-      item.height_inches || "",
-      item.depth_inches || "",
-      item.quantity,
-      item.unit,
-      item.material,
-      item.finish,
-      confidence,
-      item.fabrication_type || "Unknown",
-      item.notes || "",
-    ];
-    vals.forEach((v, i) => {
-      const c = row.getCell(i + 1);
-      c.value = v;
-      c.font = normalFont(8);
-      c.alignment = [2, 3, 4, 5, 6, 9].includes(i) ? centerAlign(false) : leftAlign(i === 11);
-      c.border = thinBorder();
-      if (i === 9) {
-        c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + cc.fg } };
-        c.fill = hdrFill(cc.bg);
-      } else {
-        c.fill = hdrFill(item.revision_flag ? "FEF9E7" : bg);
-      }
-    });
-    row.height = 15;
-  });
-
-  const subRow = ws.getRow(3 + citems.length);
-  const sc = subRow.getCell(1);
-  sc.value = `SUBTOTAL — ${cat}`;
-  sc.font = navyBold();
-  sc.fill = hdrFill(GOLD);
-  sc.border = thinBorder();
-  const sqc = subRow.getCell(6);
-  sqc.value = totalQty(citems);
-  sqc.font = navyBold();
-  sqc.fill = hdrFill(GOLD);
-  sqc.alignment = centerAlign(false);
-  sqc.border = thinBorder();
-  subRow.height = 16;
+  totalRow.height = 22;
 }
 
 function buildHardwareSheet(
@@ -527,19 +504,8 @@ export async function generateTakeoffExcel(
   wb.creator = "Bidally AI — A2Z Millwork Design LLC";
   wb.created = new Date();
 
-  const grouped = groupByCategory(items);
-  const catColorMap: Record<string, string> = {};
-  Object.keys(grouped).forEach((cat, i) => {
-    catColorMap[cat] = CAT_COLORS[i % CAT_COLORS.length];
-  });
-
   buildSummarySheet(wb, items, safeMeta, projectInfo);
   buildBOMSheet(wb, items, safeMeta, projectInfo);
-
-  for (const [cat, citems] of Object.entries(grouped)) {
-    buildCategorySheet(wb, cat, citems, catColorMap[cat]);
-  }
-
   buildHardwareSheet(wb, safeMeta);
   buildAssumptionsSheet(wb, safeMeta);
 

@@ -26,7 +26,9 @@ export type FabricationType = "Custom Fabrication" | "Off-the-Shelf" | "Modified
 
 export interface TakeoffItem {
   item_name: string;
+  description: string;
   category: TakeoffCategory | string;
+  level: string;
   location: string;
   width_inches: number;
   height_inches: number;
@@ -141,6 +143,19 @@ export function groupByRoom(items: TakeoffItem[]): Record<string, TakeoffItem[]>
   return grouped;
 }
 
+export function groupByLevelThenRoom(items: TakeoffItem[]): Map<string, Map<string, TakeoffItem[]>> {
+  const levelMap = new Map<string, Map<string, TakeoffItem[]>>();
+  for (const item of items) {
+    const level = item.level || "Level 1";
+    const room = item.location || "Unspecified";
+    if (!levelMap.has(level)) levelMap.set(level, new Map());
+    const roomMap = levelMap.get(level)!;
+    if (!roomMap.has(room)) roomMap.set(room, []);
+    roomMap.get(room)!.push(item);
+  }
+  return levelMap;
+}
+
 export function confidenceStats(items: TakeoffItem[]): { high: number; medium: number; low: number } {
   return items.reduce(
     (acc, i) => {
@@ -156,7 +171,7 @@ export function confidenceStats(items: TakeoffItem[]): { high: number; medium: n
 
 export function generateCSV(items: TakeoffItem[], meta: TakeoffMeta, projectInfo: ProjectInfo): string {
   const headers = [
-    "Row #", "Category", "Item Description", "Location",
+    "Row #", "Level", "Room / Area", "Category", "Item Description", "Description",
     "Width (in)", "Height (in)", "Depth (in)", "Quantity", "Unit",
     "Material", "Finish", "Complexity", "Confidence", "Confidence Reason",
     "Fabrication Type", "AWI Grade", "Sheet Ref", "Revision Flag",
@@ -172,9 +187,11 @@ export function generateCSV(items: TakeoffItem[], meta: TakeoffMeta, projectInfo
 
   const rows = items.map((item, i) => [
     String(i + 1),
+    escape(item.level || "Level 1"),
+    escape(item.location),
     escape(item.category),
     escape(item.item_name),
-    escape(item.location),
+    escape(item.description || ""),
     String(item.width_inches || ""),
     String(item.height_inches || ""),
     String(item.depth_inches || ""),
