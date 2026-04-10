@@ -494,14 +494,30 @@ async function analyseContentBatch(
     { type: "text" as const, text: userMessage },
   ];
 
-  const stream = client.messages.stream({
-    model: "claude-sonnet-4-6",
-    max_tokens: 32000,
-    system: systemPrompt,
-    messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
-  });
-
-  const response = await stream.finalMessage();
+  let response: Anthropic.Message | null = null;
+  const maxRetries = 3;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const stream = client.messages.stream({
+        model: "claude-sonnet-4-6",
+        max_tokens: 32000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: content as Anthropic.MessageCreateParams["messages"][0]["content"] }],
+      });
+      response = await stream.finalMessage();
+      break;
+    } catch (err: any) {
+      const isRetryable = /stream ended|overloaded|rate|529|529|timeout|ECONNRESET/i.test(err.message || "");
+      if (!isRetryable || attempt === maxRetries) {
+        console.error(`[analyse] Batch "${batchLabel}" failed after ${attempt} attempts: ${err.message}`);
+        throw err;
+      }
+      const delay = 2000 * attempt + Math.random() * 1000;
+      console.warn(`[analyse] Batch "${batchLabel}" attempt ${attempt}/${maxRetries} failed: ${err.message}. Retrying in ${Math.round(delay)}ms...`);
+      await new Promise(r => setTimeout(r, delay));
+    }
+  }
+  if (!response) throw new Error(`Batch "${batchLabel}" failed: no response`);
 
   let raw = response.content
     .filter((b: any) => b.type === "text")
@@ -795,16 +811,27 @@ registerService({
 
       return enhancedScope;
     } else {
-      await updateProgress(25, `Processing ${batches.length} batches in parallel — AI is reading your drawings...`);
+      const MAX_CONCURRENT = 3;
+      await updateProgress(25, `Processing ${batches.length} batches (${MAX_CONCURRENT} at a time) — AI is reading your drawings...`);
 
       let completedBatches = 0;
-      const batchPromises = batches.map(async (batch, i) => {
-        const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo, trainingCtx);
-        completedBatches++;
-        await updateProgress(25 + Math.round((completedBatches / batches.length) * 50), `Completed batch ${completedBatches} of ${batches.length}...`);
-        return result;
-      });
-      const partialResults = await Promise.all(batchPromises);
+      const partialResults: { raw: string; parseStatus: string }[] = new Array(batches.length);
+
+      for (let start = 0; start < batches.length; start += MAX_CONCURRENT) {
+        const chunk = batches.slice(start, start + MAX_CONCURRENT);
+        const chunkResults = await Promise.all(
+          chunk.map(async (batch, ci) => {
+            const i = start + ci;
+            const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo, trainingCtx);
+            completedBatches++;
+            await updateProgress(25 + Math.round((completedBatches / batches.length) * 50), `Completed batch ${completedBatches} of ${batches.length}...`);
+            return { index: i, result };
+          })
+        );
+        for (const { index, result } of chunkResults) {
+          partialResults[index] = result;
+        }
+      }
 
       await updateProgress(80, "Merging results from all batches...");
 
