@@ -91,35 +91,59 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
   useEffect(() => {
     abortRef.current = false;
 
+    const base64ToBlob = (b64: string, mime: string) => {
+      const byteChars = atob(b64);
+      const byteArr = new Uint8Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+      return new Blob([byteArr], { type: mime || "application/pdf" });
+    };
+
     const runAnalysis = async () => {
       try {
         const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-        const formData = new FormData();
+        setServerMessage("Creating upload session...");
+        const sessionRes = await fetch(`${baseUrl}/api/analyse/upload-session`, { method: "POST" });
+        if (!sessionRes.ok) { setError(`Server error creating session: ${sessionRes.status}`); return; }
+        const { sessionId } = await sessionRes.json();
 
-        for (const f of archFiles) {
-          const byteChars = atob(f.data);
-          const byteArr = new Uint8Array(byteChars.length);
-          for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
-          const blob = new Blob([byteArr], { type: f.type || "application/pdf" });
-          formData.append("archFiles", blob, f.name);
+        const allFiles = [
+          ...archFiles.map(f => ({ ...f, field: "archFiles" as const })),
+          ...sampleFiles.map(f => ({ ...f, field: "sampleFiles" as const })),
+        ];
+        const totalFiles = allFiles.length;
+
+        for (let i = 0; i < totalFiles; i++) {
+          if (abortRef.current) return;
+          const f = allFiles[i];
+          setServerMessage(`Uploading file ${i + 1}/${totalFiles}: ${f.name}`);
+          setProgress(Math.round((i / totalFiles) * 5));
+
+          const chunkForm = new FormData();
+          chunkForm.append("sessionId", sessionId);
+          chunkForm.append("field", f.field);
+          chunkForm.append("file", base64ToBlob(f.data, f.type), f.name);
+
+          const chunkRes = await fetch(`${baseUrl}/api/analyse/upload-chunk`, {
+            method: "POST",
+            body: chunkForm,
+          });
+          if (!chunkRes.ok) {
+            setError(`Upload failed for ${f.name}: ${chunkRes.status}`);
+            return;
+          }
         }
 
-        for (const f of sampleFiles) {
-          const byteChars = atob(f.data);
-          const byteArr = new Uint8Array(byteChars.length);
-          for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
-          const blob = new Blob([byteArr], { type: f.type || "application/pdf" });
-          formData.append("sampleFiles", blob, f.name);
-        }
-
-        if (projectInfo) {
-          formData.append("projectInfo", JSON.stringify(projectInfo));
-        }
+        if (abortRef.current) return;
+        setServerMessage("All files uploaded — starting analysis...");
 
         const response = await fetch(`${baseUrl}/api/analyse`, {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId,
+            projectInfo: projectInfo || undefined,
+          }),
         });
 
         if (!response.ok) {

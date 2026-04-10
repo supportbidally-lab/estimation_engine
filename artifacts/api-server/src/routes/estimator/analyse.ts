@@ -8,6 +8,19 @@ import { buildTrainingContext, tryGetUserId } from "../../services/trainingConte
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });
 
+const uploadSessions = new Map<string, {
+  archFiles: { name: string; type: string; size: number; data: string }[];
+  sampleFiles: { name: string; type: string; size: number; data: string }[];
+  createdAt: number;
+}>();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, session] of uploadSessions) {
+    if (now - session.createdAt > 30 * 60 * 1000) uploadSessions.delete(id);
+  }
+}, 5 * 60 * 1000);
+
 const router: IRouter = Router();
 
 const MAX_BATCH_BYTES = 2_000_000;
@@ -820,40 +833,51 @@ router.get("/analyse/status/:jobId", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/analyse", upload.fields([
-  { name: "archFiles", maxCount: 50 },
-  { name: "sampleFiles", maxCount: 20 },
-]), async (req, res): Promise<void> => {
-  try {
-    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    let archFilesData: any[];
-    let sampleFilesData: any[];
-    let projectInfo: any = null;
+router.post("/analyse/upload-session", (_req, res): void => {
+  const sessionId = `upl_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  uploadSessions.set(sessionId, { archFiles: [], sampleFiles: [], createdAt: Date.now() });
+  res.json({ ok: true, sessionId });
+});
 
-    if (files && (files.archFiles || files.sampleFiles)) {
-      archFilesData = (files.archFiles || []).map((f) => ({
-        name: f.originalname,
-        type: f.mimetype,
-        size: f.size,
-        data: f.buffer.toString("base64"),
-      }));
-      sampleFilesData = (files.sampleFiles || []).map((f) => ({
-        name: f.originalname,
-        type: f.mimetype,
-        size: f.size,
-        data: f.buffer.toString("base64"),
-      }));
-      if (req.body.projectInfo) {
-        try { projectInfo = JSON.parse(req.body.projectInfo); } catch { projectInfo = null; }
-      }
+router.post("/analyse/upload-chunk", upload.single("file"), (req, res): void => {
+  try {
+    const { sessionId, field } = req.body;
+    const session = uploadSessions.get(sessionId);
+    if (!session) { res.status(400).json({ ok: false, error: "Invalid or expired upload session" }); return; }
+    if (!req.file) { res.status(400).json({ ok: false, error: "No file provided" }); return; }
+
+    const fileData = {
+      name: req.file.originalname,
+      type: req.file.mimetype,
+      size: req.file.size,
+      data: req.file.buffer.toString("base64"),
+    };
+
+    if (field === "sampleFiles") {
+      session.sampleFiles.push(fileData);
     } else {
-      const data = req.body;
-      archFilesData = data.archFiles || [];
-      sampleFilesData = data.sampleFiles || [];
-      projectInfo = data.projectInfo || null;
+      session.archFiles.push(fileData);
     }
 
+    res.json({ ok: true, received: { name: fileData.name, size: fileData.size } });
+  } catch (err: any) {
+    console.error("[analyse/upload-chunk] Error:", err.message);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+router.post("/analyse", async (req, res): Promise<void> => {
+  try {
+    const { sessionId, projectInfo: projectInfoRaw } = req.body;
+    const session = uploadSessions.get(sessionId);
+    if (!session) { res.status(400).json({ ok: false, error: "Invalid or expired upload session" }); return; }
+
+    const archFilesData = session.archFiles;
+    const sampleFilesData = session.sampleFiles;
+    const projectInfo = projectInfoRaw || null;
     const userId = await tryGetUserId(req);
+
+    uploadSessions.delete(sessionId);
 
     const { jobId, queuePosition } = await enqueueJob("estimator-analyse", {
       archFilesData,
@@ -864,8 +888,8 @@ router.post("/analyse", upload.fields([
 
     res.json({ ok: true, jobId, queuePosition });
   } catch (err: any) {
-    console.error("[analyse] Error processing upload:", err.message);
-    res.status(500).json({ ok: false, error: err.message || "Upload processing failed" });
+    console.error("[analyse] Error:", err.message);
+    res.status(500).json({ ok: false, error: err.message });
   }
 });
 
