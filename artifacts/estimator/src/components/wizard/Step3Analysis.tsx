@@ -125,7 +125,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
             if (abortRef.current) return;
             const start = p * CHUNK_SIZE;
             const end = Math.min(start + CHUNK_SIZE, fullBlob.size);
-            const slice = fullBlob.slice(start, end);
+            const slice = fullBlob.slice(start, end, fullBlob.type);
 
             if (totalParts > 1) {
               setServerMessage(`Uploading ${f.name} (part ${p + 1}/${totalParts})`);

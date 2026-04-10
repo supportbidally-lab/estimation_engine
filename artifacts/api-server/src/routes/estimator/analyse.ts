@@ -748,7 +748,12 @@ registerService({
     const hasSampleFiles = sampleFilesData && sampleFilesData.length > 0;
 
     for (const f of (archFilesData || [])) {
-      const mt = f.type || "application/pdf";
+      let mt = f.type || "application/pdf";
+      if (mt === "application/octet-stream" && f.name) {
+        const ext = f.name.toLowerCase().split(".").pop();
+        if (ext === "pdf") mt = "application/pdf";
+        else if (["jpg", "jpeg", "png", "webp", "tiff", "tif", "bmp"].includes(ext || "")) mt = `image/${ext === "jpg" ? "jpeg" : ext}`;
+      }
       if (mt === "application/pdf") {
         const chunks = await splitPdfToChunks(f.data);
         archChunks.push(...chunks);
