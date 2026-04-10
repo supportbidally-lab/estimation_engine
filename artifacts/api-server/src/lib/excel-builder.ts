@@ -1,8 +1,6 @@
 import ExcelJS from "exceljs";
 import type { EstimateResult } from "./estimate";
-
-const RATE_LOW = 38;
-const RATE_HIGH = 65;
+import type { CostLineItem, CostSummary } from "../services/costEngine";
 
 const NAVY_HEX = "0D2B45";
 const GOLD_HEX = "C9A84C";
@@ -11,6 +9,8 @@ const MGRAY_HEX = "E8E6E0";
 const WHITE_HEX = "FFFFFF";
 const NAVY_MID_HEX = "163855";
 const CREAM_HEX = "FAF3E0";
+const GREEN_HEX = "1B5E20";
+const AMBER_HEX = "E65100";
 
 function navyFill(): ExcelJS.Fill {
   return { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + NAVY_HEX } };
@@ -33,30 +33,26 @@ function navyMidFill(): ExcelJS.Fill {
 function creamFill(): ExcelJS.Fill {
   return { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + CREAM_HEX } };
 }
+function greenFill(): ExcelJS.Fill {
+  return { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + GREEN_HEX } };
+}
+function amberFill(): ExcelJS.Fill {
+  return { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + AMBER_HEX } };
+}
 
 function thinBorder(): Partial<ExcelJS.Borders> {
   const s: Partial<ExcelJS.Border> = { style: "thin", color: { argb: "FFD0CEC6" } };
   return { top: s, bottom: s, left: s, right: s };
 }
 
-interface ScopeItem {
-  item: string;
-  category?: string;
-  unit: string;
-  qty: number;
-  baseHours: number;
-  drawingRefs?: string[];
-  notes?: string;
+function dollarFmt(cell: ExcelJS.Cell) {
+  cell.numFmt = "$#,##0";
+  cell.alignment = { horizontal: "right", vertical: "middle" };
 }
 
-interface ScopeRoom {
-  room: string;
-  items: ScopeItem[];
-}
-
-interface ScopeLevel {
-  level: string;
-  rooms: ScopeRoom[];
+function hourFmt(cell: ExcelJS.Cell) {
+  cell.numFmt = "#,##0.0";
+  cell.alignment = { horizontal: "center", vertical: "middle" };
 }
 
 interface ScopeData {
@@ -69,7 +65,7 @@ interface ScopeData {
   scopeSummary?: Record<string, { count: number; hours: number }>;
   projectCrux?: string;
   keyRisks?: string[];
-  levels: ScopeLevel[];
+  levels: any[];
 }
 
 interface ProjectInfo {
@@ -86,6 +82,8 @@ interface Params {
   software?: string;
 }
 
+const TOTAL_COLS = 14;
+
 export async function buildExcel(
   scope: ScopeData,
   pi: ProjectInfo,
@@ -101,50 +99,35 @@ export async function buildExcel(
     month: "long",
     day: "numeric",
   });
-  const detailMult = Number(params.detailMult || 1.35);
-  const awiMult = Number(params.awiMult || 1.0);
   const awiGrade = params.awiGrade || "Custom";
-  const software = params.software || "AutoCAD";
 
-  const allItems: Array<
-    ScopeItem & {
-      level: string;
-      room: string;
-      adjHours: number;
-      costLow: number;
-      costHigh: number;
-    }
-  > = [];
-  for (const lv of scope.levels || []) {
-    for (const rm of lv.rooms || []) {
-      for (const it of rm.items || []) {
-        const adj = Math.round(it.baseHours * detailMult * awiMult * 100) / 100;
-        allItems.push({
-          ...it,
-          level: lv.level,
-          room: rm.room,
-          adjHours: adj,
-          costLow: Math.round(adj * RATE_LOW),
-          costHigh: Math.round(adj * RATE_HIGH),
-        });
-      }
-    }
+  const lineItems: CostLineItem[] = est.lineItems || [];
+  const cb = est.costBreakdown;
+
+  const levelMap = new Map<string, Map<string, CostLineItem[]>>();
+  for (const item of lineItems) {
+    const level = item.level || "Level 1";
+    const roomKey = item.roomNumber ? `${item.roomNumber} — ${item.room}` : item.room || "General";
+    if (!levelMap.has(level)) levelMap.set(level, new Map());
+    const roomMap = levelMap.get(level)!;
+    if (!roomMap.has(roomKey)) roomMap.set(roomKey, []);
+    roomMap.get(roomKey)!.push(item);
   }
 
-  const ws = wb.addWorksheet("Scope of Work");
+  const ws = wb.addWorksheet("Manufacturing Estimate");
   ws.views = [{ showGridLines: false }];
 
-  ws.mergeCells("A1:L1");
+  ws.mergeCells(`A1:N1`);
   const titleCell = ws.getCell("A1");
-  titleCell.value = "A2Z MILLWORK DESIGN LLC — SCOPE OF WORK REPORT";
+  titleCell.value = "A2Z MILLWORK DESIGN LLC — MANUFACTURING COST ESTIMATE";
   titleCell.font = { name: "Arial", size: 13, bold: true, color: { argb: "FF" + WHITE_HEX } };
   titleCell.fill = navyFill();
   titleCell.alignment = { horizontal: "left", vertical: "middle" };
   ws.getRow(1).height = 28;
 
-  ws.mergeCells("A2:L2");
+  ws.mergeCells(`A2:N2`);
   const subCell = ws.getCell("A2");
-  subCell.value = `Project: ${projName}   |   Client: ${company}   |   Date: ${today}   |   AWI: ${awiGrade}   |   Software: ${software}`;
+  subCell.value = `Project: ${projName}   |   Client: ${company}   |   Date: ${today}   |   AWI: ${awiGrade}   |   Manufacturer's Estimate`;
   subCell.font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
   subCell.fill = creamFill();
   subCell.alignment = { horizontal: "left", vertical: "middle" };
@@ -153,301 +136,458 @@ export async function buildExcel(
   ws.addRow([]);
 
   const headers = [
-    "Level",
-    "Room / Area",
+    "#",
     "Millwork Item",
-    "Category",
+    "Material Spec",
     "Unit",
     "Qty",
-    "Base Hrs",
-    "Adj Hrs",
-    "Cost Low",
-    "Cost High",
-    "Drawing Refs",
-    "Notes",
+    "Materials ($)",
+    "Hardware ($)",
+    "Finishes ($)",
+    "CNC ($)",
+    "Shop Hrs",
+    "Finish Hrs",
+    "Install Hrs",
+    "Labor ($)",
+    "Line Total ($)",
   ];
   const headerRow = ws.addRow(headers);
-  headerRow.height = 22;
-  headerRow.eachCell((cell, colNumber) => {
-    cell.font = { name: "Arial", size: 10, bold: false, color: { argb: "FF" + WHITE_HEX } };
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + WHITE_HEX } };
     cell.fill = navyFill();
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     cell.border = thinBorder();
   });
 
-  let curLevel = "";
-  let curRoom = "";
-  let rowIdx = 0;
+  let itemNum = 0;
+  let grandMaterial = 0;
+  let grandHardware = 0;
+  let grandFinish = 0;
+  let grandCnc = 0;
+  let grandLabor = 0;
+  let grandTotal = 0;
+  let grandShopHrs = 0;
+  let grandFinishHrs = 0;
+  let grandInstallHrs = 0;
 
-  for (const it of allItems) {
-    if (it.level !== curLevel) {
-      curLevel = it.level;
-      const lvRow = ws.addRow([`  ▸  ${curLevel}`]);
-      ws.mergeCells(lvRow.number, 1, lvRow.number, 12);
-      const lvCell = ws.getCell(lvRow.number, 1);
-      lvCell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + WHITE_HEX } };
-      lvCell.fill = navyMidFill();
-      lvCell.alignment = { horizontal: "left", vertical: "middle" };
-      lvRow.height = 20;
-      curRoom = "";
-    }
+  for (const [level, roomMap] of levelMap) {
+    const lvRow = ws.addRow([`▸  ${level}`]);
+    ws.mergeCells(lvRow.number, 1, lvRow.number, TOTAL_COLS);
+    const lvCell = ws.getCell(lvRow.number, 1);
+    lvCell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE_HEX } };
+    lvCell.fill = navyMidFill();
+    lvCell.alignment = { horizontal: "left", vertical: "middle" };
+    lvRow.height = 22;
 
-    if (it.room !== curRoom) {
-      curRoom = it.room;
-      const rmRow = ws.addRow([`      ${curRoom}`]);
-      ws.mergeCells(rmRow.number, 1, rmRow.number, 12);
+    for (const [roomKey, items] of roomMap) {
+      const rmRow = ws.addRow([`    ${roomKey}`]);
+      ws.mergeCells(rmRow.number, 1, rmRow.number, TOTAL_COLS);
       const rmCell = ws.getCell(rmRow.number, 1);
-      rmCell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + NAVY_HEX } };
+      rmCell.font = { name: "Arial", size: 10, bold: true, italic: true, color: { argb: "FF" + NAVY_HEX } };
       rmCell.fill = creamFill();
       rmCell.alignment = { horizontal: "left", vertical: "middle" };
-      rmRow.height = 18;
-    }
+      rmRow.height = 20;
 
-    rowIdx++;
-    const alt = rowIdx % 2 === 0 ? lgrayFill() : whiteFill();
-    const dataRow = ws.addRow([
-      it.level,
-      it.room,
-      it.item,
-      it.category || "",
-      it.unit,
-      it.qty,
-      it.baseHours,
-      it.adjHours,
-      it.costLow,
-      it.costHigh,
-      (it.drawingRefs || []).join(", "),
-      it.notes || "",
-    ]);
-    dataRow.height = 18;
-    dataRow.eachCell((cell, colNumber) => {
-      cell.fill = alt;
-      cell.font = { name: "Arial", size: 10 };
-      cell.border = thinBorder();
-      cell.alignment = { vertical: "middle" };
-      if (colNumber >= 6 && colNumber <= 8) {
-        cell.alignment = { horizontal: "center", vertical: "middle" };
+      let roomMaterial = 0;
+      let roomHardware = 0;
+      let roomFinish = 0;
+      let roomCnc = 0;
+      let roomLabor = 0;
+      let roomLineTotal = 0;
+      let roomShopHrs = 0;
+      let roomFinishHrs = 0;
+      let roomInstallHrs = 0;
+
+      for (const item of items) {
+        itemNum++;
+        const alt = itemNum % 2 === 0 ? lgrayFill() : whiteFill();
+        const dataRow = ws.addRow([
+          itemNum,
+          item.itemName,
+          item.materialSpec || "",
+          item.unit,
+          item.quantity,
+          item.materialCostTotal,
+          item.hardwareCost || 0,
+          item.finishMaterialCost || 0,
+          item.cncCost || 0,
+          item.shopLaborHours,
+          item.finishLaborHours,
+          item.fieldLaborHours,
+          item.totalLaborCost,
+          item.lineTotalCost,
+        ]);
+        dataRow.height = 20;
+        dataRow.eachCell((cell, colNumber) => {
+          cell.fill = alt;
+          cell.font = { name: "Arial", size: 9 };
+          cell.border = thinBorder();
+          cell.alignment = { vertical: "middle", wrapText: colNumber <= 3 };
+          if (colNumber === 1) cell.alignment = { horizontal: "center", vertical: "middle" };
+          if (colNumber >= 4 && colNumber <= 5) cell.alignment = { horizontal: "center", vertical: "middle" };
+          if (colNumber >= 6 && colNumber <= 9) dollarFmt(cell);
+          if (colNumber >= 10 && colNumber <= 12) hourFmt(cell);
+          if (colNumber === 13) dollarFmt(cell);
+          if (colNumber === 14) {
+            dollarFmt(cell);
+            cell.font = { name: "Arial", size: 9, bold: true };
+          }
+        });
+
+        roomMaterial += item.materialCostTotal;
+        roomHardware += (item.hardwareCost || 0);
+        roomFinish += (item.finishMaterialCost || 0);
+        roomCnc += (item.cncCost || 0);
+        roomLabor += item.totalLaborCost;
+        roomLineTotal += item.lineTotalCost;
+        roomShopHrs += item.shopLaborHours;
+        roomFinishHrs += item.finishLaborHours;
+        roomInstallHrs += item.fieldLaborHours;
       }
-      if (colNumber === 9 || colNumber === 10) {
-        cell.numFmt = "$#,##0";
-        cell.alignment = { horizontal: "right", vertical: "middle" };
-      }
-      if (colNumber >= 11) {
-        cell.alignment = { vertical: "middle", wrapText: true };
-      }
-    });
+
+      const roomTotalRow = ws.addRow([
+        "", "", "", "", `${roomKey} Total:`,
+        Math.round(roomMaterial),
+        Math.round(roomHardware),
+        Math.round(roomFinish),
+        Math.round(roomCnc),
+        Math.round(roomShopHrs * 10) / 10,
+        Math.round(roomFinishHrs * 10) / 10,
+        Math.round(roomInstallHrs * 10) / 10,
+        Math.round(roomLabor),
+        Math.round(roomLineTotal),
+      ]);
+      roomTotalRow.height = 20;
+      roomTotalRow.eachCell((cell, colNumber) => {
+        cell.fill = mgrayFill();
+        cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY_HEX } };
+        cell.border = thinBorder();
+        if (colNumber === 5) cell.alignment = { horizontal: "right", vertical: "middle" };
+        if (colNumber >= 6 && colNumber <= 9) dollarFmt(cell);
+        if (colNumber >= 10 && colNumber <= 12) hourFmt(cell);
+        if (colNumber === 13) dollarFmt(cell);
+        if (colNumber === 14) {
+          dollarFmt(cell);
+          cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + GREEN_HEX } };
+        }
+      });
+
+      grandMaterial += roomMaterial;
+      grandHardware += roomHardware;
+      grandFinish += roomFinish;
+      grandCnc += roomCnc;
+      grandLabor += roomLabor;
+      grandTotal += roomLineTotal;
+      grandShopHrs += roomShopHrs;
+      grandFinishHrs += roomFinishHrs;
+      grandInstallHrs += roomInstallHrs;
+    }
   }
 
   ws.addRow([]);
-  const totalRow = ws.addRow([
-    "",
-    "",
-    "TOTAL",
-    "",
-    "",
-    "",
-    allItems.reduce((s, i) => s + i.baseHours, 0),
-    allItems.reduce((s, i) => s + i.adjHours, 0),
-    allItems.reduce((s, i) => s + i.costLow, 0),
-    allItems.reduce((s, i) => s + i.costHigh, 0),
-    "",
-    "",
+
+  const directRow = ws.addRow([
+    "", "", "", "", "DIRECT COST TOTAL",
+    Math.round(grandMaterial),
+    Math.round(grandHardware),
+    Math.round(grandFinish),
+    Math.round(grandCnc),
+    Math.round(grandShopHrs * 10) / 10,
+    Math.round(grandFinishHrs * 10) / 10,
+    Math.round(grandInstallHrs * 10) / 10,
+    Math.round(grandLabor),
+    Math.round(grandTotal),
   ]);
-  totalRow.height = 22;
-  totalRow.eachCell((cell, colNumber) => {
+  directRow.height = 24;
+  directRow.eachCell((cell, colNumber) => {
     cell.fill = navyFill();
     cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + WHITE_HEX } };
     cell.border = thinBorder();
     cell.alignment = { horizontal: "center", vertical: "middle" };
-    if (colNumber === 9 || colNumber === 10) {
-      cell.numFmt = "$#,##0";
+    if (colNumber === 5) {
+      cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + GOLD_HEX } };
+      cell.alignment = { horizontal: "right", vertical: "middle" };
     }
+    if (colNumber >= 6 && colNumber <= 9) dollarFmt(cell);
+    if (colNumber >= 10 && colNumber <= 12) hourFmt(cell);
+    if (colNumber === 13 || colNumber === 14) dollarFmt(cell);
   });
-  const totLabelCell = ws.getCell(totalRow.number, 3);
-  totLabelCell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + GOLD_HEX } };
 
-  const colWidths = [14, 28, 30, 13, 6, 6, 9, 9, 11, 11, 30, 36];
+  ws.addRow([]);
+
+  if (cb) {
+    const indirectTitle = ws.addRow(["INDIRECT COSTS & MARKUPS"]);
+    ws.mergeCells(indirectTitle.number, 1, indirectTitle.number, TOTAL_COLS);
+    const itCell = ws.getCell(indirectTitle.number, 1);
+    itCell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE_HEX } };
+    itCell.fill = navyMidFill();
+    itCell.alignment = { horizontal: "left", vertical: "middle" };
+    indirectTitle.height = 22;
+
+    const indirectHeader = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Item", "Rate / Basis", "Cost ($)"]);
+    indirectHeader.eachCell((cell, col) => {
+      cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY_HEX } };
+      cell.fill = creamFill();
+      cell.border = thinBorder();
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+    });
+
+    if (cb.indirectCostItems) {
+      let idxRow = 0;
+      for (const ic of cb.indirectCostItems) {
+        idxRow++;
+        const alt = idxRow % 2 === 0 ? lgrayFill() : whiteFill();
+        const icRow = ws.addRow([
+          "", "", "", "", "", "", "", "", "", "", "",
+          ic.label,
+          ic.rate > 0 ? `${ic.rate}% ${ic.basisLabel}` : ic.basisLabel,
+          ic.cost,
+        ]);
+        icRow.eachCell((cell, col) => {
+          cell.fill = alt;
+          cell.font = { name: "Arial", size: 9 };
+          cell.border = thinBorder();
+          cell.alignment = { vertical: "middle" };
+          if (col === 12) cell.alignment = { horizontal: "left", vertical: "middle" };
+          if (col === 13) cell.alignment = { horizontal: "center", vertical: "middle" };
+          if (col === 14) dollarFmt(cell);
+        });
+      }
+    }
+
+    const indTotalRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Total Indirect Costs", "", cb.totalIndirectCost]);
+    indTotalRow.eachCell((cell, col) => {
+      cell.fill = mgrayFill();
+      cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY_HEX } };
+      cell.border = thinBorder();
+      if (col === 14) dollarFmt(cell);
+    });
+
+    ws.addRow([]);
+
+    const markups = [
+      { label: `Overhead (${cb.overheadPct}%)`, value: cb.overheadCost },
+      { label: `Profit (${cb.profitPct}%)`, value: cb.profitCost },
+      { label: `Contingency (${cb.contingencyPct}%)`, value: cb.contingencyCost },
+    ];
+    const wasteRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Waste & Scrap Allowance", "", cb.totalWasteCost]);
+    wasteRow.eachCell((cell, col) => {
+      cell.fill = lgrayFill();
+      cell.font = { name: "Arial", size: 9 };
+      cell.border = thinBorder();
+      if (col === 14) dollarFmt(cell);
+    });
+    for (const mk of markups) {
+      const mkRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", mk.label, "", mk.value]);
+      mkRow.eachCell((cell, col) => {
+        cell.fill = lgrayFill();
+        cell.font = { name: "Arial", size: 9 };
+        cell.border = thinBorder();
+        if (col === 14) dollarFmt(cell);
+      });
+    }
+
+    ws.addRow([]);
+
+    const gtRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "GRAND TOTAL", "", cb.grandTotal]);
+    gtRow.height = 26;
+    gtRow.eachCell((cell, col) => {
+      cell.fill = navyFill();
+      cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + WHITE_HEX } };
+      cell.border = thinBorder();
+      cell.alignment = { vertical: "middle" };
+      if (col === 12) {
+        cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+        cell.alignment = { horizontal: "right", vertical: "middle" };
+      }
+      if (col === 14) {
+        dollarFmt(cell);
+        cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+      }
+    });
+
+    const rangeRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Bid Range", "", `$${cb.priceLow.toLocaleString()} — $${cb.priceHigh.toLocaleString()}`]);
+    rangeRow.eachCell((cell, col) => {
+      cell.fill = creamFill();
+      cell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + NAVY_HEX } };
+      cell.border = thinBorder();
+      if (col === 12) cell.alignment = { horizontal: "right", vertical: "middle" };
+      if (col === 14) cell.alignment = { horizontal: "right", vertical: "middle" };
+    });
+  }
+
+  ws.addRow([]);
+  const discRow = ws.addRow([]);
+  ws.mergeCells(discRow.number, 1, discRow.number, TOTAL_COLS);
+  const discCell = ws.getCell(discRow.number, 1);
+  discCell.value = "Manufacturer's estimate based on RS Means-calibrated cost database. Includes materials, hardware, finishes, CNC, and labor. Binding quote provided within 24 business hours after manual review.";
+  discCell.font = { name: "Arial", size: 9, italic: true, color: { argb: "FF8a8880" } };
+  discCell.fill = creamFill();
+  discCell.alignment = { wrapText: true };
+  discRow.height = 28;
+
+  const colWidths = [4, 36, 24, 6, 6, 12, 12, 12, 10, 9, 9, 9, 12, 14];
   colWidths.forEach((w, i) => {
     ws.getColumn(i + 1).width = w;
   });
 
-  const ws2 = wb.addWorksheet("Cost Estimation");
+  const ws2 = wb.addWorksheet("Cost Summary");
   ws2.views = [{ showGridLines: false }];
 
-  ws2.mergeCells("A1:H1");
+  ws2.mergeCells("A1:F1");
   const t2Cell = ws2.getCell("A1");
-  t2Cell.value = "A2Z MILLWORK DESIGN LLC — COST ESTIMATION WORKBOOK";
+  t2Cell.value = "A2Z MILLWORK — COST SUMMARY BY AREA";
   t2Cell.font = { name: "Arial", size: 13, bold: true, color: { argb: "FF" + WHITE_HEX } };
   t2Cell.fill = navyFill();
   t2Cell.alignment = { horizontal: "left", vertical: "middle" };
   ws2.getRow(1).height = 28;
 
-  ws2.mergeCells("A2:H2");
+  ws2.mergeCells("A2:F2");
   const s2Cell = ws2.getCell("A2");
-  s2Cell.value = `Project: ${projName}   |   ${today}   |   Rate: $${RATE_LOW}–$${RATE_HIGH}/hr`;
+  s2Cell.value = `Project: ${projName}   |   ${today}`;
   s2Cell.font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
   s2Cell.fill = creamFill();
-  s2Cell.alignment = { horizontal: "left", vertical: "middle" };
   ws2.getRow(2).height = 18;
 
   ws2.addRow([]);
 
-  const ph = ws2.addRow(["PARAMETER", "VALUE", "", "FORMULA KEY", "", "", "", ""]);
-  ph.eachCell((cell) => {
-    cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + WHITE_HEX } };
-    cell.fill = navyMidFill();
-    cell.alignment = { horizontal: "center", vertical: "middle" };
-    cell.border = thinBorder();
-  });
+  if (cb) {
+    const mfgTitle = ws2.addRow(["Manufacturing Cost Breakdown"]);
+    ws2.mergeCells(mfgTitle.number, 1, mfgTitle.number, 6);
+    ws2.getCell(mfgTitle.number, 1).font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE_HEX } };
+    ws2.getCell(mfgTitle.number, 1).fill = navyMidFill();
+    mfgTitle.height = 22;
 
-  const paramData = [
-    ["Detailing Level Factor", detailMult],
-    ["AWI Grade Factor", awiMult],
-    ["Schedule / Urgency Factor", Number(params.schedMult || 1.0)],
-    ["Rate — India Team ($/hr)", RATE_LOW],
-    ["Rate — Senior Lead ($/hr)", RATE_HIGH],
-    ["Coordination Overhead Low", "15%"],
-    ["Coordination Overhead High", "20%"],
-  ];
-  for (const [label, val] of paramData) {
-    const pr = ws2.addRow([label, val, "", "", "", "", "", ""]);
-    pr.getCell(1).font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
-    pr.getCell(2).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF0000FF" } };
-    pr.getCell(1).fill = lgrayFill();
-    pr.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEBF0FF" } };
-    pr.getCell(1).border = thinBorder();
-    pr.getCell(2).border = thinBorder();
-  }
-
-  ws2.addRow([]);
-
-  const h2 = ws2.addRow([
-    "Millwork Item",
-    "Location",
-    "Unit",
-    "Qty",
-    "Base Hrs",
-    "Adj Hrs",
-    "Cost Low ($)",
-    "Cost High ($)",
-  ]);
-  h2.height = 20;
-  h2.eachCell((cell) => {
-    cell.font = { name: "Arial", size: 10, bold: false, color: { argb: "FF" + WHITE_HEX } };
-    cell.fill = navyFill();
-    cell.alignment = { horizontal: "center", vertical: "middle" };
-    cell.border = thinBorder();
-  });
-
-  let ri = 0;
-  for (const it of allItems) {
-    ri++;
-    const alt = ri % 2 === 0 ? lgrayFill() : whiteFill();
-    const dr = ws2.addRow([
-      it.item,
-      it.room,
-      it.unit,
-      it.qty,
-      it.baseHours,
-      it.adjHours,
-      it.costLow,
-      it.costHigh,
-    ]);
-    dr.eachCell((cell, colNumber) => {
-      cell.fill = alt;
-      cell.font = { name: "Arial", size: 10 };
-      cell.border = thinBorder();
-      cell.alignment = { vertical: "middle" };
-      if (colNumber >= 4 && colNumber <= 6) {
-        cell.alignment = { horizontal: "center", vertical: "middle" };
-      }
-      if (colNumber >= 7) {
-        cell.numFmt = "$#,##0";
-        cell.alignment = { horizontal: "right", vertical: "middle" };
-      }
-    });
-  }
-
-  ws2.addRow([]);
-
-  const sumHrs = allItems.reduce((s, i) => s + i.adjHours, 0);
-  const sumCostLow = allItems.reduce((s, i) => s + i.costLow, 0);
-  const sumCostHigh = allItems.reduce((s, i) => s + i.costHigh, 0);
-
-  const summaryItems = [
-    [
-      "Drawing Hours Subtotal",
-      sumHrs,
-      sumCostLow,
-      sumCostHigh,
-    ],
-    [
-      "+ Coordination (15%)",
-      Math.round(sumHrs * 0.15 * 10) / 10,
-      Math.round(sumCostLow * 0.15),
-      Math.round(sumCostHigh * 0.15),
-    ],
-    [
-      "+ Coordination (20%)",
-      Math.round(sumHrs * 0.2 * 10) / 10,
-      Math.round(sumCostLow * 0.2),
-      Math.round(sumCostHigh * 0.2),
-    ],
-  ];
-  for (const si of summaryItems) {
-    const sr = ws2.addRow([si[0], "", "", "", "", si[1], si[2], si[3]]);
-    sr.eachCell((cell, colNumber) => {
-      cell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF555550" } };
-      cell.fill = mgrayFill();
-      cell.border = thinBorder();
-      if (colNumber >= 7) cell.numFmt = "$#,##0";
-    });
-  }
-
-  const gtRow = ws2.addRow([
-    "BALLPARK ESTIMATE RANGE",
-    "",
-    "",
-    "",
-    "",
-    Math.round(sumHrs * 1.15),
-    Math.round(sumCostLow * 1.15),
-    Math.round(sumCostHigh * 1.2),
-  ]);
-  gtRow.height = 24;
-  gtRow.eachCell((cell, colNumber) => {
-    cell.fill = navyFill();
-    cell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE_HEX } };
-    cell.border = thinBorder();
-    cell.alignment = { horizontal: "center", vertical: "middle" };
-    if (colNumber === 1) {
-      cell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + GOLD_HEX } };
-      cell.alignment = { horizontal: "left", vertical: "middle" };
+    const mfgItems = [
+      ["Raw Materials & Substrate", cb.totalMaterialCost],
+      ["Hardware (hinges, slides, pulls, locks)", cb.totalHardwareCost || 0],
+      ["Finish Materials (paint, stain, lacquer)", cb.totalFinishMaterialCost || 0],
+      ["CNC Machine Time", cb.totalCncCost || 0],
+      ["Labor (Shop + Finish + CNC + Install)", cb.totalLaborCost],
+      ["Waste & Scrap Allowance", cb.totalWasteCost],
+    ];
+    let mi = 0;
+    for (const [label, val] of mfgItems) {
+      mi++;
+      const r = ws2.addRow([label, "", "", "", "", val]);
+      r.getCell(1).font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
+      r.getCell(6).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + NAVY_HEX } };
+      r.getCell(1).fill = mi % 2 === 0 ? lgrayFill() : whiteFill();
+      r.getCell(6).fill = mi % 2 === 0 ? lgrayFill() : whiteFill();
+      r.getCell(1).border = thinBorder();
+      r.getCell(6).border = thinBorder();
+      dollarFmt(r.getCell(6));
     }
-    if (colNumber >= 7) cell.numFmt = "$#,##0";
-  });
+    const subRow = ws2.addRow(["Direct Cost Subtotal", "", "", "", "", cb.subtotal]);
+    subRow.getCell(1).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + WHITE_HEX } };
+    subRow.getCell(6).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + GOLD_HEX } };
+    subRow.getCell(1).fill = navyFill();
+    subRow.getCell(6).fill = navyFill();
+    subRow.getCell(1).border = thinBorder();
+    subRow.getCell(6).border = thinBorder();
+    dollarFmt(subRow.getCell(6));
+    subRow.height = 22;
 
-  ws2.addRow([]);
-  ws2.mergeCells(ws2.lastRow!.number, 1, ws2.lastRow!.number, 8);
-  const discRow = ws2.addRow([]);
-  ws2.mergeCells(discRow.number, 1, discRow.number, 8);
-  const discCell = ws2.getCell(discRow.number, 1);
-  discCell.value =
-    "Indicative estimate only. Revised binding quote within 24 business hours after manual file review.";
-  discCell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF8a8880" } };
-  discCell.fill = creamFill();
+    ws2.addRow([]);
 
-  const cw2 = [30, 26, 7, 7, 10, 10, 14, 14];
-  cw2.forEach((w, i) => {
-    ws2.getColumn(i + 1).width = w;
-  });
+    const lhTitle = ws2.addRow(["Labor Hours Breakdown"]);
+    ws2.mergeCells(lhTitle.number, 1, lhTitle.number, 6);
+    ws2.getCell(lhTitle.number, 1).font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE_HEX } };
+    ws2.getCell(lhTitle.number, 1).fill = navyMidFill();
+    lhTitle.height = 22;
 
-  const ws3 = wb.addWorksheet("Project Summary");
+    const laborRows = [
+      ["Shop / Fabrication Hours", cb.totalShopHours],
+      ["Finishing Hours", cb.totalFinishHours],
+      ["CNC Machine Hours", cb.totalCncHours || 0],
+      ["Field Installation Hours", cb.totalFieldHours],
+      ["Total Labor Hours", cb.totalLaborHours],
+    ];
+    let li = 0;
+    for (const [label, val] of laborRows) {
+      li++;
+      const isTotal = label === "Total Labor Hours";
+      const r = ws2.addRow([label, "", "", "", "", val]);
+      r.getCell(1).font = { name: "Arial", size: 10, bold: isTotal, color: { argb: isTotal ? "FF" + WHITE_HEX : "FF" + NAVY_HEX } };
+      r.getCell(6).font = { name: "Arial", size: 10, bold: isTotal, color: { argb: isTotal ? "FF" + GOLD_HEX : "FF" + NAVY_HEX } };
+      r.getCell(1).fill = isTotal ? navyFill() : (li % 2 === 0 ? lgrayFill() : whiteFill());
+      r.getCell(6).fill = isTotal ? navyFill() : (li % 2 === 0 ? lgrayFill() : whiteFill());
+      r.getCell(1).border = thinBorder();
+      r.getCell(6).border = thinBorder();
+      r.getCell(6).numFmt = "#,##0.0";
+      r.getCell(6).alignment = { horizontal: "right", vertical: "middle" };
+      if (isTotal) r.height = 22;
+    }
+
+    ws2.addRow([]);
+
+    if (cb.roomBreakdown && cb.roomBreakdown.length > 0) {
+      const rbTitle = ws2.addRow(["Cost by Area / Room"]);
+      ws2.mergeCells(rbTitle.number, 1, rbTitle.number, 6);
+      ws2.getCell(rbTitle.number, 1).font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE_HEX } };
+      ws2.getCell(rbTitle.number, 1).fill = navyMidFill();
+      rbTitle.height = 22;
+
+      const rbHeader = ws2.addRow(["Room / Area", "Level", "Items", "Material + Hdw + Fin + CNC", "Labor", "Total"]);
+      rbHeader.eachCell((cell) => {
+        cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + WHITE_HEX } };
+        cell.fill = navyFill();
+        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        cell.border = thinBorder();
+      });
+
+      let ri = 0;
+      for (const rm of cb.roomBreakdown) {
+        ri++;
+        const alt = ri % 2 === 0 ? lgrayFill() : whiteFill();
+        const label = rm.roomNumber ? `${rm.roomNumber} — ${rm.room}` : rm.room;
+        const matHdwFinCnc = (rm.materialCost || 0) + (rm.hardwareCost || 0) + (rm.finishMaterialCost || 0) + (rm.cncCost || 0);
+        const rr = ws2.addRow([label, rm.level, rm.itemCount, matHdwFinCnc, rm.laborCost, rm.totalCost]);
+        rr.eachCell((cell, col) => {
+          cell.fill = alt;
+          cell.font = { name: "Arial", size: 10 };
+          cell.border = thinBorder();
+          cell.alignment = { vertical: "middle" };
+          if (col === 3) cell.alignment = { horizontal: "center", vertical: "middle" };
+          if (col >= 4) dollarFmt(cell);
+        });
+      }
+    }
+
+    ws2.addRow([]);
+
+    const gtTitle = ws2.addRow(["GRAND TOTAL", "", "", "", "", cb.grandTotal]);
+    gtTitle.height = 26;
+    gtTitle.getCell(1).font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+    gtTitle.getCell(6).font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+    gtTitle.getCell(1).fill = navyFill();
+    gtTitle.getCell(6).fill = navyFill();
+    gtTitle.getCell(1).border = thinBorder();
+    gtTitle.getCell(6).border = thinBorder();
+    dollarFmt(gtTitle.getCell(6));
+    gtTitle.getCell(1).alignment = { horizontal: "left", vertical: "middle" };
+
+    const bidRow = ws2.addRow([`Bid Range: $${cb.priceLow.toLocaleString()} — $${cb.priceHigh.toLocaleString()}`, "", "", "", "", ""]);
+    ws2.mergeCells(bidRow.number, 1, bidRow.number, 6);
+    ws2.getCell(bidRow.number, 1).font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + NAVY_HEX } };
+    ws2.getCell(bidRow.number, 1).fill = creamFill();
+    ws2.getCell(bidRow.number, 1).alignment = { horizontal: "center", vertical: "middle" };
+  }
+
+  ws2.getColumn(1).width = 40;
+  ws2.getColumn(2).width = 16;
+  ws2.getColumn(3).width = 10;
+  ws2.getColumn(4).width = 28;
+  ws2.getColumn(5).width = 14;
+  ws2.getColumn(6).width = 16;
+
+  const ws3 = wb.addWorksheet("Project Info");
   ws3.views = [{ showGridLines: false }];
 
   ws3.mergeCells("A1:D1");
   const t3Cell = ws3.getCell("A1");
-  t3Cell.value = "A2Z MILLWORK DESIGN LLC — PROJECT CRUX REPORT";
+  t3Cell.value = "A2Z MILLWORK DESIGN LLC — PROJECT INFORMATION";
   t3Cell.font = { name: "Arial", size: 13, bold: true, color: { argb: "FF" + WHITE_HEX } };
   t3Cell.fill = navyFill();
   t3Cell.alignment = { horizontal: "left", vertical: "middle" };
@@ -464,12 +604,7 @@ export async function buildExcel(
     r.height = 22;
   }
 
-  function addKV(
-    sheet: ExcelJS.Worksheet,
-    key: string,
-    val: string,
-    alternate = false
-  ) {
+  function addKV(sheet: ExcelJS.Worksheet, key: string, val: string, alternate = false) {
     const r = sheet.addRow([key, val, "", ""]);
     const fill = alternate ? lgrayFill() : whiteFill();
     r.getCell(1).font = { name: "Arial", size: 10, color: { argb: "FF4a4a46" } };
@@ -481,79 +616,34 @@ export async function buildExcel(
     r.height = 18;
   }
 
-  addSection(ws3, "PROJECT INFORMATION");
+  addSection(ws3, "PROJECT DETAILS");
   addKV(ws3, "Project Name", pi.projectName || "", true);
   addKV(ws3, "Client / Company", pi.company || "");
   addKV(ws3, "Contact Email", pi.email || "", true);
   addKV(ws3, "Project Type", scope.projectType || "");
   addKV(ws3, "Building Levels", String(scope.buildingLevels || ""), true);
   addKV(ws3, "Drawing Types Found", (scope.drawingTypesFound || []).join(", "));
-  addKV(ws3, "Report Date", today, true);
+  addKV(ws3, "AWI Grade", awiGrade, true);
+  addKV(ws3, "Report Date", today);
 
-  addSection(ws3, "SCOPE OVERVIEW", NAVY_MID_HEX);
-  addKV(ws3, "Total Items Extracted", String(scope.totalItems || 0), true);
-  addKV(ws3, "Total Base Hours", String(scope.totalBaseHours || 0));
-  addKV(ws3, "Detailing Level", scope.detailingLevel || "Standard", true);
-  addKV(ws3, "AWI Grade", awiGrade);
-  addKV(ws3, "Preferred Software", software, true);
-
-  const ss = scope.scopeSummary || {};
-  const catLabels: Record<string, string> = {
-    casework: "Casework & Cabinetry",
-    millwork: "Architectural Millwork",
-    trim: "Trim & Moulding",
-    countertop: "Countertops",
-    doors: "Doors & Frames",
-    specialty: "Specialty Items",
-  };
-  addSection(ws3, "SCOPE BY CATEGORY");
-  let catIdx = 0;
-  for (const [cat, lbl] of Object.entries(catLabels)) {
-    if (ss[cat]) {
-      addKV(
-        ws3,
-        lbl,
-        `${ss[cat].count} items · ${ss[cat].hours} hrs`,
-        catIdx % 2 === 0
-      );
-      catIdx++;
-    }
+  if (cb) {
+    addSection(ws3, "ESTIMATE SUMMARY", NAVY_MID_HEX);
+    addKV(ws3, "Total Items Costed", String(cb.totalItems || 0), true);
+    addKV(ws3, "Total Labor Hours", `${cb.totalLaborHours} hrs`);
+    addKV(ws3, "Direct Cost Subtotal", `$${cb.subtotal.toLocaleString()}`, true);
+    addKV(ws3, "Total Indirect Costs", `$${cb.totalIndirectCost.toLocaleString()}`);
+    addKV(ws3, "Overhead + Profit + Contingency", `$${(cb.overheadCost + cb.profitCost + cb.contingencyCost).toLocaleString()}`, true);
+    addKV(ws3, "GRAND TOTAL", `$${cb.grandTotal.toLocaleString()}`);
+    addKV(ws3, "Bid Range", `$${cb.priceLow.toLocaleString()} — $${cb.priceHigh.toLocaleString()}`, true);
   }
 
-  addSection(ws3, "ESTIMATE SUMMARY", NAVY_MID_HEX);
-  addKV(ws3, "Drawing Hours (adjusted)", `${est.adjustedHours} hrs`, true);
-  addKV(
-    ws3,
-    "Coordination Overhead",
-    `+${est.coordHoursLow}–${est.coordHoursHigh} hrs (15–20%)`
-  );
-  addKV(
-    ws3,
-    "Total Hours Range",
-    `${est.totalHoursLow}–${est.totalHoursHigh} hrs`,
-    true
-  );
-  addKV(ws3, "Rate Range", `$${RATE_LOW}–$${RATE_HIGH}/hr`);
-  addKV(
-    ws3,
-    "BALLPARK ESTIMATE (LOW)",
-    `$${est.priceLow.toLocaleString("en-US")}`,
-    true
-  );
-  addKV(
-    ws3,
-    "BALLPARK ESTIMATE (HIGH)",
-    `$${est.priceHigh.toLocaleString("en-US")}`
-  );
-
   if (scope.projectCrux) {
-    addSection(ws3, "PROJECT CRUX / EXECUTIVE SUMMARY");
+    addSection(ws3, "EXECUTIVE SUMMARY");
     const cruxRow = ws3.addRow([scope.projectCrux]);
     ws3.mergeCells(cruxRow.number, 1, cruxRow.number, 4);
-    const cruxCell = ws3.getCell(cruxRow.number, 1);
-    cruxCell.font = { name: "Arial", size: 11, italic: true, color: { argb: "FF4a4a46" } };
-    cruxCell.fill = creamFill();
-    cruxCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    ws3.getCell(cruxRow.number, 1).font = { name: "Arial", size: 11, italic: true, color: { argb: "FF4a4a46" } };
+    ws3.getCell(cruxRow.number, 1).fill = creamFill();
+    ws3.getCell(cruxRow.number, 1).alignment = { wrapText: true };
     cruxRow.height = 60;
   }
 
@@ -565,15 +655,11 @@ export async function buildExcel(
   }
 
   ws3.addRow([]);
-  const disclaimerRow = ws3.addRow([
-    "This is an AI-generated ballpark estimate. Actual quote may vary after A2Z's manual file review within 24 business hours.",
-  ]);
-  ws3.mergeCells(disclaimerRow.number, 1, disclaimerRow.number, 4);
-  const dCell = ws3.getCell(disclaimerRow.number, 1);
-  dCell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF8a8880" } };
-  dCell.fill = creamFill();
-  dCell.alignment = { wrapText: true };
-  disclaimerRow.height = 32;
+  const d3Row = ws3.addRow(["Manufacturer's estimate — binding quote within 24 business hours after manual review."]);
+  ws3.mergeCells(d3Row.number, 1, d3Row.number, 4);
+  ws3.getCell(d3Row.number, 1).font = { name: "Arial", size: 10, italic: true, color: { argb: "FF8a8880" } };
+  ws3.getCell(d3Row.number, 1).fill = creamFill();
+  d3Row.height = 24;
 
   ws3.getColumn(1).width = 32;
   ws3.getColumn(2).width = 40;
