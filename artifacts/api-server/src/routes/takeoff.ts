@@ -439,6 +439,19 @@ takeoffRouter.get("/status/:jobId", async (req: Request, res: Response) => {
 
     const result = status.resultData as { items: TakeoffItem[]; meta: TakeoffMeta; projectInfo: ProjectInfo } | undefined;
 
+    const startTime = status.startedAt ? new Date(status.startedAt).getTime() : new Date(status.createdAt).getTime();
+    const elapsed = Date.now() - startTime;
+    const STALE_TIMEOUT = 15 * 60 * 1000;
+    if (status.status === "processing" && elapsed > STALE_TIMEOUT) {
+      res.json({
+        status: "error",
+        progress: status.progress,
+        currentStep: status.currentStep,
+        error: "Analysis timed out — the job appears to have stalled. Please retry.",
+      });
+      return;
+    }
+
     res.json({
       status: status.status === "queued" ? "pending" : status.status,
       progress: status.progress,

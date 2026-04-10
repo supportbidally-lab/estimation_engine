@@ -48,7 +48,13 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
 
   const pollStatus = useCallback(async (jobId: string) => {
     const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const pollStart = Date.now();
+    const MAX_POLL_MS = 20 * 60 * 1000;
     while (!abortRef.current) {
+      if (Date.now() - pollStart > MAX_POLL_MS) {
+        setError("Analysis timed out after 20 minutes. Please retry with fewer or smaller files.");
+        return;
+      }
       try {
         const res = await fetch(`${baseUrl}/api/analyse/status/${jobId}`);
         const data = await res.json();

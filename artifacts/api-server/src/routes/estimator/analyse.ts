@@ -892,6 +892,18 @@ router.get("/analyse/status/:jobId", async (req, res): Promise<void> => {
     } else if (status.status === "error") {
       res.json({ status: "error", progress: status.progress, message: status.currentStep, error: status.error });
     } else {
+      const startTime = status.startedAt ? new Date(status.startedAt).getTime() : new Date(status.createdAt).getTime();
+      const elapsed = Date.now() - startTime;
+      const STALE_TIMEOUT = 15 * 60 * 1000;
+      if (status.status === "processing" && elapsed > STALE_TIMEOUT) {
+        res.json({
+          status: "error",
+          progress: status.progress,
+          message: status.currentStep,
+          error: "Analysis timed out — the job appears to have stalled. Please retry.",
+        });
+        return;
+      }
       res.json({
         status: status.status === "queued" ? "pending" : status.status,
         progress: status.progress,

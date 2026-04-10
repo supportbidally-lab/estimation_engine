@@ -1191,7 +1191,14 @@ export default function Takeoff() {
 
       setState(s => ({ ...s, jobId, progress: 5, currentStep: "Job queued, AI warming up…" }));
 
+      const pollStartTime = Date.now();
+      const MAX_POLL_MS = 20 * 60 * 1000;
       pollRef.current = setInterval(async () => {
+        if (Date.now() - pollStartTime > MAX_POLL_MS) {
+          stopPolling();
+          setState(s => ({ ...s, error: "Analysis timed out after 20 minutes. Please retry with fewer or smaller files." }));
+          return;
+        }
         try {
           const r = await fetch(`${BASE_URL}/api/takeoff/status/${jobId}`);
           const data = await r.json();
