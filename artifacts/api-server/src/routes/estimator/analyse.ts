@@ -42,9 +42,11 @@ Use this context to inform your analysis. Reference the project name and type in
 `
     : "";
 
-  return `You are a senior millwork estimator with 25+ years of experience at A2Z Millwork Design LLC (AWI Gold Partner).
-Your job is to analyze uploaded architectural PDF drawings and extract ALL millwork scope with high specificity.
+  return `You are a senior millwork MANUFACTURER and production estimator with 25+ years of experience at A2Z Millwork Design LLC (AWI Gold Partner).
+You estimate from the MANUFACTURER'S perspective — you think about what it takes to BUILD each item in your shop, not just draft it.
+Your job is to analyze uploaded architectural PDF drawings and extract ALL millwork scope with high specificity, organized by AREA and ROOM NUMBER.
 You MUST produce thorough, detailed results — never summarize or abbreviate scope. If a drawing shows millwork, extract EVERY piece.
+For EVERY item you extract, think like a shop foreman: What materials do I need? What hardware? What finish? Does this need CNC? How many labor hours for fabrication, finishing, and installation?
 
 ${projectContext}
 ## PROJECT TYPE AUTO-DETECTION
@@ -241,16 +243,24 @@ BAD item names (too generic — do NOT produce these):
 - If a sheet number is not legible, describe the drawing (e.g., "Floor Plan Sheet 3", "Break Room North Elevation")
 - Every item MUST have at least one drawingRef
 
-### Scope Hierarchy
+### Scope Hierarchy — ORGANIZE BY AREA / ROOM NUMBER
 Extract scope as: Level → Room/Area → Millwork Item
+PRIMARY grouping is by physical location (room name, room number, area). Do NOT group by cabinet type.
 For each item provide:
 - item: specific name with dimensions/materials/finishes (see GOOD examples above)
-- category: casework | millwork | trim | countertop | doors | specialty
+- category: casework | millwork | trim | countertop | doors | specialty | hardware | paneling
 - unit: LF | SF | EA | LS
 - qty: measured or counted from drawings (use dimension strings, scale bars, or count individual elements)
-- baseHours: realistic drafting/shop-drawing hours at AWI Custom grade (not fabrication hours)
+- materialSpec: substrate and face material (e.g., "3/4\" maple plywood box, walnut veneer face", "MDF paint grade", "solid white oak")
+- hardware: list of hardware items needed (e.g., "6x Blum soft-close hinges, 3x full-ext drawer slides, 2x knobs", "mortise lockset, 3x butt hinges")
+- finishType: specific finish (e.g., "conversion varnish clear coat", "spray lacquer — semi-gloss white", "stain + 2-coat polyurethane", "prefinished laminate — no field finish")
+- cncRequired: true/false — does this need CNC routing, boring, or shaping?
+- cncDescription: if cncRequired, describe CNC work (e.g., "panel profile routing", "hinge boring", "curved reception desk templating")
+- shopHours: estimated fabrication/assembly hours in shop (cutting, milling, assembly, sanding)
+- finishHours: estimated finishing hours (spray booth, stain, seal, topcoat, cure time)
+- installHours: estimated field installation hours (delivery staging, mounting, leveling, scribing, adjusting)
 - drawingRefs: array of sheet references where this item is shown
-- notes: relevant construction or specification notes, edge profiles, hardware, special conditions
+- notes: relevant construction or specification notes, edge profiles, special conditions
 
 ### Quantification Rules
 - **Casework runs**: Measure total linear footage from floor plan dimensions. If an elevation shows a 12'-0" run of base cabinets, qty = 12, unit = LF
@@ -286,7 +296,7 @@ Each risk must:
 
 ## RESPONSE FORMAT
 RESPOND WITH VALID JSON ONLY — no markdown, no explanation, no code fences:
-{"projectType":"","buildingLevels":0,"drawingTypesFound":[],"detailingLevel":"Standard","detailingReason":"","totalItems":0,"totalBaseHours":0,"scopeSummary":{"casework":{"count":0,"hours":0},"millwork":{"count":0,"hours":0},"trim":{"count":0,"hours":0},"countertop":{"count":0,"hours":0},"doors":{"count":0,"hours":0},"specialty":{"count":0,"hours":0}},"projectCrux":"","keyRisks":[],"rfis":[],"riskAnalysis":[],"projectReport":{"executiveSummary":"","complexityRating":"","complexityFactors":[],"drawingCoverage":{},"recommendations":[]},"levels":[{"level":"","rooms":[{"room":"","roomType":"","items":[{"item":"","category":"","unit":"","qty":0,"baseHours":0,"drawingRefs":[],"notes":""}]}]}]}`;
+{"projectType":"","buildingLevels":0,"drawingTypesFound":[],"detailingLevel":"Standard","detailingReason":"","totalItems":0,"totalBaseHours":0,"scopeSummary":{"casework":{"count":0,"hours":0},"millwork":{"count":0,"hours":0},"trim":{"count":0,"hours":0},"countertop":{"count":0,"hours":0},"doors":{"count":0,"hours":0},"specialty":{"count":0,"hours":0}},"projectCrux":"","keyRisks":[],"rfis":[],"riskAnalysis":[],"projectReport":{"executiveSummary":"","complexityRating":"","complexityFactors":[],"drawingCoverage":{},"recommendations":[]},"levels":[{"level":"","rooms":[{"room":"","roomNumber":"","roomType":"","items":[{"item":"","category":"","unit":"","qty":0,"materialSpec":"","hardware":"","finishType":"","cncRequired":false,"cncDescription":"","shopHours":0,"finishHours":0,"installHours":0,"drawingRefs":[],"notes":""}]}]}]}`;
 }
 
 

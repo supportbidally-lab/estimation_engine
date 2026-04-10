@@ -130,21 +130,46 @@ export interface CostLineItem {
   quantity: number;
   materialCostPerUnit: number;
   materialCostTotal: number;
+  hardwareCost: number;
+  finishMaterialCost: number;
+  cncCost: number;
   shopLaborHours: number;
   fieldLaborHours: number;
   finishLaborHours: number;
+  cncHours: number;
   totalLaborHours: number;
   shopLaborCost: number;
   fieldLaborCost: number;
   finishLaborCost: number;
+  cncLaborCost: number;
   totalLaborCost: number;
   wasteCost: number;
   lineTotalCost: number;
   notes: string;
   room: string;
+  roomNumber: string;
   level: string;
   drawingRefs: string[];
   complexityRating: string;
+  materialSpec: string;
+  hardwareSpec: string;
+  finishType: string;
+  cncRequired: boolean;
+  cncDescription: string;
+}
+
+export interface RoomCost {
+  room: string;
+  roomNumber: string;
+  level: string;
+  itemCount: number;
+  materialCost: number;
+  hardwareCost: number;
+  finishMaterialCost: number;
+  cncCost: number;
+  laborCost: number;
+  totalCost: number;
+  percentage: number;
 }
 
 export interface CategoryCost {
@@ -205,12 +230,17 @@ export interface CostSummary {
   grandTotal: number;
   priceLow: number;
   priceHigh: number;
+  totalHardwareCost: number;
+  totalFinishMaterialCost: number;
+  totalCncCost: number;
   totalShopHours: number;
   totalFieldHours: number;
   totalFinishHours: number;
+  totalCncHours: number;
   totalLaborHours: number;
   totalItems: number;
   categoryBreakdown: CategoryCost[];
+  roomBreakdown: RoomCost[];
   unitBreakdown: { unit: string; count: number; totalCost: number }[];
 }
 

@@ -30,21 +30,32 @@ export interface CostLineItem {
   dimensions: DimensionInfo;
   materialCostPerUnit: number;
   materialCostTotal: number;
+  hardwareCost: number;
+  finishMaterialCost: number;
+  cncCost: number;
   shopLaborHours: number;
   fieldLaborHours: number;
   finishLaborHours: number;
+  cncHours: number;
   totalLaborHours: number;
   shopLaborCost: number;
   fieldLaborCost: number;
   finishLaborCost: number;
+  cncLaborCost: number;
   totalLaborCost: number;
   wasteCost: number;
   lineTotalCost: number;
   notes: string;
   room: string;
+  roomNumber: string;
   level: string;
   drawingRefs: string[];
   complexityRating: string;
+  materialSpec: string;
+  hardwareSpec: string;
+  finishType: string;
+  cncRequired: boolean;
+  cncDescription: string;
 }
 
 export interface CostEstimateResult {
@@ -102,12 +113,17 @@ export interface CostSummary {
   grandTotal: number;
   priceLow: number;
   priceHigh: number;
+  totalHardwareCost: number;
+  totalFinishMaterialCost: number;
+  totalCncCost: number;
   totalShopHours: number;
   totalFieldHours: number;
   totalFinishHours: number;
+  totalCncHours: number;
   totalLaborHours: number;
   totalItems: number;
   categoryBreakdown: CategoryCost[];
+  roomBreakdown: RoomCost[];
   unitBreakdown: { unit: string; count: number; totalCost: number }[];
 }
 
@@ -118,6 +134,49 @@ export interface CategoryCost {
   laborCost: number;
   totalCost: number;
   percentage: number;
+}
+
+export interface RoomCost {
+  room: string;
+  roomNumber: string;
+  level: string;
+  itemCount: number;
+  materialCost: number;
+  hardwareCost: number;
+  finishMaterialCost: number;
+  cncCost: number;
+  laborCost: number;
+  totalCost: number;
+  percentage: number;
+}
+
+const HARDWARE_RATE_BY_CATEGORY: Record<string, number> = {
+  "casework": 0.18, "base cabinets": 0.18, "upper cabinets": 0.15, "tall cabinets": 0.18,
+  "countertop": 0.02, "trim": 0.01, "doors": 0.25, "millwork": 0.10,
+  "specialty": 0.12, "hardware": 1.0, "paneling": 0.03, "shelving": 0.08,
+};
+
+const FINISH_MATERIAL_RATE_BY_CATEGORY: Record<string, number> = {
+  "casework": 0.12, "base cabinets": 0.12, "upper cabinets": 0.12, "tall cabinets": 0.12,
+  "countertop": 0.05, "trim": 0.15, "doors": 0.10, "millwork": 0.12,
+  "specialty": 0.10, "hardware": 0.0, "paneling": 0.14, "shelving": 0.10,
+};
+
+const CNC_HOURS_PER_UNIT_BY_CATEGORY: Record<string, number> = {
+  "casework": 0.8, "base cabinets": 0.8, "upper cabinets": 0.6, "tall cabinets": 1.0,
+  "countertop": 0.3, "trim": 0.1, "doors": 0.4, "millwork": 0.5,
+  "specialty": 1.2, "hardware": 0.0, "paneling": 0.5, "shelving": 0.2,
+};
+
+const CNC_MACHINE_RATE = 85;
+
+function getManufacturingRates(category: string) {
+  const catLower = category.toLowerCase();
+  return {
+    hardwareRate: HARDWARE_RATE_BY_CATEGORY[catLower] ?? 0.10,
+    finishRate: FINISH_MATERIAL_RATE_BY_CATEGORY[catLower] ?? 0.10,
+    cncHoursPerUnit: CNC_HOURS_PER_UNIT_BY_CATEGORY[catLower] ?? 0.3,
+  };
 }
 
 function parseDimensionsFromText(text: string): DimensionInfo {
@@ -310,19 +369,27 @@ export function calculateDetailedCost(
         const materialPerUnit = roundTo2(effectiveEntry.materialCostPerUnit * awiMult * compMult);
         const materialTotal = roundTo2(materialPerUnit * safeQty);
 
+        const mfgRates = getManufacturingRates(category);
+        const hardwareCost = roundTo2(materialTotal * mfgRates.hardwareRate);
+        const finishMatCost = roundTo2(materialTotal * mfgRates.finishRate);
+        const isCnc = item.cncRequired === true || mfgRates.cncHoursPerUnit > 0.2;
+        const cncHrs = isCnc ? roundTo2(mfgRates.cncHoursPerUnit * compMult * safeQty) : 0;
+        const cncCost = roundTo2(cncHrs * CNC_MACHINE_RATE);
+
         const shopHrs = roundTo2(effectiveEntry.shopLaborHoursPerUnit * compMult * safeQty);
         const fieldHrs = roundTo2(effectiveEntry.fieldLaborHoursPerUnit * compMult * safeQty);
         const finishHrs = roundTo2(effectiveEntry.finishLaborHoursPerUnit * compMult * safeQty);
-        const totalHrs = roundTo2(shopHrs + fieldHrs + finishHrs);
+        const totalHrs = roundTo2(shopHrs + fieldHrs + finishHrs + cncHrs);
 
         const shopCost = roundTo2(shopHrs * laborRates.shopRate);
         const fieldCost = roundTo2(fieldHrs * laborRates.fieldRate);
         const finishCost = roundTo2(finishHrs * laborRates.shopRate);
-        const totalLaborCost = roundTo2(shopCost + fieldCost + finishCost);
+        const cncLaborCost = roundTo2(cncHrs * laborRates.shopRate);
+        const totalLaborCost = roundTo2(shopCost + fieldCost + finishCost + cncLaborCost);
 
         const wasteCost = roundTo2(materialTotal * effectiveEntry.wasteFactor);
 
-        const lineTotal = roundTo2(materialTotal + totalLaborCost + wasteCost);
+        const lineTotal = roundTo2(materialTotal + hardwareCost + finishMatCost + cncCost + totalLaborCost + wasteCost);
 
         lineItems.push({
           itemName,
@@ -334,30 +401,44 @@ export function calculateDetailedCost(
           dimensions: dims,
           materialCostPerUnit: materialPerUnit,
           materialCostTotal: materialTotal,
+          hardwareCost,
+          finishMaterialCost: finishMatCost,
+          cncCost,
           shopLaborHours: shopHrs,
           fieldLaborHours: fieldHrs,
           finishLaborHours: finishHrs,
+          cncHours: cncHrs,
           totalLaborHours: totalHrs,
           shopLaborCost: shopCost,
           fieldLaborCost: fieldCost,
           finishLaborCost: finishCost,
+          cncLaborCost,
           totalLaborCost,
           wasteCost,
           lineTotalCost: lineTotal,
           notes: `Matched: ${effectiveEntry.description} (${matchConfidence})`,
           room: roomName,
+          roomNumber: room.roomNumber || "",
           level: levelName,
           drawingRefs: item.drawingRefs || [],
           complexityRating: complexity,
+          materialSpec: item.materialSpec || "",
+          hardwareSpec: item.hardware || "",
+          finishType: item.finishType || "",
+          cncRequired: isCnc,
+          cncDescription: item.cncDescription || "",
         });
       }
     }
   }
 
   const totalMaterial = roundTo2(lineItems.reduce((s, i) => s + i.materialCostTotal, 0));
+  const totalHardware = roundTo2(lineItems.reduce((s, i) => s + i.hardwareCost, 0));
+  const totalFinishMat = roundTo2(lineItems.reduce((s, i) => s + i.finishMaterialCost, 0));
+  const totalCnc = roundTo2(lineItems.reduce((s, i) => s + i.cncCost, 0));
   const totalLabor = roundTo2(lineItems.reduce((s, i) => s + i.totalLaborCost, 0));
   const totalWaste = roundTo2(lineItems.reduce((s, i) => s + i.wasteCost, 0));
-  const subtotal = roundTo2(totalMaterial + totalLabor + totalWaste);
+  const subtotal = roundTo2(totalMaterial + totalHardware + totalFinishMat + totalCnc + totalLabor + totalWaste);
 
   const salesTaxCost = roundTo2(totalMaterial * (salesTaxPct / 100));
   const transportCost = roundTo2(totalMaterial * (transportPct / 100));
@@ -424,6 +505,35 @@ export function calculateDetailedCost(
     }))
     .sort((a, b) => b.totalCost - a.totalCost);
 
+  const roomMap = new Map<string, { room: string; roomNumber: string; level: string; count: number; material: number; hardware: number; finishMat: number; cnc: number; labor: number; total: number }>();
+  for (const item of lineItems) {
+    const key = `${item.level}::${item.room}`;
+    const existing = roomMap.get(key) || { room: item.room, roomNumber: item.roomNumber, level: item.level, count: 0, material: 0, hardware: 0, finishMat: 0, cnc: 0, labor: 0, total: 0 };
+    existing.count++;
+    existing.material += item.materialCostTotal;
+    existing.hardware += item.hardwareCost;
+    existing.finishMat += item.finishMaterialCost;
+    existing.cnc += item.cncCost;
+    existing.labor += item.totalLaborCost;
+    existing.total += item.lineTotalCost;
+    roomMap.set(key, existing);
+  }
+  const roomBreakdown: RoomCost[] = Array.from(roomMap.values())
+    .map(v => ({
+      room: v.room,
+      roomNumber: v.roomNumber,
+      level: v.level,
+      itemCount: v.count,
+      materialCost: roundTo2(v.material),
+      hardwareCost: roundTo2(v.hardware),
+      finishMaterialCost: roundTo2(v.finishMat),
+      cncCost: roundTo2(v.cnc),
+      laborCost: roundTo2(v.labor),
+      totalCost: roundTo2(v.total),
+      percentage: subtotal > 0 ? roundTo2((v.total / subtotal) * 100) : 0,
+    }))
+    .sort((a, b) => b.totalCost - a.totalCost);
+
   const unitMap = new Map<string, { count: number; total: number }>();
   for (const item of lineItems) {
     const u = item.unit;
@@ -439,6 +549,7 @@ export function calculateDetailedCost(
   const totalShopHrs = roundTo2(lineItems.reduce((s, i) => s + i.shopLaborHours, 0));
   const totalFieldHrs = roundTo2(lineItems.reduce((s, i) => s + i.fieldLaborHours, 0));
   const totalFinishHrs = roundTo2(lineItems.reduce((s, i) => s + i.finishLaborHours, 0));
+  const totalCncHrs = roundTo2(lineItems.reduce((s, i) => s + i.cncHours, 0));
 
   return {
     lineItems,
@@ -483,12 +594,17 @@ export function calculateDetailedCost(
       grandTotal,
       priceLow,
       priceHigh,
+      totalHardwareCost: totalHardware,
+      totalFinishMaterialCost: totalFinishMat,
+      totalCncCost: totalCnc,
       totalShopHours: totalShopHrs,
       totalFieldHours: totalFieldHrs,
       totalFinishHours: totalFinishHrs,
-      totalLaborHours: roundTo2(totalShopHrs + totalFieldHrs + totalFinishHrs),
+      totalCncHours: totalCncHrs,
+      totalLaborHours: roundTo2(totalShopHrs + totalFieldHrs + totalFinishHrs + totalCncHrs),
       totalItems: lineItems.length,
       categoryBreakdown,
+      roomBreakdown,
       unitBreakdown,
     },
     methodology: `Cost estimate generated using RS Means-calibrated millwork cost database with ${MILLWORK_COST_DATABASE.length} reference items. ` +
