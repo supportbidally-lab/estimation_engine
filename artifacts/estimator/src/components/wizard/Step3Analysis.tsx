@@ -107,6 +107,7 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
         if (!sessionRes.ok) { setError(`Server error creating session: ${sessionRes.status}`); return; }
         const { sessionId } = await sessionRes.json();
 
+        const CHUNK_SIZE = 3 * 1024 * 1024;
         const allFiles = [
           ...archFiles.map(f => ({ ...f, field: "archFiles" as const })),
           ...sampleFiles.map(f => ({ ...f, field: "sampleFiles" as const })),
@@ -116,21 +117,40 @@ export function Step3Analysis({ archFiles, sampleFiles, projectInfo, onNext, onB
         for (let i = 0; i < totalFiles; i++) {
           if (abortRef.current) return;
           const f = allFiles[i];
-          setServerMessage(`Uploading file ${i + 1}/${totalFiles}: ${f.name}`);
-          setProgress(Math.round((i / totalFiles) * 5));
 
-          const chunkForm = new FormData();
-          chunkForm.append("sessionId", sessionId);
-          chunkForm.append("field", f.field);
-          chunkForm.append("file", base64ToBlob(f.data, f.type), f.name);
+          const fullBlob = base64ToBlob(f.data, f.type);
+          const totalParts = Math.ceil(fullBlob.size / CHUNK_SIZE);
 
-          const chunkRes = await fetch(`${baseUrl}/api/analyse/upload-chunk`, {
-            method: "POST",
-            body: chunkForm,
-          });
-          if (!chunkRes.ok) {
-            setError(`Upload failed for ${f.name}: ${chunkRes.status}`);
-            return;
+          for (let p = 0; p < totalParts; p++) {
+            if (abortRef.current) return;
+            const start = p * CHUNK_SIZE;
+            const end = Math.min(start + CHUNK_SIZE, fullBlob.size);
+            const slice = fullBlob.slice(start, end);
+
+            if (totalParts > 1) {
+              setServerMessage(`Uploading ${f.name} (part ${p + 1}/${totalParts})`);
+            } else {
+              setServerMessage(`Uploading file ${i + 1}/${totalFiles}: ${f.name}`);
+            }
+            setProgress(Math.round(((i + p / totalParts) / totalFiles) * 5));
+
+            const chunkForm = new FormData();
+            chunkForm.append("sessionId", sessionId);
+            chunkForm.append("field", f.field);
+            chunkForm.append("fileName", f.name);
+            chunkForm.append("partIndex", String(p));
+            chunkForm.append("totalParts", String(totalParts));
+            chunkForm.append("file", slice, f.name);
+
+            const chunkRes = await fetch(`${baseUrl}/api/analyse/upload-chunk`, {
+              method: "POST",
+              body: chunkForm,
+            });
+            if (!chunkRes.ok) {
+              const errBody = await chunkRes.json().catch(() => ({}));
+              setError(`Upload failed for ${f.name}: ${(errBody as any).error || chunkRes.status}`);
+              return;
+            }
           }
         }
 

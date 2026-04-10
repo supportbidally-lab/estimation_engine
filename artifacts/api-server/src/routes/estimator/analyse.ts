@@ -6,11 +6,12 @@ import { registerService, enqueueJob, getJobStatus } from "../../services/jobQue
 import { applyPostProcessing } from "../../services/postProcessing";
 import { buildTrainingContext, tryGetUserId } from "../../services/trainingContext";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 500 * 1024 * 1024 } });
 
 const uploadSessions = new Map<string, {
   archFiles: { name: string; type: string; size: number; data: string }[];
   sampleFiles: { name: string; type: string; size: number; data: string }[];
+  pendingChunks: Map<string, { chunks: string[]; totalParts: number; name: string; type: string; field: string }>;
   createdAt: number;
 }>();
 
@@ -835,35 +836,63 @@ router.get("/analyse/status/:jobId", async (req, res): Promise<void> => {
 
 router.post("/analyse/upload-session", (_req, res): void => {
   const sessionId = `upl_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  uploadSessions.set(sessionId, { archFiles: [], sampleFiles: [], createdAt: Date.now() });
+  uploadSessions.set(sessionId, { archFiles: [], sampleFiles: [], pendingChunks: new Map(), createdAt: Date.now() });
   res.json({ ok: true, sessionId });
 });
 
-router.post("/analyse/upload-chunk", upload.single("file"), (req, res): void => {
-  try {
-    const { sessionId, field } = req.body;
-    const session = uploadSessions.get(sessionId);
-    if (!session) { res.status(400).json({ ok: false, error: "Invalid or expired upload session" }); return; }
-    if (!req.file) { res.status(400).json({ ok: false, error: "No file provided" }); return; }
-
-    const fileData = {
-      name: req.file.originalname,
-      type: req.file.mimetype,
-      size: req.file.size,
-      data: req.file.buffer.toString("base64"),
-    };
-
-    if (field === "sampleFiles") {
-      session.sampleFiles.push(fileData);
-    } else {
-      session.archFiles.push(fileData);
+router.post("/analyse/upload-chunk", (req, res): void => {
+  const singleUpload = upload.single("file");
+  singleUpload(req, res, (err: any) => {
+    if (err) {
+      console.error("[analyse/upload-chunk] Multer error:", err.message || err.code);
+      res.status(413).json({ ok: false, error: `Upload error: ${err.message || err.code}` });
+      return;
     }
+    try {
+      const { sessionId, field, fileName, partIndex, totalParts } = req.body;
+      const session = uploadSessions.get(sessionId);
+      if (!session) { res.status(400).json({ ok: false, error: "Invalid or expired upload session" }); return; }
+      if (!req.file) { res.status(400).json({ ok: false, error: "No file provided" }); return; }
 
-    res.json({ ok: true, received: { name: fileData.name, size: fileData.size } });
-  } catch (err: any) {
-    console.error("[analyse/upload-chunk] Error:", err.message);
-    res.status(500).json({ ok: false, error: err.message });
-  }
+      const partIdx = parseInt(partIndex, 10);
+      const total = parseInt(totalParts, 10);
+      const chunkB64 = req.file.buffer.toString("base64");
+
+      if (total > 1) {
+        const fileKey = `${field}:${fileName}`;
+        let pending = session.pendingChunks.get(fileKey);
+        if (!pending) {
+          pending = { chunks: new Array(total).fill(""), totalParts: total, name: fileName, type: req.file.mimetype, field };
+          session.pendingChunks.set(fileKey, pending);
+        }
+        pending.chunks[partIdx] = chunkB64;
+
+        const received = pending.chunks.filter(c => c !== "").length;
+        if (received === total) {
+          const fullData = pending.chunks.join("");
+          const fullSize = Math.round(fullData.length * 3 / 4);
+          const fileData = { name: pending.name, type: pending.type, size: fullSize, data: fullData };
+          if (field === "sampleFiles") { session.sampleFiles.push(fileData); } else { session.archFiles.push(fileData); }
+          session.pendingChunks.delete(fileKey);
+          res.json({ ok: true, received: { name: fileData.name, size: fullSize }, complete: true });
+        } else {
+          res.json({ ok: true, received: { name: fileName, part: partIdx + 1, of: total }, complete: false });
+        }
+      } else {
+        const fileData = {
+          name: req.file.originalname,
+          type: req.file.mimetype,
+          size: req.file.size,
+          data: chunkB64,
+        };
+        if (field === "sampleFiles") { session.sampleFiles.push(fileData); } else { session.archFiles.push(fileData); }
+        res.json({ ok: true, received: { name: fileData.name, size: fileData.size }, complete: true });
+      }
+    } catch (e: any) {
+      console.error("[analyse/upload-chunk] Error:", e.message);
+      res.status(500).json({ ok: false, error: e.message });
+    }
+  });
 });
 
 router.post("/analyse", async (req, res): Promise<void> => {
