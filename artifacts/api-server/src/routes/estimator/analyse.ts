@@ -24,7 +24,7 @@ setInterval(() => {
 
 const router: IRouter = Router();
 
-const MAX_BATCH_BYTES = 2_000_000;
+const MAX_BATCH_BYTES = 500_000;
 
 function buildSystemPrompt(projectInfo?: any): string {
   const projectContext = projectInfo
@@ -300,7 +300,9 @@ async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
   const srcDoc = await PDFDocument.load(pdfBytes);
   const totalPages = srcDoc.getPageCount();
   const chunks: PageChunk[] = [];
-  const PAGES_PER_CHUNK = 5;
+  const PAGES_PER_CHUNK = 2;
+
+  const MAX_CHUNK_B64 = 400_000;
 
   for (let start = 0; start < totalPages; start += PAGES_PER_CHUNK) {
     const end = Math.min(start + PAGES_PER_CHUNK, totalPages);
@@ -309,8 +311,28 @@ async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
     const copied = await newDoc.copyPages(srcDoc, indices);
     for (const page of copied) newDoc.addPage(page);
     const bytes = await newDoc.save();
-    chunks.push({ b64: Buffer.from(bytes).toString("base64"), pageCount: end - start });
+    const b64 = Buffer.from(bytes).toString("base64");
+
+    if (b64.length > MAX_CHUNK_B64 && end - start > 1) {
+      for (let p = start; p < end; p++) {
+        const singleDoc = await PDFDocument.create();
+        const [singlePage] = await singleDoc.copyPages(srcDoc, [p]);
+        singleDoc.addPage(singlePage);
+        const singleBytes = await singleDoc.save();
+        const singleB64 = Buffer.from(singleBytes).toString("base64");
+        if (singleB64.length <= MAX_CHUNK_B64) {
+          chunks.push({ b64: singleB64, pageCount: 1 });
+        } else {
+          console.warn(`[splitPdf] Page ${p + 1} is ${Math.round(singleB64.length / 1024)}KB base64 — too large, skipping`);
+        }
+      }
+    } else if (b64.length > MAX_CHUNK_B64) {
+      console.warn(`[splitPdf] Single page ${start + 1} is ${Math.round(b64.length / 1024)}KB base64 — too large, skipping`);
+    } else {
+      chunks.push({ b64, pageCount: end - start });
+    }
   }
+  console.log(`[splitPdf] ${totalPages} pages → ${chunks.length} chunks (skipped ${totalPages - chunks.reduce((s, c) => s + c.pageCount, 0)} oversized pages)`);
   return chunks;
 }
 
@@ -507,7 +529,7 @@ async function analyseContentBatch(
       response = await stream.finalMessage();
       break;
     } catch (err: any) {
-      const isRetryable = /stream ended|overloaded|rate|529|529|timeout|ECONNRESET/i.test(err.message || "");
+      const isRetryable = /stream ended|overloaded|rate|529|timeout|ECONNRESET|ScriptExecutionFailed|exceeded limit/i.test(err.message || "");
       if (!isRetryable || attempt === maxRetries) {
         console.error(`[analyse] Batch "${batchLabel}" failed after ${attempt} attempts: ${err.message}`);
         throw err;
