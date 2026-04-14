@@ -13,11 +13,14 @@ import {
 } from "lucide-react";
 
 interface TakeoffItem {
+  item_number: number;
   item_name: string;
   description: string;
   category: string;
+  scope_of_work: string;
   level: string;
   location: string;
+  room_number: string;
   width_inches: number;
   height_inches: number;
   depth_inches: number;
@@ -25,8 +28,11 @@ interface TakeoffItem {
   unit: string;
   material: string;
   finish: string;
+  hardware: string;
   notes: string;
   sheet_ref: string;
+  drawing_scale: string;
+  section_detail_ref: string;
   complexity: "Simple" | "Medium" | "Complex";
   confidence: "High" | "Medium" | "Low";
   confidence_reason: string;
@@ -50,18 +56,68 @@ interface Assumption {
 
 interface HardwareScheduleItem {
   item_name: string;
-  associated_cabinet: string;
+  manufacturer: string;
+  model_number: string;
+  finish: string;
+  size_spec: string;
+  application: string;
+  where_used: string;
   quantity: number;
-  type: string;
   notes: string;
+}
+
+interface MaterialSpecItem {
+  material_code: string;
+  material_category: string;
+  manufacturer: string;
+  product_name: string;
+  description: string;
+  specification: string;
+  where_used: string;
+  estimated_quantity: string;
+  lead_time_notes: string;
+  substitution_notes: string;
+}
+
+interface RoomFinishItem {
+  room_number: string;
+  room_name: string;
+  base: string;
+  floor: string;
+  wall_n: string;
+  wall_e: string;
+  wall_s: string;
+  wall_w: string;
+  ceiling: string;
+  ceiling_height: string;
+  comments: string;
+}
+
+interface DrawingIndexItem {
+  page_number: number;
+  sheet_number: string;
+  sheet_title: string;
+  drawing_scale: string;
+  category: string;
+  contains_millwork: boolean;
+  millwork_type: string;
 }
 
 interface TitleBlock {
   project_name: string;
+  project_code: string;
+  project_address: string;
+  building_area: string;
+  occupancy_type: string;
   architect: string;
+  architect_address: string;
+  architect_phone: string;
+  client_name: string;
+  client_address: string;
   date: string;
   revision: string;
   sheet_numbers: string[];
+  applicable_standards: string;
 }
 
 interface TakeoffMeta {
@@ -69,12 +125,17 @@ interface TakeoffMeta {
   drawing_type: string;
   scale: string;
   general_notes: string;
+  executive_summary: string;
+  general_millwork_notes: string;
   drawing_confidence: "High" | "Medium" | "Low";
   sheets_analyzed: number;
   title_block: TitleBlock;
   missing_info_alerts: MissingInfoAlert[];
   assumptions: Assumption[];
   hardware_schedule: HardwareScheduleItem[];
+  material_specs: MaterialSpecItem[];
+  room_finish_schedule: RoomFinishItem[];
+  drawing_index: DrawingIndexItem[];
 }
 
 interface ProjectInfo {
@@ -124,12 +185,17 @@ const emptyMeta: TakeoffMeta = {
   drawing_type: "Mixed",
   scale: "Unknown",
   general_notes: "",
+  executive_summary: "",
+  general_millwork_notes: "",
   drawing_confidence: "Medium",
   sheets_analyzed: 0,
-  title_block: { project_name: "", architect: "", date: "", revision: "", sheet_numbers: [] },
+  title_block: { project_name: "", project_code: "", project_address: "", building_area: "", occupancy_type: "", architect: "", architect_address: "", architect_phone: "", client_name: "", client_address: "", date: "", revision: "", sheet_numbers: [], applicable_standards: "" },
   missing_info_alerts: [],
   assumptions: [],
   hardware_schedule: [],
+  material_specs: [],
+  room_finish_schedule: [],
+  drawing_index: [],
 };
 
 const INITIAL_PROJECT_INFO: ProjectInfo = {
@@ -877,7 +943,7 @@ function HardwarePanel({ schedule }: { schedule: HardwareScheduleItem[] }) {
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-[#C9A84C]/20 text-[#0a200a]">
-                {["Hardware Item", "Cabinet", "Qty", "Type", "Notes"].map(h => (
+                {["Hardware Item", "Manufacturer", "Model #", "Finish", "Application", "Qty", "Notes"].map(h => (
                   <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
                 ))}
               </tr>
@@ -886,9 +952,11 @@ function HardwarePanel({ schedule }: { schedule: HardwareScheduleItem[] }) {
               {schedule.map((h, i) => (
                 <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}>
                   <td className="px-3 py-2 font-medium text-[#0a200a]">{h.item_name}</td>
-                  <td className="px-3 py-2 text-gray-500">{h.associated_cabinet}</td>
+                  <td className="px-3 py-2 text-gray-500">{h.manufacturer || "—"}</td>
+                  <td className="px-3 py-2 text-gray-500">{h.model_number || "—"}</td>
+                  <td className="px-3 py-2 text-gray-500">{h.finish || "—"}</td>
+                  <td className="px-3 py-2 text-gray-500">{h.application || h.where_used || "—"}</td>
                   <td className="px-3 py-2 text-center font-bold">{h.quantity}</td>
-                  <td className="px-3 py-2 text-gray-500">{h.type}</td>
                   <td className="px-3 py-2 text-gray-400">{h.notes || "—"}</td>
                 </tr>
               ))}
@@ -967,6 +1035,26 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
           <p className="text-xs text-red-600 font-medium">Low — Verify</p>
         </div>
       </div>
+
+      {state.meta.executive_summary && (
+        <div className="bg-white border border-gray-100 rounded-xl shadow-sm mb-6 overflow-hidden">
+          <div className="px-5 py-3 bg-[#0a200a]/5 border-b border-gray-100 flex items-center gap-2">
+            <FileText size={16} className="text-[#C9A84C]" />
+            <span className="text-sm font-semibold text-[#0a200a]">Executive Summary</span>
+          </div>
+          <div className="px-5 py-4 text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{state.meta.executive_summary}</div>
+        </div>
+      )}
+
+      {state.meta.general_millwork_notes && (
+        <div className="bg-white border border-gray-100 rounded-xl shadow-sm mb-6 overflow-hidden">
+          <div className="px-5 py-3 bg-[#0a200a]/5 border-b border-gray-100 flex items-center gap-2">
+            <Wrench size={16} className="text-[#C9A84C]" />
+            <span className="text-sm font-semibold text-[#0a200a]">General Millwork Notes</span>
+          </div>
+          <div className="px-5 py-4 text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{state.meta.general_millwork_notes}</div>
+        </div>
+      )}
 
       <MissingInfoPanel alerts={state.meta.missing_info_alerts} />
       <AssumptionsPanel assumptions={state.meta.assumptions} />
@@ -1077,6 +1165,9 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
                       >
                         <div className="flex items-center gap-3">
                           <span className="font-semibold text-[#0a200a] text-sm">{room}</span>
+                          {roomItems[0]?.room_number && (
+                            <span className="text-xs text-gray-500">#{roomItems[0].room_number}</span>
+                          )}
                           <span className="text-xs bg-[#0a200a]/10 text-[#0a200a] px-2 py-0.5 rounded-full font-medium">
                             {roomItems.length} items
                           </span>
@@ -1086,10 +1177,10 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
 
                       {expandedKey === key && (
                         <div className="overflow-x-auto bg-gray-50">
-                          <table className="w-full text-xs min-w-[900px]">
+                          <table className="w-full text-xs min-w-[1100px]">
                             <thead>
                               <tr className="bg-[#C9A84C]/20 text-[#0a200a]">
-                                {["Item", "Description", "Dimensions", "Qty", "Unit", "Material", "Finish", "Complexity", "Conf.", "Sheet"].map(h => (
+                                {["#", "Item", "Description", "Scope", "Dims", "Qty", "Unit", "Material", "Finish", "Hardware", "Conf.", "Sheet / Detail"].map(h => (
                                   <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
                                 ))}
                               </tr>
@@ -1097,25 +1188,23 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
                             <tbody>
                               {roomItems.map((item, i) => (
                                 <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"} ${item.revision_flag ? "border-l-2 border-l-orange-400" : ""}`}>
+                                  <td className="px-3 py-2 text-gray-400 font-mono">{item.item_number || i + 1}</td>
                                   <td className="px-3 py-2 font-medium text-[#0a200a]">
                                     {item.item_name}
                                     {item.revision_flag && <span className="ml-1 text-orange-500 text-xs font-bold">REV</span>}
                                   </td>
-                                  <td className="px-3 py-2 text-gray-500 max-w-[200px] truncate" title={item.description}>{item.description || "—"}</td>
+                                  <td className="px-3 py-2 text-gray-500 max-w-[180px] truncate" title={item.description}>{item.description || "—"}</td>
+                                  <td className="px-3 py-2 text-gray-500 text-xs">{item.scope_of_work || item.category || "—"}</td>
                                   <td className="px-3 py-2 text-gray-500 font-mono">{dimStr(item)}</td>
                                   <td className="px-3 py-2 text-center font-bold text-[#0a200a]">{item.quantity}</td>
                                   <td className="px-3 py-2 text-center text-gray-500">{item.unit}</td>
                                   <td className="px-3 py-2 text-gray-500">{item.material}</td>
                                   <td className="px-3 py-2 text-gray-500">{item.finish}</td>
-                                  <td className="px-3 py-2">
-                                    <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${complexityColor[item.complexity] || ""}`}>
-                                      {item.complexity}
-                                    </span>
-                                  </td>
+                                  <td className="px-3 py-2 text-gray-500 max-w-[120px] truncate" title={item.hardware}>{item.hardware || "—"}</td>
                                   <td className="px-3 py-2">
                                     <ConfidenceBadge level={item.confidence || "Medium"} />
                                   </td>
-                                  <td className="px-3 py-2 text-gray-400">{item.sheet_ref || "—"}</td>
+                                  <td className="px-3 py-2 text-gray-400 text-xs">{[item.sheet_ref, item.section_detail_ref].filter(Boolean).join(" / ") || "—"}</td>
                                 </tr>
                               ))}
                             </tbody>

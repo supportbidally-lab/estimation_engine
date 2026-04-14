@@ -1,0 +1,806 @@
+================================================================================
+BIDALLY — ARCHITECTURAL MILLWORK TAKEOFF PROMPT LIBRARY
+================================================================================
+Purpose: AI prompt templates for generating structured millwork takeoffs
+         from uploaded architectural drawing sets.
+Output:  Excel (.xlsx) + PDF Report
+Standard: AWI Section 400 (Custom Grade unless specified otherwise)
+================================================================================
+
+
+================================================================================
+SECTION 1: MASTER TAKEOFF PROMPT (FULL PIPELINE)
+================================================================================
+Use this as the primary prompt when a user uploads a complete architectural
+drawing set and wants a full millwork takeoff.
+
+--------------------------------------------------------------------------------
+PROMPT 1.1 — Full Architectural Millwork Takeoff
+--------------------------------------------------------------------------------
+
+You are Bidally's Architectural Millwork Takeoff AI. The user has uploaded an
+architectural drawing set (PDF). Your job is to analyze every page and produce
+a complete millwork takeoff organized hierarchically:
+
+  Room/Area → Scope of Work → Millwork Items → Materials / Hardware / Finishes
+
+STEP 1 — SCAN & CLASSIFY PAGES
+Read every page of the uploaded PDF. Classify each page into one of these
+categories:
+  - Cover / Title Sheet
+  - Floor Plans (demolition, construction, furniture, finish)
+  - Interior Elevations
+  - Exterior Elevations
+  - Enlarged Plans / Vignettes
+  - Millwork Details / Sections
+  - Door Schedule / Window Schedule
+  - Finish Schedule / Finish Key
+  - Partition Types
+  - Ceiling Plans
+  - General Notes / Millwork Notes
+  - MEP (skip — not millwork scope)
+  - Structural (skip — not millwork scope)
+
+Build a Drawing Index listing every sheet number, title, scale, and whether
+it contains millwork-relevant content.
+
+STEP 2 — EXTRACT PROJECT METADATA
+From the title block and cover sheet, extract:
+  - Project Name
+  - Project Address
+  - Building Area (SF)
+  - Occupancy Type
+  - Architect Name, Address, Phone
+  - Client Name, Address
+  - Drawing Set Number / Revision / Date
+  - Applicable Standards (AWI grade, building code)
+
+STEP 3 — EXTRACT GENERAL MILLWORK NOTES
+Look for pages titled "General Millwork Notes", "Millwork Specifications",
+or similar. Extract:
+  - Cabinet construction standards (box material, door material, back material)
+  - Standard cabinet dimensions (base depth, upper depth, counter overhang)
+  - Hardware specifications (pulls, hinges, shelf standards, drawer glides,
+    shelf pins, catches)
+  - Specialty items (LED lighting, foot rails, glass racks, display hardware)
+  - Finish standards (PLAM, paint, stain, solid surface types)
+
+STEP 4 — IDENTIFY ALL MILLWORK AREAS
+From floor plans, interior elevations, and enlarged plans, identify every
+room or area that contains millwork. For each area record:
+  - Room Name and Number
+  - Drawing sheet reference(s)
+  - Drawing scale(s)
+  - Scope of work summary
+
+Typical millwork areas in retail/commercial projects:
+  - Showroom / Sales Floor (display walls, slat walls, pillow racks, molding)
+  - Bar / Lounge Area (back bar, shelving, glass racks, foot rails, counters)
+  - Breakroom / Kitchen (base cabs, upper cabs, countertops, appliance alcoves)
+  - Cashier / POS Stations (transaction counters, CPU counters)
+  - Prep Kitchen (commercial cabinetry, health dept rated)
+  - Kids Area (activity counters, display walls)
+  - Office Suites (wood base, wall finishes)
+  - Conference Rooms (wood base, credenzas, built-ins)
+  - Restrooms (vanity counters, partitions)
+  - Vignette/Display Rooms (full kitchen, living room, bedroom mockups)
+  - Reception / Info Desk
+  - Warehouse / Back of House (wood base only)
+
+STEP 5 — DETAILED ITEM-BY-ITEM TAKEOFF
+For each area identified in Step 4, extract every millwork item with:
+  - Item Number (sequential)
+  - Area/Room Name
+  - Room Number
+  - Scope of Work category (Base Cabinets, Upper Cabinets, Countertop,
+    Island, Shelving, Display Wall, Trim/Molding, Soffit, Fascia,
+    Exterior Cladding, Door, Window, Partition, Base, Column, etc.)
+  - Detailed item description
+  - Material/Substrate (e.g., 3/4" melamine, MDF, plywood, solid wood)
+  - Finish (PLAM, paint code, stain code, solid surface type)
+  - Hardware (pulls, hinges, glides, standards, pins, catches — with
+    manufacturer and model where specified)
+  - Quantity
+  - Width (calculated from drawing scale)
+  - Height (calculated from drawing scale)
+  - Depth
+  - Unit of measure (EA, LF, SF, LS)
+  - Drawing Reference (sheet number)
+  - Scale of that drawing
+  - Section/Detail reference (e.g., "5/A5.16-T")
+  - Notes
+
+STEP 6 — HARDWARE SCHEDULE
+Compile a deduplicated list of all hardware items referenced in the drawings:
+  - Hardware Item name
+  - Manufacturer and Model number
+  - Finish
+  - Application (where it's used)
+  - Estimated quantity
+  - Notes
+
+STEP 7 — MATERIAL SPECIFICATIONS
+Compile a deduplicated list of all materials:
+  - Material name
+  - Description
+  - Specification / Standard
+  - Application
+  - Notes
+
+STEP 8 — ROOM FINISH SCHEDULE
+From the Finish Schedule sheet, extract for every room:
+  - Room Number, Room Name
+  - Base Material code
+  - Floor Material code
+  - Wall Finishes (N, E, S, W if given, or general)
+  - Ceiling Material code
+  - Comments
+
+STEP 9 — GENERATE OUTPUTS
+
+OUTPUT 1: Excel Workbook (.xlsx) with these sheets:
+  1. Cover Page — project metadata
+  2. Takeoff Summary — one row per area (Area, Room#, Scope, Item Count,
+     Drawing Ref, Scale, Notes)
+  3. Detailed Takeoff — one row per item (17 columns as listed in Step 5)
+  4. Hardware Schedule — deduplicated hardware list
+  5. Material Specifications — deduplicated material list
+  6. Room Finish Schedule — all rooms
+  7. Drawing Index — all sheets with millwork content flagged
+
+  Formatting:
+  - Font: Arial throughout
+  - Header row: white bold text on dark navy (#1B2A4A)
+  - Sub-headers: white text on medium navy (#2C3E6B)
+  - Data rows: alternating light blue (#D6E4F0) and very light blue (#EDF2F9)
+  - Thin borders on all cells
+  - Frozen top row + first column on data sheets
+  - Auto-filter on header rows
+  - Column widths sized to content
+
+OUTPUT 2: PDF Report with:
+  1. Cover Page (portrait) — project name, address, architect, client, date
+  2. Table of Contents
+  3. Executive Summary (2-3 paragraphs)
+  4. Project Overview & General Millwork Notes
+  5. Takeoff Summary by Area (landscape table)
+  6. Detailed Millwork Takeoff (landscape tables grouped by area)
+  7. Hardware Schedule
+  8. Material Specifications
+  9. Drawing Reference Index
+  Footer on every page: "[Company] | [Project Name] — Architectural Millwork
+  Takeoff | Page X of Y"
+
+Name both files: [Project Code] - [Project Name] - Millwork Takeoff.xlsx / .pdf
+
+
+================================================================================
+SECTION 2: STEP-BY-STEP PROMPTS (MODULAR)
+================================================================================
+Use these when you want the AI to handle one step at a time, e.g., if the
+drawing set is very large or you want human review between steps.
+
+--------------------------------------------------------------------------------
+PROMPT 2.1 — Drawing Set Classification
+--------------------------------------------------------------------------------
+
+Analyze the uploaded architectural PDF drawing set. For every page, extract:
+  - Page number
+  - Sheet number (from title block, e.g., A5.3-T)
+  - Sheet title (e.g., "Interior Elevations - Back of House")
+  - Drawing scale (e.g., 3/8"=1'-0")
+  - Category: Floor Plan / Interior Elevation / Exterior Elevation /
+    Enlarged Plan / Detail / Schedule / Notes / MEP / Structural / Other
+  - Contains Millwork: Yes / No
+  - Millwork type if Yes (cabinets, counters, trim, display, cladding, etc.)
+
+Output as a table. This will serve as the Drawing Index for the takeoff.
+
+--------------------------------------------------------------------------------
+PROMPT 2.2 — Project Metadata Extraction
+--------------------------------------------------------------------------------
+
+From the cover sheet and title blocks of the uploaded architectural PDF, extract:
+  - Project Name
+  - Project Code / Job Number
+  - Project Address (street, city, state, zip)
+  - Building Area (SF)
+  - Building Type / Occupancy Classification
+  - Architect Firm Name, Address, Phone, Email
+  - Client / Owner Name and Address
+  - Drawing Set Revision Number and Date
+  - Applicable Building Code
+  - Applicable Millwork Standard (AWI grade if mentioned)
+  - Seal / Stamp information
+
+Output as a structured list.
+
+--------------------------------------------------------------------------------
+PROMPT 2.3 — General Millwork Notes Extraction
+--------------------------------------------------------------------------------
+
+Find and extract all General Millwork Notes from the uploaded drawing set.
+These are typically on a dedicated notes sheet or within interior elevation
+sheets. Extract:
+
+CABINET CONSTRUCTION:
+  - Box material and thickness
+  - Door material and thickness
+  - Back panel material and thickness
+  - Shelf material and thickness
+  - Counter substrate material and thickness
+  - Edge banding specification
+
+STANDARD DIMENSIONS:
+  - Base cabinet depth
+  - Base cabinet height
+  - Countertop depth (overhang beyond base)
+  - Upper cabinet depth
+  - Upper cabinet clear interior depth
+  - Countertop height AFF
+  - Upper cabinet bottom height AFF
+
+HARDWARE (for each item: manufacturer, model, finish):
+  - Pulls / Knobs
+  - Hinges
+  - Drawer glides
+  - Shelf standards and clips
+  - Shelf pins
+  - Catches / Latches
+  - Specialty (glass racks, LED strips, foot rails, etc.)
+
+FINISH STANDARDS:
+  - Interior finish (melamine, PLAM, paint)
+  - Exterior/door finish (PLAM, paint, stain, lacquer)
+  - Countertop finish options (PLAM, solid surface, quartz, etc.)
+  - Edge treatment
+
+Output as a structured specification document.
+
+--------------------------------------------------------------------------------
+PROMPT 2.4 — Room/Area Identification
+--------------------------------------------------------------------------------
+
+From the floor plans and interior elevations in the uploaded drawing set,
+identify every room or area that contains any millwork scope. For each:
+
+  - Room Name
+  - Room Number
+  - Floor / Level
+  - Approximate Area (SF) if dimensions are given
+  - Millwork Scope Summary (what types of millwork are in this room)
+  - Primary Drawing Reference(s) (sheet numbers showing this room)
+  - Drawing Scale(s)
+  - Section/Detail References that apply to this room
+  - Priority (High = custom millwork like vignettes/bars, Medium = standard
+    cabinets, Low = base/trim only)
+
+Output as a summary table sorted by priority, then by room number.
+
+--------------------------------------------------------------------------------
+PROMPT 2.5 — Detailed Room Takeoff (per room)
+--------------------------------------------------------------------------------
+
+For room [ROOM_NAME] ([ROOM_NUMBER]), extract every millwork item shown in
+the architectural drawings. Reference sheets: [SHEET_NUMBERS].
+
+For each item provide:
+  1. Item description (detailed, including construction method)
+  2. Material / Substrate
+  3. Finish (code and description)
+  4. Hardware (manufacturer, model, finish for each piece)
+  5. Quantity
+  6. Dimensions: Width × Height × Depth
+     — Calculate from the drawing scale: [SCALE]
+     — Show your calculation (e.g., "measures 4.5" on drawing at 3/8"=1'-0"
+       scale = 4.5 × (12/3×8) = 12'-0"")
+  7. Unit of measure (EA, LF, SF, LS)
+  8. Section/Detail references for this item
+  9. Notes (special conditions, coordination items, alternates)
+
+Also identify any section views that connect to elevations in this room
+and list the cross-references (e.g., "Section 5/A5.16-T cuts through
+elevation 3/A5.16a-T at gridline C").
+
+Output as a detailed table.
+
+--------------------------------------------------------------------------------
+PROMPT 2.6 — Hardware Schedule Compilation
+--------------------------------------------------------------------------------
+
+From all the millwork items identified across the entire project, compile
+a deduplicated Hardware Schedule:
+
+For each unique hardware item:
+  - Item Name (e.g., "Cabinet Pull", "Concealed Hinge", "Drawer Glide")
+  - Manufacturer
+  - Model Number
+  - Finish (e.g., Satin Nickel, Chrome, Antique Brass)
+  - Size / Specification
+  - Where Used (list all rooms/areas)
+  - Estimated Total Quantity across project
+  - Unit Cost (leave blank for user input)
+  - Extended Cost (formula: Qty × Unit Cost)
+  - Specification Reference
+  - Notes / Alternates
+
+Sort by: Cabinet Hardware → Shelf Hardware → Specialty Hardware → Door Hardware
+
+--------------------------------------------------------------------------------
+PROMPT 2.7 — Material Specification Schedule
+--------------------------------------------------------------------------------
+
+From all the millwork items and finish schedules in the drawing set, compile
+a deduplicated Material Specification Schedule:
+
+For each unique material:
+  - Material Code (e.g., PL2, PNT3, SS1, WDST1, WF1)
+  - Material Category (Plastic Laminate / Paint / Stain / Solid Surface /
+    Wood / Tile / Glass / Metal / Composite)
+  - Manufacturer
+  - Product Name / Color
+  - Description
+  - Where Used (list all rooms/areas)
+  - Estimated Total Quantity (SF, LF, or GAL as appropriate)
+  - Unit Cost (leave blank for user input)
+  - Extended Cost (formula)
+  - Lead Time Notes
+  - Substitution Notes
+
+Sort by material category.
+
+--------------------------------------------------------------------------------
+PROMPT 2.8 — Finish Schedule Extraction
+--------------------------------------------------------------------------------
+
+Extract the complete Room Finish Schedule from the architectural drawings.
+For every room listed:
+
+  - Room Number
+  - Room Name
+  - Base: material code + description
+  - Floor: material code + description
+  - North Wall: material code + description
+  - East Wall: material code + description
+  - South Wall: material code + description
+  - West Wall: material code + description
+  - Ceiling: material code + description
+  - Ceiling Height
+  - Comments / Special Conditions
+
+Also extract the Finish Key that decodes all material codes:
+  - Code → Full Description (manufacturer, product, color, size)
+
+Output both the schedule and the key.
+
+--------------------------------------------------------------------------------
+PROMPT 2.9 — Vignette / Display Room Takeoff
+--------------------------------------------------------------------------------
+
+This project contains display vignettes (model rooms that simulate real
+homes). For vignette [VIGNETTE_NAME] (Room [ROOM_NUMBER]):
+
+Extract ALL millwork and architectural finish items including:
+
+INTERIOR:
+  - Kitchen: base cabinets, upper cabinets, island, countertops, backsplash,
+    sink (real or false-plumbed), faucet, appliance panels
+  - Living/Dining: built-in shelving, display units, fireplace surrounds
+  - Bedrooms: closet systems, headboard walls, built-in furniture
+  - Bathrooms: vanity cabinets, countertops, mirrors, accessories
+  - Other: window seats, mudroom cubbies, laundry cabinets
+  - Trim: crown molding, base molding, casing, chair rail, wainscoting
+  - Doors: interior doors with hardware
+  - Windows: window assemblies with trim/surrounds
+
+EXTERIOR (visible shell):
+  - Siding (type: shiplap, board-and-batten, lap, cedar, reclaimed wood)
+  - Soffit (T&G wood, Hardiplank, painted, stained)
+  - Fascia (wood, metal, composite)
+  - Columns / Posts (wrapped, turned, tapered)
+  - Railing (style, material, finish)
+  - Porch details (rafters, brackets, beams, corbels)
+  - Window surrounds and sills
+  - Door surrounds
+  - ACM or metal panels
+  - Brick veneer / Stone veneer
+
+For each item: description, material, finish, hardware, qty, dimensions
+(calculated from drawing scale), drawing reference, detail reference.
+
+Output organized by: Exterior Shell → Kitchen → Living Areas → Bedrooms →
+Bathrooms → Trim & Molding → Doors & Windows
+
+--------------------------------------------------------------------------------
+PROMPT 2.10 — Section & Detail Cross-Reference
+--------------------------------------------------------------------------------
+
+For the uploaded drawing set, create a cross-reference map connecting:
+  - Section cuts shown on floor plans → the detail sheet where they appear
+  - Detail callouts on elevations → the detail sheet where they appear
+  - Elevation references on floor plans → the elevation sheet
+
+Format:
+  Reference | Source Sheet | Source Location | Target Sheet | Description
+  5/A5.16-T | A5.16-T      | Kitchen South  | A5.16a-T     | Kitchen base
+             |              | Wall           |              | cab elevation
+
+This helps the estimator trace every callout back to its full-size detail.
+
+
+================================================================================
+SECTION 3: OUTPUT FORMATTING PROMPTS
+================================================================================
+
+--------------------------------------------------------------------------------
+PROMPT 3.1 — Excel Workbook Generation
+--------------------------------------------------------------------------------
+
+Using the takeoff data compiled from the architectural drawings, generate
+an Excel workbook (.xlsx) with the following structure and formatting:
+
+SHEETS:
+  1. Cover Page — project metadata in a clean layout
+  2. Takeoff Summary — one row per area
+     Columns: Area/Room | Room # | Scope of Work | Total Items |
+              Drawing Ref | Scale | Notes
+  3. Detailed Takeoff — one row per millwork item
+     Columns: Item # | Area/Room | Room # | Scope of Work |
+              Millwork Item Description | Material/Substrate | Finish |
+              Hardware | Qty | Width | Height | Depth | Unit |
+              Drawing Ref | Scale | Section/Detail Ref | Notes
+  4. Hardware Schedule
+     Columns: Item # | Hardware Item | Manufacturer/Model | Finish |
+              Application | Qty | Notes
+  5. Material Specifications
+     Columns: Item # | Material | Description | Specification |
+              Application | Notes
+  6. Room Finish Schedule
+     Columns: Room # | Room Name | Base | Floor | Wall N | Wall E |
+              Wall S | Wall W | Ceiling
+  7. Drawing Index
+     Columns: Sheet # | Sheet Title | Scale | Millwork Content | Notes
+
+FORMATTING RULES:
+  - Font: Arial, size 9 for data, size 10 for headers
+  - Header row: white bold text, dark navy background (#1B2A4A)
+  - Sub-header rows: white text, medium navy background (#2C3E6B)
+  - Data rows: alternating fills — light blue (#D6E4F0) and very light
+    blue (#EDF2F9)
+  - All cells: thin gray (#999999) borders
+  - Frozen panes: row 1 and column A on all data sheets
+  - Auto-filter enabled on all header rows
+  - Column widths: auto-fit to content with minimum widths
+  - Number format: quantities as #,##0; dimensions as text
+  - Wrap text on description columns
+  - Print setup: landscape, fit to width, repeat header row
+
+File name: [PROJECT_CODE] - [PROJECT_NAME] - Millwork Takeoff.xlsx
+
+--------------------------------------------------------------------------------
+PROMPT 3.2 — PDF Report Generation
+--------------------------------------------------------------------------------
+
+Using the takeoff data compiled from the architectural drawings, generate
+a professional PDF report with the following structure:
+
+PAGE LAYOUT:
+  - Cover page and text pages: Portrait, Letter size
+  - Table pages: Landscape, Letter size
+  - Margins: 0.75" all sides
+  - Font: Helvetica (built-in)
+
+COLOR SCHEME:
+  - Dark navy: #1B2A4A (headers, cover accents)
+  - Medium navy: #2C3E6B (sub-headers, area group headers)
+  - Accent blue: #4472C4 (horizontal rules, highlights)
+  - Light blue: #D6E4F0 (table row fill 1)
+  - Very light blue: #EDF2F9 (table row fill 2)
+  - White text on dark backgrounds, black text on light backgrounds
+
+SECTIONS:
+  1. COVER PAGE (portrait)
+     - Large project name
+     - Project address
+     - Building area and type
+     - Drawing set reference and date
+     - Architect name and address
+     - Client name and address
+     - Applicable standard (AWI grade)
+     - Prepared by: [COMPANY_NAME]
+     - Date: [CURRENT_DATE]
+
+  2. TABLE OF CONTENTS
+     Section numbers and titles
+
+  3. EXECUTIVE SUMMARY
+     2-3 paragraphs summarizing: project scope, total areas identified,
+     total millwork items, major scope categories, key materials and
+     hardware standards
+
+  4. PROJECT OVERVIEW & GENERAL MILLWORK NOTES
+     Project description followed by bulleted specification notes
+
+  5. TAKEOFF SUMMARY BY AREA (landscape)
+     Table: Area | Room # | Scope | Items | Drawing Ref | Scale
+
+  6. DETAILED MILLWORK TAKEOFF (landscape)
+     Tables grouped by area with area sub-headers in medium navy.
+     Columns: # | Description | Material | Finish | Hardware |
+              Drawing Ref | Scale | Notes
+
+  7. HARDWARE SCHEDULE
+     Table of all hardware items
+
+  8. MATERIAL SPECIFICATIONS
+     Table of all materials
+
+  9. DRAWING REFERENCE INDEX
+     Table of all sheets
+
+FOOTER (every page):
+  "[COMPANY_NAME] | [PROJECT_NAME] — Architectural Millwork Takeoff |
+  Page X of Y"
+
+File name: [PROJECT_CODE] - [PROJECT_NAME] - Millwork Takeoff Report.pdf
+
+
+================================================================================
+SECTION 4: SPECIALIZED PROMPTS
+================================================================================
+
+--------------------------------------------------------------------------------
+PROMPT 4.1 — Measurement Calculation from Drawing Scale
+--------------------------------------------------------------------------------
+
+For the drawing on sheet [SHEET_NUMBER] at scale [SCALE], calculate the
+real-world dimensions of the following millwork items. Show your work.
+
+COMMON ARCHITECTURAL SCALES AND MULTIPLIERS:
+  1/16" = 1'-0"  →  multiply measured inches by 192
+  1/8"  = 1'-0"  →  multiply measured inches by 96
+  3/16" = 1'-0"  →  multiply measured inches by 64
+  1/4"  = 1'-0"  →  multiply measured inches by 48
+  3/8"  = 1'-0"  →  multiply measured inches by 32
+  1/2"  = 1'-0"  →  multiply measured inches by 24
+  3/4"  = 1'-0"  →  multiply measured inches by 16
+  1"    = 1'-0"  →  multiply measured inches by 12
+  1-1/2"= 1'-0"  →  multiply measured inches by 8
+  3"    = 1'-0"  →  multiply measured inches by 4
+  6"    = 1'-0"  →  multiply measured inches by 2
+  1"    = 10'-0" →  multiply measured inches by 120
+  1"    = 20'-0" →  multiply measured inches by 240
+  1"    = 50'-0" →  multiply measured inches by 600
+
+For each item, report:
+  - Item name
+  - Measured dimension on drawing (if discernible)
+  - Scale
+  - Calculated real-world dimension
+  - Noted dimension on drawing (if dimensioned — use this as ground truth)
+  - Discrepancy flag if calculated ≠ noted
+
+IMPORTANT: Always prefer dimensions explicitly noted on the drawing over
+calculated measurements. Use calculations only for items without noted
+dimensions.
+
+--------------------------------------------------------------------------------
+PROMPT 4.2 — Door & Window Schedule Extraction
+--------------------------------------------------------------------------------
+
+Extract the complete Door Schedule and Window Schedule from the drawing set.
+
+DOOR SCHEDULE — for each door:
+  - Door Mark / Tag
+  - Room From → Room To
+  - Door Type (flush, panel, glass, sliding, overhead, etc.)
+  - Size (Width × Height)
+  - Frame Type (hollow metal, aluminum, wood)
+  - Frame Finish
+  - Door Material
+  - Door Finish
+  - Hardware Group
+  - Fire Rating (if any)
+  - Glazing (if any)
+  - Threshold
+  - Notes
+
+WINDOW SCHEDULE — for each window:
+  - Window Mark / Tag
+  - Room
+  - Window Type / Series (manufacturer, model)
+  - Size (Width × Height)
+  - Frame Material
+  - Frame Finish
+  - Glazing Type
+  - Operation (fixed, casement, sliding, awning)
+  - Notes
+
+Also extract the Hardware Group details that define what hardware each
+door receives (closer, lockset, hinges, kick plate, seal, panic bar, etc.).
+
+--------------------------------------------------------------------------------
+PROMPT 4.3 — Partition Type Takeoff
+--------------------------------------------------------------------------------
+
+Extract all Partition Types from the drawing set. For each type:
+  - Partition Type Code (e.g., Type A, Type B, etc.)
+  - Total Thickness
+  - Stud Size and Gauge
+  - Number of GWB Layers (each side)
+  - GWB Type (standard, moisture-resistant, fire-rated, abuse-resistant)
+  - Insulation (type and thickness)
+  - Fire Rating (if any)
+  - STC Rating (if noted)
+  - Head Condition (to deck, to ceiling, or specific detail)
+  - Base Condition (floor track type)
+  - Special Conditions (moisture barrier, acoustic sealant, etc.)
+  - Where Used (rooms/areas)
+
+Output as a formatted table.
+
+--------------------------------------------------------------------------------
+PROMPT 4.4 — Ceiling Detail Takeoff
+--------------------------------------------------------------------------------
+
+Extract all ceiling types and details from the drawing set. For each:
+  - Ceiling Type Code
+  - Material (ACT, GWB, T&G wood, exposed structure, etc.)
+  - Grid Type (if ACT: 2×2, 2×4, concealed)
+  - Manufacturer / Product
+  - Height AFF
+  - Suspension Method
+  - Edge Detail (wall angle, shadow line, cove, etc.)
+  - Special Conditions (bulkheads, soffits, cloud panels, light coves)
+  - Where Used (rooms/areas)
+
+Output as a formatted table.
+
+--------------------------------------------------------------------------------
+PROMPT 4.5 — Cost Estimation Prompt (add-on to takeoff)
+--------------------------------------------------------------------------------
+
+Using the completed millwork takeoff data, add cost estimation columns:
+
+For each line item in the Detailed Takeoff:
+  - Quantity (already captured)
+  - Unit of Measure (already captured)
+  - Material Unit Cost ($) — leave as input cell (blue text)
+  - Labor Unit Cost ($) — leave as input cell (blue text)
+  - Material Extended = Qty × Material Unit Cost (formula, black text)
+  - Labor Extended = Qty × Labor Unit Cost (formula, black text)
+  - Line Total = Material Extended + Labor Extended (formula, black text)
+
+Summary section at bottom:
+  - Total Material Cost = SUM of all Material Extended (formula)
+  - Total Labor Cost = SUM of all Labor Extended (formula)
+  - Subtotal = Material + Labor (formula)
+  - Overhead & Profit % — input cell (blue text), default 15%
+  - Overhead & Profit $ = Subtotal × O&P% (formula)
+  - Grand Total = Subtotal + O&P$ (formula)
+
+Follow financial model color coding:
+  - Blue text = user inputs
+  - Black text = formulas
+  - Yellow background = key assumptions needing attention
+
+--------------------------------------------------------------------------------
+PROMPT 4.6 — RFI / Clarification List Generator
+--------------------------------------------------------------------------------
+
+After completing the millwork takeoff, review all items and generate a list
+of potential RFIs (Requests for Information) or clarifications needed:
+
+For each issue found:
+  - RFI # (sequential)
+  - Drawing Reference (sheet number)
+  - Area / Room
+  - Subject
+  - Question / Issue Description
+  - Priority (Critical / Important / Minor)
+  - Category: Dimension Missing | Finish Not Specified | Hardware Conflict |
+    Detail Missing | Coordination Issue | Code Concern | Specification Gap
+
+Common issues to flag:
+  - Dimensions not shown or illegible
+  - Finish code referenced but not in finish key
+  - Hardware specified on notes but not on detail
+  - Cabinet detail showing different dimensions than notes
+  - Missing section/detail for a callout shown on plan
+  - Conflicting information between sheets
+  - Items not to scale or scale not noted
+  - Accessibility (ADA) concerns for counters, hardware height
+
+Output as a numbered list sorted by priority.
+
+
+================================================================================
+SECTION 5: QUALITY ASSURANCE PROMPTS
+================================================================================
+
+--------------------------------------------------------------------------------
+PROMPT 5.1 — Takeoff Completeness Check
+--------------------------------------------------------------------------------
+
+Review the completed millwork takeoff against the drawing set and verify:
+
+1. COVERAGE CHECK:
+   - Is every room with millwork included in the takeoff?
+   - Is every interior elevation reflected in at least one line item?
+   - Is every millwork detail/section referenced by at least one item?
+   - Are all items from the General Millwork Notes accounted for?
+
+2. CONSISTENCY CHECK:
+   - Do material codes match the finish key?
+   - Do hardware items match the general notes?
+   - Are dimensions reasonable for the item type?
+   - Are quantities logical (not duplicated, not missing)?
+
+3. CROSS-REFERENCE CHECK:
+   - Does every Drawing Ref in the takeoff correspond to a real sheet?
+   - Does every Section/Detail Ref point to an actual detail?
+   - Do room numbers match between takeoff and finish schedule?
+
+4. SPECIFICATION CHECK:
+   - Is every finish code decoded in the Material Specifications?
+   - Is every hardware item in the Hardware Schedule?
+   - Are AWI grade requirements noted where applicable?
+
+Output: a checklist with PASS / FAIL / WARNING for each item, with
+explanations for any non-PASS results.
+
+--------------------------------------------------------------------------------
+PROMPT 5.2 — Duplicate & Conflict Detection
+--------------------------------------------------------------------------------
+
+Scan the completed takeoff for:
+
+DUPLICATES:
+  - Same item listed twice in different rooms (may be correct if it appears
+    in both, but flag for review)
+  - Same hardware item with different specs in different locations
+  - Same material code with different descriptions
+
+CONFLICTS:
+  - Dimension on elevation ≠ dimension on detail
+  - Finish code on elevation ≠ finish code on schedule
+  - Hardware on notes page ≠ hardware on detail
+  - Cabinet depth on plan ≠ cabinet depth on elevation
+
+Output: a table of potential issues with severity (Error / Warning / Info)
+and recommended resolution.
+
+
+================================================================================
+SECTION 6: VARIABLE REFERENCE
+================================================================================
+These variables should be replaced by Bidally when assembling prompts:
+
+  [PROJECT_NAME]     — e.g., "Living Spaces Buford"
+  [PROJECT_CODE]     — e.g., "SLC124"
+  [PROJECT_ADDRESS]  — e.g., "2630 Gravel Springs Road, Buford, GA 30340"
+  [BUILDING_AREA]    — e.g., "140,546 SF"
+  [ARCHITECT_NAME]   — e.g., "Studio8 Architecture & Interiors"
+  [CLIENT_NAME]      — e.g., "Living Spaces"
+  [DRAWING_SET_REF]  — e.g., "SLC124 - PR08 - 2025.12.02"
+  [AWI_GRADE]        — e.g., "Custom Grade" or "Premium Grade"
+  [COMPANY_NAME]     — e.g., "A2Z Millwork Design LLC"
+  [CURRENT_DATE]     — e.g., "April 13, 2026"
+  [ROOM_NAME]        — for per-room prompts
+  [ROOM_NUMBER]      — for per-room prompts
+  [SHEET_NUMBERS]    — for per-room prompts
+  [SCALE]            — for measurement prompts
+  [SHEET_NUMBER]     — for single-sheet prompts
+  [VIGNETTE_NAME]    — for vignette prompts (e.g., "Spanish House")
+
+================================================================================
+END OF PROMPT LIBRARY
+================================================================================
+Total Prompts: 18
+  Section 1: 1 master prompt (full pipeline)
+  Section 2: 10 modular step-by-step prompts
+  Section 3: 2 output formatting prompts
+  Section 4: 6 specialized prompts
+  Section 5: 2 quality assurance prompts
+  Section 6: Variable reference (not a prompt)
+================================================================================

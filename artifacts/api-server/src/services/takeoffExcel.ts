@@ -1,514 +1,368 @@
 import ExcelJS from "exceljs";
-import {
+import type {
   TakeoffItem,
   TakeoffMeta,
   ProjectInfo,
-  groupByLevelThenRoom,
-  dimStr,
-  totalQty,
-  confidenceStats,
 } from "./takeoffTypes";
+import { groupByLevelThenRoom, totalQty } from "./takeoffTypes";
 
-const NAVY = "0D2B45";
-const NAVY_MID = "163855";
-const GOLD = "C9A84C";
+const DARK_NAVY = "1B2A4A";
+const MEDIUM_NAVY = "2C3E6B";
+const LIGHT_BLUE = "D6E4F0";
+const VERY_LIGHT_BLUE = "EDF2F9";
+const BORDER_GRAY = "999999";
 const WHITE = "FFFFFF";
-const LGRAY = "F5F5F5";
-const MGRAY = "E8E6E0";
-const CREAM = "FAF3E0";
-const GREEN_FG = "27AE60";
-const ORANGE_FG = "E67E22";
-const RED_FG = "C0392B";
-const GREEN_BG = "E9F7EF";
-const ORANGE_BG = "FEF9E7";
-const RED_BG = "FDEDEC";
-const BLUE_FG = "2980B9";
 
-function hdrFill(hex: string): ExcelJS.Fill {
-  return { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + hex } };
-}
-function thinBorder(): Partial<ExcelJS.Borders> {
-  const s: Partial<ExcelJS.Border> = { style: "thin", color: { argb: "FFCCCCCC" } };
-  return { top: s, bottom: s, left: s, right: s };
-}
-function centerAlign(wrap = true): Partial<ExcelJS.Alignment> {
-  return { horizontal: "center", vertical: "middle", wrapText: wrap };
-}
-function leftAlign(wrap = true): Partial<ExcelJS.Alignment> {
-  return { horizontal: "left", vertical: "middle", wrapText: wrap };
-}
-function navyBold(size = 9): Partial<ExcelJS.Font> {
-  return { name: "Arial", size, bold: true, color: { argb: "FF" + NAVY } };
-}
-function whiteBold(size = 9): Partial<ExcelJS.Font> {
-  return { name: "Arial", size, bold: true, color: { argb: "FF" + WHITE } };
-}
-function normalFont(size = 8): Partial<ExcelJS.Font> {
-  return { name: "Arial", size };
+const FONT_DATA: Partial<ExcelJS.Font> = { name: "Arial", size: 9 };
+const FONT_HEADER: Partial<ExcelJS.Font> = { name: "Arial", size: 10, bold: true, color: { argb: WHITE } };
+const FONT_SUB_HEADER: Partial<ExcelJS.Font> = { name: "Arial", size: 10, color: { argb: WHITE } };
+const FONT_COVER_TITLE: Partial<ExcelJS.Font> = { name: "Arial", size: 18, bold: true, color: { argb: DARK_NAVY } };
+const FONT_COVER_LABEL: Partial<ExcelJS.Font> = { name: "Arial", size: 11, bold: true, color: { argb: DARK_NAVY } };
+const FONT_COVER_VALUE: Partial<ExcelJS.Font> = { name: "Arial", size: 11 };
+
+const THIN_BORDER: Partial<ExcelJS.Borders> = {
+  top: { style: "thin", color: { argb: BORDER_GRAY } },
+  bottom: { style: "thin", color: { argb: BORDER_GRAY } },
+  left: { style: "thin", color: { argb: BORDER_GRAY } },
+  right: { style: "thin", color: { argb: BORDER_GRAY } },
+};
+
+function headerFill(): ExcelJS.Fill {
+  return { type: "pattern", pattern: "solid", fgColor: { argb: DARK_NAVY } };
 }
 
-function confColor(level: string): { bg: string; fg: string } {
-  if (level === "High") return { bg: GREEN_BG, fg: GREEN_FG };
-  if (level === "Low") return { bg: RED_BG, fg: RED_FG };
-  return { bg: ORANGE_BG, fg: ORANGE_FG };
+function subHeaderFill(): ExcelJS.Fill {
+  return { type: "pattern", pattern: "solid", fgColor: { argb: MEDIUM_NAVY } };
 }
 
-const TOTAL_COLS = 18;
+function altRowFill(rowIdx: number): ExcelJS.Fill {
+  return {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: rowIdx % 2 === 0 ? LIGHT_BLUE : VERY_LIGHT_BLUE },
+  };
+}
 
-function buildSummarySheet(
-  wb: ExcelJS.Workbook,
-  items: TakeoffItem[],
-  meta: TakeoffMeta,
-  projectInfo: ProjectInfo
-) {
-  const ws = wb.addWorksheet("Summary");
-  ws.views = [{ showGridLines: false }];
-
-  ws.mergeCells(`A1:K2`);
-  const title = ws.getCell("A1");
-  title.value = "BIDALLY AI — MILLWORK QUANTITY TAKEOFF";
-  title.font = { name: "Arial", size: 16, bold: true, color: { argb: "FF" + GOLD } };
-  title.fill = hdrFill(NAVY);
-  title.alignment = centerAlign();
-  ws.getRow(1).height = 26;
-  ws.getRow(2).height = 6;
-
-  const stats = confidenceStats(items);
-  const info = [
-    ["Project Name", projectInfo.project_name || meta.project_name || "—"],
-    ["Client", projectInfo.client_name || "—"],
-    ["Drawing Type", meta.drawing_type],
-    ["Scale", meta.scale],
-    ["AWI Grade", projectInfo.awi_grade || "Premium"],
-    ["Date", new Date().toISOString().slice(0, 10)],
-    ["Prepared By", "A2Z Millwork Estimating Dept."],
-    ["AI Confidence", meta.drawing_confidence],
-    ["Total Line Items", String(items.length)],
-    ["Sheets Analyzed", String(meta.sheets_analyzed || "—")],
-    ["High Confidence Items", String(stats.high)],
-    ["Medium Confidence Items", String(stats.medium)],
-    ["Low Confidence Items", String(stats.low)],
-  ];
-  if (meta.title_block?.architect) {
-    info.push(["Architect", meta.title_block.architect]);
+function applyHeaderRow(ws: ExcelJS.Worksheet, rowNum: number, colCount: number) {
+  const row = ws.getRow(rowNum);
+  for (let c = 1; c <= colCount; c++) {
+    const cell = row.getCell(c);
+    cell.font = FONT_HEADER;
+    cell.fill = headerFill();
+    cell.border = THIN_BORDER;
+    cell.alignment = { vertical: "middle", wrapText: true };
   }
-  if (meta.title_block?.revision) {
-    info.push(["Latest Revision", meta.title_block.revision]);
-  }
-
-  info.forEach(([lbl, val], i) => {
-    const row = ws.getRow(4 + i);
-    const lc = row.getCell(1);
-    lc.value = lbl;
-    lc.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY } };
-    lc.fill = hdrFill("F0F0F0");
-    lc.border = thinBorder();
-    const vc = row.getCell(2);
-    vc.value = val;
-    vc.font = normalFont(9);
-    vc.border = thinBorder();
-
-    if (lbl.includes("Confidence Items")) {
-      const cc = lbl.includes("High") ? GREEN_FG : lbl.includes("Medium") ? ORANGE_FG : RED_FG;
-      vc.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + cc } };
-    }
-
-    row.height = 15;
-  });
-  ws.getColumn(1).width = 24;
-  ws.getColumn(2).width = 32;
-
-  const levelMap = groupByLevelThenRoom(items);
-  const startRow = 4 + info.length + 1;
-
-  const locHeaders = ["Level", "Room / Area", "Line Items", "Total Qty", "% of Scope"];
-  const locRow = ws.getRow(startRow);
-  locHeaders.forEach((h, i) => {
-    const c = locRow.getCell(1 + i);
-    c.value = h;
-    c.font = whiteBold();
-    c.fill = hdrFill(NAVY);
-    c.alignment = centerAlign();
-    c.border = thinBorder();
-  });
-  locRow.height = 18;
-
-  let r = startRow + 1;
-  const totalQ = totalQty(items);
-  for (const [level, roomMap] of levelMap) {
-    for (const [room, roomItems] of roomMap) {
-      const roomQty = totalQty(roomItems);
-      const pct = totalQ ? ((roomQty / totalQ) * 100).toFixed(1) + "%" : "0%";
-      const row = ws.getRow(r);
-      const bg = r % 2 === 0 ? WHITE : LGRAY;
-      [level, room, roomItems.length, roomQty, pct].forEach((v, i) => {
-        const c = row.getCell(1 + i);
-        c.value = v as any;
-        c.font = normalFont(9);
-        c.fill = hdrFill(bg);
-        c.alignment = i <= 1 ? leftAlign(false) : centerAlign(false);
-        c.border = thinBorder();
-      });
-      row.height = 15;
-      r++;
-    }
-  }
-
-  const totalRow = ws.getRow(r);
-  ["TOTAL", "", items.length, totalQ, "100%"].forEach((v, i) => {
-    const c = totalRow.getCell(1 + i);
-    c.value = v as any;
-    c.font = navyBold(9);
-    c.fill = hdrFill(GOLD);
-    c.alignment = i <= 1 ? leftAlign(false) : centerAlign(false);
-    c.border = thinBorder();
-  });
-  totalRow.height = 16;
-
-  [3, 4, 5, 6, 7].forEach((col, i) => {
-    ws.getColumn(col).width = [14, 12, 12, 12, 12][i];
-  });
+  row.commit();
 }
 
-function buildBOMSheet(
-  wb: ExcelJS.Workbook,
-  items: TakeoffItem[],
-  meta: TakeoffMeta,
-  projectInfo: ProjectInfo
-) {
-  const ws = wb.addWorksheet("Takeoff BOM");
-  ws.views = [{ showGridLines: false }];
-
-  ws.mergeCells(`A1:${String.fromCharCode(64 + TOTAL_COLS)}1`);
-  const mainTitle = ws.getCell("A1");
-  mainTitle.value = "BIDALLY AI — QUANTITY TAKEOFF — BILL OF MATERIALS";
-  mainTitle.font = { name: "Arial", size: 14, bold: true, color: { argb: "FF" + GOLD } };
-  mainTitle.fill = hdrFill(NAVY);
-  mainTitle.alignment = centerAlign();
-  ws.getRow(1).height = 28;
-
-  ws.mergeCells(`A2:${String.fromCharCode(64 + TOTAL_COLS)}2`);
-  const subTitle = ws.getCell("A2");
-  subTitle.value = `Project: ${projectInfo.project_name || meta.project_name || "—"}   |   Client: ${projectInfo.client_name || "—"}   |   AWI: ${projectInfo.awi_grade || "Premium"}   |   Date: ${new Date().toISOString().slice(0, 10)}`;
-  subTitle.font = { name: "Arial", size: 9, color: { argb: "FF" + NAVY } };
-  subTitle.fill = hdrFill(CREAM);
-  subTitle.alignment = leftAlign(false);
-  ws.getRow(2).height = 18;
-
-  ws.addRow([]);
-
-  const cols = [
-    { header: "#",              width: 5  },
-    { header: "Item Name",     width: 26 },
-    { header: "Description",   width: 40 },
-    { header: "Category",      width: 18 },
-    { header: 'W"',            width: 7  },
-    { header: 'H"',            width: 7  },
-    { header: 'D"',            width: 7  },
-    { header: "Qty",           width: 6  },
-    { header: "Unit",          width: 6  },
-    { header: "Material",      width: 18 },
-    { header: "Finish",        width: 14 },
-    { header: "Complexity",    width: 10 },
-    { header: "Confidence",    width: 10 },
-    { header: "Fab. Type",     width: 16 },
-    { header: "Sheet Ref",     width: 10 },
-    { header: "AWI Grade",     width: 10 },
-    { header: "Notes",         width: 30 },
-    { header: "Cost (enter)",  width: 14 },
-  ];
-
-  cols.forEach((c, i) => {
-    ws.getColumn(i + 1).width = c.width;
-  });
-
-  const hRow = ws.getRow(4);
-  cols.forEach((col, i) => {
-    const c = hRow.getCell(i + 1);
-    c.value = col.header;
-    c.font = whiteBold();
-    c.fill = hdrFill(NAVY);
-    c.alignment = centerAlign();
-    c.border = thinBorder();
-  });
-  hRow.height = 22;
-
-  const levelMap = groupByLevelThenRoom(items);
-  let rowNum = 5;
-  let lineNum = 0;
-
-  for (const [level, roomMap] of levelMap) {
-    const lvRow = ws.getRow(rowNum);
-    ws.mergeCells(rowNum, 1, rowNum, TOTAL_COLS);
-    const lvCell = lvRow.getCell(1);
-    lvCell.value = `▸  ${level}`;
-    lvCell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF" + WHITE } };
-    lvCell.fill = hdrFill(NAVY_MID);
-    lvCell.alignment = leftAlign(false);
-    lvRow.height = 22;
-    rowNum++;
-
-    for (const [room, roomItems] of roomMap) {
-      const rmRow = ws.getRow(rowNum);
-      ws.mergeCells(rowNum, 1, rowNum, TOTAL_COLS);
-      const rmCell = rmRow.getCell(1);
-      rmCell.value = `    ${room}`;
-      rmCell.font = { name: "Arial", size: 10, bold: true, italic: true, color: { argb: "FF" + NAVY } };
-      rmCell.fill = hdrFill(CREAM);
-      rmCell.alignment = leftAlign(false);
-      rmRow.height = 20;
-      rowNum++;
-
-      let roomQty = 0;
-      for (const item of roomItems) {
-        lineNum++;
-        const confidence = item.confidence || "Medium";
-        const cc = confColor(confidence);
-        const bg = lineNum % 2 === 0 ? LGRAY : WHITE;
-
-        const row = ws.getRow(rowNum);
-        const vals: any[] = [
-          lineNum,
-          item.item_name,
-          item.description || "",
-          item.category,
-          item.width_inches || "",
-          item.height_inches || "",
-          item.depth_inches || "",
-          item.quantity,
-          item.unit,
-          item.material,
-          item.finish,
-          item.complexity,
-          confidence,
-          item.fabrication_type || "Unknown",
-          item.sheet_ref || "—",
-          item.awi_grade_tag || "",
-          item.notes || "",
-          "",
-        ];
-        vals.forEach((v, i) => {
-          const c = row.getCell(i + 1);
-          c.value = v;
-          c.border = thinBorder();
-
-          const centerCols = [0, 4, 5, 6, 7, 8, 11, 12, 14, 15];
-          c.alignment = centerCols.includes(i) ? centerAlign(false) : leftAlign(i === 2 || i === 16);
-
-          if (i === 11) {
-            const clr = v === "Simple" ? GREEN_FG : v === "Medium" ? ORANGE_FG : RED_FG;
-            c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + clr } };
-            c.fill = hdrFill(bg);
-          } else if (i === 12) {
-            c.font = { name: "Arial", size: 8, bold: true, color: { argb: "FF" + cc.fg } };
-            c.fill = hdrFill(cc.bg);
-          } else if (i === 17) {
-            c.font = normalFont(8);
-            c.fill = hdrFill("FFFDE7");
-            c.numFmt = '$#,##0.00';
-          } else {
-            c.font = normalFont(8);
-            c.fill = hdrFill(item.revision_flag ? "FEF9E7" : bg);
-          }
-        });
-        row.height = 16;
-        roomQty += item.quantity;
-        rowNum++;
-      }
-
-      const subRow = ws.getRow(rowNum);
-      const subVals: any[] = [
-        "", "", "", `${room} Subtotal`, "", "", "", roomQty, "", "", "", "", "", "", "", "", "", "",
-      ];
-      subVals.forEach((v, i) => {
-        const c = subRow.getCell(i + 1);
-        c.value = v;
-        c.fill = hdrFill(MGRAY);
-        c.font = navyBold(8);
-        c.border = thinBorder();
-        if (i === 3) c.alignment = { horizontal: "right", vertical: "middle" };
-        if (i === 7) c.alignment = centerAlign(false);
-      });
-      subRow.height = 16;
-      rowNum++;
-    }
+function applyDataRow(ws: ExcelJS.Worksheet, rowNum: number, colCount: number, dataIdx: number) {
+  const row = ws.getRow(rowNum);
+  const fill = altRowFill(dataIdx);
+  for (let c = 1; c <= colCount; c++) {
+    const cell = row.getCell(c);
+    cell.font = FONT_DATA;
+    cell.fill = fill;
+    cell.border = THIN_BORDER;
+    cell.alignment = { vertical: "top", wrapText: c > 3 };
   }
-
-  rowNum++;
-  const totalRow = ws.getRow(rowNum);
-  const grandQty = totalQty(items);
-  const totVals: any[] = [
-    "", "", "", "GRAND TOTAL", "", "", "", grandQty, "", "", "", "", "", "", "", "", `${items.length} items`, "",
-  ];
-  totVals.forEach((v, i) => {
-    const c = totalRow.getCell(i + 1);
-    c.value = v;
-    c.fill = hdrFill(NAVY);
-    c.font = i === 3 ? { name: "Arial", size: 10, bold: true, color: { argb: "FF" + GOLD } } : whiteBold(9);
-    c.border = thinBorder();
-    if (i === 3) c.alignment = { horizontal: "right", vertical: "middle" };
-    if (i === 7) c.alignment = centerAlign(false);
-  });
-  totalRow.height = 22;
+  row.commit();
 }
 
-function buildHardwareSheet(
-  wb: ExcelJS.Workbook,
-  meta: TakeoffMeta
-) {
-  const schedule = meta.hardware_schedule || [];
-  if (schedule.length === 0) return;
-
-  const ws = wb.addWorksheet("Hardware Schedule");
-  ws.views = [{ showGridLines: false }];
-
-  ws.mergeCells("A1:F1");
-  const title = ws.getCell("A1");
-  title.value = "HARDWARE SCHEDULE";
-  title.font = whiteBold(12);
-  title.fill = hdrFill(NAVY);
-  title.alignment = centerAlign();
-  ws.getRow(1).height = 22;
-
-  const cols = [
-    { header: "#",                  width: 6  },
-    { header: "Hardware Item",      width: 28 },
-    { header: "Associated Cabinet", width: 28 },
-    { header: "Qty",                width: 8  },
-    { header: "Type",               width: 14 },
-    { header: "Notes",              width: 36 },
-  ];
-  ws.columns = cols.map(c => ({ width: c.width }));
-
-  const hRow = ws.getRow(2);
-  cols.forEach((col, i) => {
-    const c = hRow.getCell(i + 1);
-    c.value = col.header;
-    c.font = whiteBold();
-    c.fill = hdrFill(GOLD);
-    c.alignment = centerAlign();
-    c.border = thinBorder();
-  });
-  hRow.height = 18;
-
-  schedule.forEach((h, ri) => {
-    const row = ws.getRow(3 + ri);
-    const bg = ri % 2 === 0 ? WHITE : LGRAY;
-    const vals: any[] = [ri + 1, h.item_name, h.associated_cabinet, h.quantity, h.type, h.notes];
-    vals.forEach((v, i) => {
-      const c = row.getCell(i + 1);
-      c.value = v;
-      c.font = normalFont(8);
-      c.fill = hdrFill(bg);
-      c.alignment = [0, 3, 4].includes(i) ? centerAlign(false) : leftAlign(i === 5);
-      c.border = thinBorder();
-    });
-    row.height = 15;
-  });
-
-  const totalHw = schedule.reduce((s, h) => s + h.quantity, 0);
-  const subRow = ws.getRow(3 + schedule.length);
-  const sc = subRow.getCell(1);
-  sc.value = "TOTAL";
-  sc.font = navyBold();
-  sc.fill = hdrFill(GOLD);
-  sc.border = thinBorder();
-  const sqc = subRow.getCell(4);
-  sqc.value = totalHw;
-  sqc.font = navyBold();
-  sqc.fill = hdrFill(GOLD);
-  sqc.alignment = centerAlign(false);
-  sqc.border = thinBorder();
-  subRow.height = 16;
+function applySubHeaderRow(ws: ExcelJS.Worksheet, rowNum: number, colCount: number) {
+  const row = ws.getRow(rowNum);
+  for (let c = 1; c <= colCount; c++) {
+    const cell = row.getCell(c);
+    cell.font = FONT_SUB_HEADER;
+    cell.fill = subHeaderFill();
+    cell.border = THIN_BORDER;
+  }
+  row.commit();
 }
 
-function buildAssumptionsSheet(
-  wb: ExcelJS.Workbook,
-  meta: TakeoffMeta
-) {
-  const assumptions = meta.assumptions || [];
-  if (assumptions.length === 0) return;
-
-  const ws = wb.addWorksheet("Assumptions");
-  ws.views = [{ showGridLines: false }];
-
-  ws.mergeCells("A1:D1");
-  const title = ws.getCell("A1");
-  title.value = "AI ASSUMPTIONS LOG";
-  title.font = whiteBold(12);
-  title.fill = hdrFill(NAVY);
-  title.alignment = centerAlign();
-  ws.getRow(1).height = 22;
-
-  ws.mergeCells("A2:D2");
-  const note = ws.getCell("A2");
-  note.value = "Items below were estimated by the AI rather than read explicitly from the drawings. Verify these against the actual construction documents.";
-  note.font = { name: "Arial", size: 8, italic: true, color: { argb: "FF888888" } };
-  note.alignment = leftAlign();
-  ws.getRow(2).height = 20;
-
-  const cols = [
-    { header: "#",                  width: 6  },
-    { header: "Item Reference",     width: 30 },
-    { header: "What Was Assumed",   width: 40 },
-    { header: "Basis / Reasoning",  width: 40 },
-  ];
-  ws.columns = cols.map(c => ({ width: c.width }));
-
-  const hRow = ws.getRow(3);
-  cols.forEach((col, i) => {
-    const c = hRow.getCell(i + 1);
-    c.value = col.header;
-    c.font = whiteBold();
-    c.fill = hdrFill(BLUE_FG);
-    c.alignment = centerAlign();
-    c.border = thinBorder();
-  });
-  hRow.height = 18;
-
-  assumptions.forEach((a, ri) => {
-    const row = ws.getRow(4 + ri);
-    const bg = ri % 2 === 0 ? WHITE : LGRAY;
-    const vals: any[] = [ri + 1, a.item_ref, a.what_was_assumed, a.basis];
-    vals.forEach((v, i) => {
-      const c = row.getCell(i + 1);
-      c.value = v;
-      c.font = normalFont(8);
-      c.fill = hdrFill(bg);
-      c.alignment = i === 0 ? centerAlign(false) : leftAlign();
-      c.border = thinBorder();
-    });
-    row.height = 15;
-  });
+function setupSheet(ws: ExcelJS.Worksheet, headers: string[], widths: number[]) {
+  ws.columns = headers.map((h, i) => ({ header: h, width: widths[i] || 14 }));
+  applyHeaderRow(ws, 1, headers.length);
+  ws.views = [{ state: "frozen", xSplit: 1, ySplit: 1 }];
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
+  ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  ws.headerFooter = { oddFooter: "&L&8Bidally AI — A2Z Millwork Design LLC&R&8Page &P of &N" };
 }
 
 export async function generateTakeoffExcel(
   items: TakeoffItem[],
   meta: TakeoffMeta,
-  projectInfo: ProjectInfo
+  projectInfo: ProjectInfo,
 ): Promise<Buffer> {
-  const safeMeta: TakeoffMeta = {
-    project_name: meta?.project_name || "",
-    drawing_type: meta?.drawing_type || "Mixed",
-    scale: meta?.scale || "Unknown",
-    general_notes: meta?.general_notes || "",
-    drawing_confidence: meta?.drawing_confidence || "Medium",
-    sheets_analyzed: meta?.sheets_analyzed || 1,
-    title_block: meta?.title_block || { project_name: "", architect: "", date: "", revision: "", sheet_numbers: [] },
-    missing_info_alerts: meta?.missing_info_alerts || [],
-    assumptions: meta?.assumptions || [],
-    hardware_schedule: meta?.hardware_schedule || [],
-  };
-
   const wb = new ExcelJS.Workbook();
   wb.creator = "Bidally AI — A2Z Millwork Design LLC";
   wb.created = new Date();
 
-  buildSummarySheet(wb, items, safeMeta, projectInfo);
-  buildBOMSheet(wb, items, safeMeta, projectInfo);
-  buildHardwareSheet(wb, safeMeta);
-  buildAssumptionsSheet(wb, safeMeta);
+  const projectName = projectInfo?.project_name || meta?.project_name || "Millwork Takeoff";
 
-  const buffer = await wb.xlsx.writeBuffer();
-  return Buffer.from(buffer);
+  buildCoverSheet(wb, projectName, projectInfo, meta, items.length);
+  buildSummarySheet(wb, items);
+  buildDetailSheet(wb, items);
+  buildHardwareSheet(wb, meta);
+  buildMaterialSheet(wb, meta);
+  buildFinishSheet(wb, meta);
+  buildDrawingIndexSheet(wb, meta);
+
+  const buf = await wb.xlsx.writeBuffer();
+  return Buffer.from(buf);
+}
+
+function buildCoverSheet(wb: ExcelJS.Workbook, projectName: string, pi: ProjectInfo, meta: TakeoffMeta, itemCount: number) {
+  const ws = wb.addWorksheet("Cover Page");
+  ws.pageSetup = { orientation: "portrait" };
+
+  ws.getColumn(1).width = 5;
+  ws.getColumn(2).width = 25;
+  ws.getColumn(3).width = 45;
+
+  let r = 3;
+  ws.mergeCells(r, 2, r, 3);
+  const titleCell = ws.getCell(r, 2);
+  titleCell.value = "ARCHITECTURAL MILLWORK TAKEOFF";
+  titleCell.font = FONT_COVER_TITLE;
+  titleCell.alignment = { horizontal: "center" };
+  r += 2;
+
+  ws.mergeCells(r, 2, r, 3);
+  ws.getCell(r, 2).value = projectName;
+  ws.getCell(r, 2).font = { name: "Arial", size: 14, bold: true, color: { argb: MEDIUM_NAVY } };
+  ws.getCell(r, 2).alignment = { horizontal: "center" };
+  r += 3;
+
+  const tb = meta?.title_block;
+  const fields: [string, string][] = [
+    ["Project Name", projectName],
+    ["Project Code", tb?.project_code || ""],
+    ["Project Address", pi?.project_address || tb?.project_address || ""],
+    ["Building Area", pi?.square_footage ? `${pi.square_footage} SF` : tb?.building_area || ""],
+    ["Building Type", pi?.building_type || tb?.occupancy_type || ""],
+    ["", ""],
+    ["Architect", pi?.architect_name || tb?.architect || ""],
+    ["Architect Address", tb?.architect_address || ""],
+    ["Architect Phone", tb?.architect_phone || ""],
+    ["", ""],
+    ["Client / Owner", pi?.client_name || tb?.client_name || ""],
+    ["Client Address", tb?.client_address || ""],
+    ["", ""],
+    ["Drawing Set Rev.", tb?.revision || ""],
+    ["Drawing Date", tb?.date || ""],
+    ["AWI Standard", pi?.awi_grade || tb?.applicable_standards || "Custom Grade"],
+    ["", ""],
+    ["Prepared By", "A2Z Millwork Design LLC"],
+    ["Platform", "Bidally AI"],
+    ["Date", new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })],
+    ["", ""],
+    ["Sheets Analyzed", String(meta?.sheets_analyzed || 0)],
+    ["Total Millwork Items", String(itemCount)],
+    ["AI Confidence", meta?.drawing_confidence || "Medium"],
+  ];
+
+  for (const [label, value] of fields) {
+    if (!label && !value) { r++; continue; }
+    ws.getCell(r, 2).value = label;
+    ws.getCell(r, 2).font = FONT_COVER_LABEL;
+    ws.getCell(r, 3).value = value;
+    ws.getCell(r, 3).font = FONT_COVER_VALUE;
+    r++;
+  }
+}
+
+function buildSummarySheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
+  const ws = wb.addWorksheet("Takeoff Summary");
+  const headers = ["Area / Room", "Room #", "Level", "Scope of Work", "Total Items", "Total Qty", "Drawing Ref", "Scale", "Notes"];
+  const widths = [24, 10, 12, 22, 12, 10, 14, 14, 30];
+  setupSheet(ws, headers, widths);
+
+  const levelMap = groupByLevelThenRoom(items);
+  let rowNum = 2;
+  let dataIdx = 0;
+
+  for (const [level, roomMap] of levelMap) {
+    ws.getRow(rowNum).values = Array(headers.length).fill("");
+    applySubHeaderRow(ws, rowNum, headers.length);
+    ws.mergeCells(rowNum, 1, rowNum, headers.length);
+    ws.getCell(rowNum, 1).value = level;
+    rowNum++;
+
+    for (const [room, roomItems] of roomMap) {
+      const scopes = [...new Set(roomItems.map(i => i.scope_of_work || i.category))].join(", ");
+      const refs = [...new Set(roomItems.map(i => i.sheet_ref).filter(Boolean))].join(", ");
+      const scales = [...new Set(roomItems.map(i => i.drawing_scale).filter(Boolean))].join(", ");
+      const roomNums = [...new Set(roomItems.map(i => i.room_number).filter(Boolean))].join(", ");
+
+      ws.getRow(rowNum).values = [
+        room,
+        roomNums,
+        level,
+        scopes,
+        roomItems.length,
+        totalQty(roomItems),
+        refs,
+        scales,
+        "",
+      ];
+      applyDataRow(ws, rowNum, headers.length, dataIdx++);
+      rowNum++;
+    }
+  }
+}
+
+function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
+  const ws = wb.addWorksheet("Detailed Takeoff");
+  const headers = [
+    "Item #", "Area/Room", "Room #", "Level", "Scope of Work",
+    "Millwork Item", "Description", "Material/Substrate", "Finish",
+    "Hardware", "Qty", "Width", "Height", "Depth", "Unit",
+    "Drawing Ref", "Scale", "Section/Detail Ref", "Notes",
+  ];
+  const widths = [8, 18, 8, 10, 16, 28, 32, 18, 16, 20, 8, 8, 8, 8, 6, 12, 12, 14, 24];
+  setupSheet(ws, headers, widths);
+
+  const levelMap = groupByLevelThenRoom(items);
+  let rowNum = 2;
+  let dataIdx = 0;
+
+  for (const [level, roomMap] of levelMap) {
+    ws.getRow(rowNum).values = Array(headers.length).fill("");
+    applySubHeaderRow(ws, rowNum, headers.length);
+    ws.mergeCells(rowNum, 1, rowNum, headers.length);
+    ws.getCell(rowNum, 1).value = level;
+    rowNum++;
+
+    for (const [room, roomItems] of roomMap) {
+      for (const item of roomItems) {
+        ws.getRow(rowNum).values = [
+          item.item_number,
+          item.location,
+          item.room_number,
+          item.level,
+          item.scope_of_work,
+          item.item_name,
+          item.description,
+          item.material,
+          item.finish,
+          item.hardware,
+          item.quantity,
+          item.width_inches || "",
+          item.height_inches || "",
+          item.depth_inches || "",
+          item.unit,
+          item.sheet_ref,
+          item.drawing_scale,
+          item.section_detail_ref,
+          item.notes,
+        ];
+        applyDataRow(ws, rowNum, headers.length, dataIdx++);
+        rowNum++;
+      }
+    }
+  }
+}
+
+function buildHardwareSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+  const ws = wb.addWorksheet("Hardware Schedule");
+  const headers = ["Item #", "Hardware Item", "Manufacturer", "Model #", "Finish", "Size/Spec", "Application", "Where Used", "Qty", "Notes"];
+  const widths = [8, 22, 18, 16, 14, 14, 20, 24, 8, 24];
+  setupSheet(ws, headers, widths);
+
+  const hw = meta?.hardware_schedule || [];
+  let rowNum = 2;
+  hw.forEach((h, i) => {
+    ws.getRow(rowNum).values = [
+      i + 1,
+      h.item_name,
+      h.manufacturer,
+      h.model_number,
+      h.finish,
+      h.size_spec,
+      h.application,
+      h.where_used,
+      h.quantity,
+      h.notes,
+    ];
+    applyDataRow(ws, rowNum, headers.length, i);
+    rowNum++;
+  });
+}
+
+function buildMaterialSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+  const ws = wb.addWorksheet("Material Specifications");
+  const headers = ["Item #", "Material Code", "Category", "Manufacturer", "Product/Color", "Description", "Specification", "Where Used", "Est. Qty", "Lead Time", "Substitution Notes"];
+  const widths = [8, 14, 16, 16, 18, 24, 18, 24, 10, 14, 20];
+  setupSheet(ws, headers, widths);
+
+  const mats = meta?.material_specs || [];
+  let rowNum = 2;
+  mats.forEach((m, i) => {
+    ws.getRow(rowNum).values = [
+      i + 1,
+      m.material_code,
+      m.material_category,
+      m.manufacturer,
+      m.product_name,
+      m.description,
+      m.specification,
+      m.where_used,
+      m.estimated_quantity,
+      m.lead_time_notes,
+      m.substitution_notes,
+    ];
+    applyDataRow(ws, rowNum, headers.length, i);
+    rowNum++;
+  });
+}
+
+function buildFinishSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+  const ws = wb.addWorksheet("Room Finish Schedule");
+  const headers = ["Room #", "Room Name", "Base", "Floor", "Wall N", "Wall E", "Wall S", "Wall W", "Ceiling", "Ceiling Ht", "Comments"];
+  const widths = [10, 20, 16, 16, 16, 16, 16, 16, 16, 10, 24];
+  setupSheet(ws, headers, widths);
+
+  const rfs = meta?.room_finish_schedule || [];
+  let rowNum = 2;
+  rfs.forEach((rf, i) => {
+    ws.getRow(rowNum).values = [
+      rf.room_number,
+      rf.room_name,
+      rf.base,
+      rf.floor,
+      rf.wall_n,
+      rf.wall_e,
+      rf.wall_s,
+      rf.wall_w,
+      rf.ceiling,
+      rf.ceiling_height,
+      rf.comments,
+    ];
+    applyDataRow(ws, rowNum, headers.length, i);
+    rowNum++;
+  });
+}
+
+function buildDrawingIndexSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+  const ws = wb.addWorksheet("Drawing Index");
+  const headers = ["Page #", "Sheet #", "Sheet Title", "Scale", "Category", "Millwork Content", "Millwork Type", "Notes"];
+  const widths = [8, 12, 30, 14, 22, 16, 24, 24];
+  setupSheet(ws, headers, widths);
+
+  const di = meta?.drawing_index || [];
+  let rowNum = 2;
+  di.forEach((d, i) => {
+    ws.getRow(rowNum).values = [
+      d.page_number,
+      d.sheet_number,
+      d.sheet_title,
+      d.drawing_scale,
+      d.category,
+      d.contains_millwork ? "Yes" : "No",
+      d.millwork_type,
+      "",
+    ];
+    applyDataRow(ws, rowNum, headers.length, i);
+    rowNum++;
+  });
 }

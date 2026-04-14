@@ -13,23 +13,32 @@ export const TAKEOFF_CATEGORIES = [
   "Specialty Millwork",
   "Hardware",
   "Blocking / Solid Components",
+  "Island",
+  "Display Wall",
+  "Soffit / Fascia",
+  "Exterior Cladding",
+  "Column / Post",
+  "Partition",
   "Other",
 ] as const;
 
 export type TakeoffCategory = (typeof TAKEOFF_CATEGORIES)[number];
 
-export const VALID_UNITS = ["EA", "LF", "SF", "CF", "SET"] as const;
+export const VALID_UNITS = ["EA", "LF", "SF", "CF", "SET", "LS"] as const;
 export type TakeoffUnit = (typeof VALID_UNITS)[number];
 
 export type ConfidenceLevel = "High" | "Medium" | "Low";
 export type FabricationType = "Custom Fabrication" | "Off-the-Shelf" | "Modified Standard" | "Unknown";
 
 export interface TakeoffItem {
+  item_number: number;
   item_name: string;
   description: string;
   category: TakeoffCategory | string;
+  scope_of_work: string;
   level: string;
   location: string;
+  room_number: string;
   width_inches: number;
   height_inches: number;
   depth_inches: number;
@@ -37,8 +46,11 @@ export interface TakeoffItem {
   unit: TakeoffUnit | string;
   material: string;
   finish: string;
+  hardware: string;
   notes: string;
   sheet_ref: string;
+  drawing_scale: string;
+  section_detail_ref: string;
   complexity: "Simple" | "Medium" | "Complex";
   confidence: ConfidenceLevel;
   confidence_reason: string;
@@ -62,18 +74,68 @@ export interface Assumption {
 
 export interface TitleBlock {
   project_name: string;
+  project_code: string;
+  project_address: string;
+  building_area: string;
+  occupancy_type: string;
   architect: string;
+  architect_address: string;
+  architect_phone: string;
+  client_name: string;
+  client_address: string;
   date: string;
   revision: string;
   sheet_numbers: string[];
+  applicable_standards: string;
 }
 
 export interface HardwareScheduleItem {
   item_name: string;
-  associated_cabinet: string;
+  manufacturer: string;
+  model_number: string;
+  finish: string;
+  size_spec: string;
+  application: string;
+  where_used: string;
   quantity: number;
-  type: string;
   notes: string;
+}
+
+export interface MaterialSpecItem {
+  material_code: string;
+  material_category: string;
+  manufacturer: string;
+  product_name: string;
+  description: string;
+  specification: string;
+  where_used: string;
+  estimated_quantity: string;
+  lead_time_notes: string;
+  substitution_notes: string;
+}
+
+export interface RoomFinishItem {
+  room_number: string;
+  room_name: string;
+  base: string;
+  floor: string;
+  wall_n: string;
+  wall_e: string;
+  wall_s: string;
+  wall_w: string;
+  ceiling: string;
+  ceiling_height: string;
+  comments: string;
+}
+
+export interface DrawingIndexItem {
+  page_number: number;
+  sheet_number: string;
+  sheet_title: string;
+  drawing_scale: string;
+  category: string;
+  contains_millwork: boolean;
+  millwork_type: string;
 }
 
 export interface TakeoffMeta {
@@ -81,12 +143,17 @@ export interface TakeoffMeta {
   drawing_type: string;
   scale: string;
   general_notes: string;
+  executive_summary: string;
+  general_millwork_notes: string;
   drawing_confidence: ConfidenceLevel;
   sheets_analyzed: number;
   title_block: TitleBlock;
   missing_info_alerts: MissingInfoAlert[];
   assumptions: Assumption[];
   hardware_schedule: HardwareScheduleItem[];
+  material_specs: MaterialSpecItem[];
+  room_finish_schedule: RoomFinishItem[];
+  drawing_index: DrawingIndexItem[];
 }
 
 export interface ProjectInfo {
@@ -171,11 +238,13 @@ export function confidenceStats(items: TakeoffItem[]): { high: number; medium: n
 
 export function generateCSV(items: TakeoffItem[], meta: TakeoffMeta, projectInfo: ProjectInfo): string {
   const headers = [
-    "Row #", "Level", "Room / Area", "Category", "Item Description", "Description",
+    "Item #", "Level", "Room / Area", "Room #", "Scope of Work", "Category",
+    "Item Description", "Description", "Material/Substrate", "Finish", "Hardware",
     "Width (in)", "Height (in)", "Depth (in)", "Quantity", "Unit",
-    "Material", "Finish", "Complexity", "Confidence", "Confidence Reason",
-    "Fabrication Type", "AWI Grade", "Sheet Ref", "Revision Flag",
-    "Notes", "Cost (enter)",
+    "Drawing Ref", "Scale", "Section/Detail Ref",
+    "Complexity", "Confidence", "Confidence Reason",
+    "Fabrication Type", "AWI Grade", "Revision Flag",
+    "Notes",
   ];
 
   const escape = (val: string) => {
@@ -186,28 +255,32 @@ export function generateCSV(items: TakeoffItem[], meta: TakeoffMeta, projectInfo
   };
 
   const rows = items.map((item, i) => [
-    String(i + 1),
+    String(item.item_number || i + 1),
     escape(item.level || "Level 1"),
     escape(item.location),
+    escape(item.room_number || ""),
+    escape(item.scope_of_work || ""),
     escape(item.category),
     escape(item.item_name),
     escape(item.description || ""),
+    escape(item.material),
+    escape(item.finish),
+    escape(item.hardware || ""),
     String(item.width_inches || ""),
     String(item.height_inches || ""),
     String(item.depth_inches || ""),
     String(item.quantity),
     item.unit,
-    escape(item.material),
-    escape(item.finish),
+    escape(item.sheet_ref || ""),
+    escape(item.drawing_scale || ""),
+    escape(item.section_detail_ref || ""),
     item.complexity,
     item.confidence || "Medium",
     escape(item.confidence_reason || ""),
     escape(item.fabrication_type || "Unknown"),
     escape(item.awi_grade_tag || ""),
-    escape(item.sheet_ref || ""),
     item.revision_flag ? "YES" : "",
     escape(item.notes || ""),
-    "",
   ].join(","));
 
   const metaLines = [

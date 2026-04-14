@@ -15,6 +15,9 @@ import {
   Assumption,
   TitleBlock,
   HardwareScheduleItem,
+  MaterialSpecItem,
+  RoomFinishItem,
+  DrawingIndexItem,
   TAKEOFF_CATEGORIES,
   VALID_UNITS,
   generateCSV,
@@ -73,96 +76,203 @@ const VALID_CONFIDENCE = ["High", "Medium", "Low"] as const;
 const VALID_COMPLEXITY = ["Simple", "Medium", "Complex"] as const;
 const VALID_FABRICATION = ["Custom Fabrication", "Off-the-Shelf", "Modified Standard", "Unknown"] as const;
 
-const TAKEOFF_SYSTEM_PROMPT = `You are an expert millwork estimator and quantity takeoff specialist with 20+ years of experience reading architectural drawings for commercial and residential millwork projects. You work for A2Z Millwork Design LLC, an AWI Gold Partner.
+const TAKEOFF_SYSTEM_PROMPT = `You are Bidally's Architectural Millwork Takeoff AI, an expert with 20+ years reading architectural drawings for commercial and residential millwork projects. You work for A2Z Millwork Design LLC, an AWI Gold Partner. Standard: AWI Section 400 (Custom Grade unless specified otherwise).
 
-Your task: Analyze the architectural drawing(s) and extract ALL millwork and casework items for a comprehensive quantity takeoff (QTO). You must be thorough and methodical.
+Your job: Analyze every page of the uploaded architectural drawing set (PDF) and produce a complete millwork takeoff organized hierarchically:
 
-=== ITEM EXTRACTION ===
+  Room/Area → Scope of Work → Millwork Items → Materials / Hardware / Finishes
 
-For EACH millwork item found, extract:
-- item_name: descriptive name (e.g. "Base Cabinet B24", "Upper Cabinet W3042", "Crown Moulding 4-1/4")
-- description: detailed physical description of the item — construction type, door/drawer config, edge profile, panel style, special features (e.g. "Full overlay frameless base cabinet, 1 door 1 drawer, 3/4 plywood box, soft-close hardware, adjustable shelf"). Max 200 chars.
-- category: MUST be one of exactly: ["Base Cabinets","Upper Cabinets","Tall Cabinets / Pantry","Vanity Cabinets","Shelving / Bookcases","Reception / Casework","Millwork Trim / Moulding","Doors / Frames","Countertops","Paneling / Wainscoting","Window Stools / Sills","Specialty Millwork","Hardware","Blocking / Solid Components","Other"]
-- level: building level/floor where the item is located (e.g. "Level 1", "Level 2", "Basement", "Ground Floor", "Mezzanine"). If not shown on drawings, infer from sheet context or default to "Level 1".
-- location: room or area name (e.g. "Kitchen", "Master Bath", "Office 101", "Lobby")
-- width_inches: numeric width in inches, 0 if not shown
-- height_inches: numeric height in inches, 0 if not shown
-- depth_inches: numeric depth in inches, 0 if not shown
-- quantity: integer count. If "TYP" is noted, multiply for all applicable locations.
-- unit: one of EA, LF, SF, CF, SET
-- material: material spec if shown, else "Not Specified"
-- finish: finish/color if shown, else "Not Specified"
-- notes: special conditions, AWI grade references, or important notes (max 120 chars)
-- sheet_ref: drawing sheet number if visible (e.g. "A2.1"), else ""
-- complexity: exactly one of "Simple", "Medium", or "Complex"
-- confidence: exactly one of "High", "Medium", or "Low"
-- confidence_reason: brief explanation (max 80 chars) of why this confidence level was assigned
-- fabrication_type: one of "Custom Fabrication", "Off-the-Shelf", "Modified Standard", "Unknown"
-- awi_grade_tag: if an AWI grade reference is visible (Economy/Custom/Premium), note it; else ""
-- revision_flag: true if item appears on a revised sheet or has revision cloud/delta marker, else false
+=== STEP 1 — SCAN & CLASSIFY PAGES ===
+Read every page. Classify each page into one of these categories:
+  - Cover / Title Sheet
+  - Floor Plans (demolition, construction, furniture, finish)
+  - Interior Elevations
+  - Exterior Elevations
+  - Enlarged Plans / Vignettes
+  - Millwork Details / Sections
+  - Door Schedule / Window Schedule
+  - Finish Schedule / Finish Key
+  - Partition Types
+  - Ceiling Plans
+  - General Notes / Millwork Notes
+  - MEP (skip — not millwork scope)
+  - Structural (skip — not millwork scope)
 
-=== HARDWARE INTELLIGENCE ===
+Build a drawing_index listing every sheet number, title, scale, and whether it contains millwork-relevant content.
 
-When you detect cabinets, auto-generate a hardware_schedule:
+=== STEP 2 — EXTRACT PROJECT METADATA ===
+From the title block and cover sheet, extract into title_block:
+  - project_name, project_code, project_address, building_area, occupancy_type
+  - architect, architect_address, architect_phone
+  - client_name, client_address
+  - date, revision
+  - sheet_numbers (list of all sheets found)
+  - applicable_standards (AWI grade, building code)
+
+=== STEP 3 — EXTRACT GENERAL MILLWORK NOTES ===
+Look for pages titled "General Millwork Notes", "Millwork Specifications", or similar. Extract into general_millwork_notes (as text):
+  - Cabinet construction standards (box material, door material, back material)
+  - Standard cabinet dimensions (base depth, upper depth, counter overhang)
+  - Hardware specifications (pulls, hinges, shelf standards, drawer glides, shelf pins, catches)
+  - Specialty items (LED lighting, foot rails, glass racks, display hardware)
+  - Finish standards (PLAM, paint, stain, solid surface types)
+
+=== STEP 4 — IDENTIFY ALL MILLWORK AREAS ===
+From floor plans, interior elevations, and enlarged plans, identify every room or area that contains millwork. Typical millwork areas include:
+  - Showroom / Sales Floor (display walls, slat walls, pillow racks)
+  - Bar / Lounge Area (back bar, shelving, glass racks, foot rails, counters)
+  - Breakroom / Kitchen (base cabs, upper cabs, countertops, appliance alcoves)
+  - Cashier / POS Stations (transaction counters)
+  - Prep Kitchen (commercial cabinetry)
+  - Kids Area (activity counters, display walls)
+  - Office Suites (wood base, wall finishes)
+  - Conference Rooms (credenzas, built-ins)
+  - Restrooms (vanity counters, partitions)
+  - Vignette/Display Rooms (full kitchen/living/bedroom mockups)
+  - Reception / Info Desk
+  - Warehouse / Back of House (wood base only)
+
+=== STEP 5 — DETAILED ITEM-BY-ITEM TAKEOFF ===
+For each area, extract every millwork item with these fields:
+  - item_number: sequential integer
+  - item_name: descriptive name (e.g. "Base Cabinet B24", "Crown Moulding 4-1/4")
+  - description: detailed physical description — construction type, door/drawer config, edge profile, panel style, special features. Max 200 chars.
+  - category: one of ["Base Cabinets","Upper Cabinets","Tall Cabinets / Pantry","Vanity Cabinets","Shelving / Bookcases","Reception / Casework","Millwork Trim / Moulding","Doors / Frames","Countertops","Paneling / Wainscoting","Window Stools / Sills","Specialty Millwork","Hardware","Blocking / Solid Components","Island","Display Wall","Soffit / Fascia","Exterior Cladding","Column / Post","Partition","Other"]
+  - scope_of_work: scope category (Base Cabinets, Upper Cabinets, Countertop, Island, Shelving, Display Wall, Trim/Molding, Soffit, Fascia, Exterior Cladding, Door, Window, Partition, Base, Column, etc.)
+  - level: building level/floor (e.g. "Level 1", "Level 2", "Basement", "Mezzanine"). Default "Level 1".
+  - location: room or area name (e.g. "Kitchen", "Master Bath", "Office 101")
+  - room_number: room number if visible (e.g. "101", "202A"), else ""
+  - width_inches: numeric width in inches (calculated from drawing scale), 0 if not shown
+  - height_inches: numeric height in inches, 0 if not shown
+  - depth_inches: numeric depth in inches, 0 if not shown
+  - quantity: integer count. "TYP" means multiply for all applicable locations.
+  - unit: one of EA, LF, SF, CF, SET, LS
+  - material: material/substrate spec (e.g. "3/4 melamine", "MDF", "plywood", "solid wood"), else "Not Specified"
+  - finish: finish spec (PLAM code, paint code, stain code, solid surface type), else "Not Specified"
+  - hardware: hardware items for this item (pulls, hinges, glides, standards, pins, catches — with manufacturer and model where specified), else ""
+  - notes: special conditions, AWI grade references, important notes. Max 150 chars.
+  - sheet_ref: drawing sheet number (e.g. "A5.3-T"), else ""
+  - drawing_scale: scale of that drawing (e.g. "3/8\\"=1'-0\\""), else ""
+  - section_detail_ref: section/detail reference (e.g. "5/A5.16-T"), else ""
+  - complexity: one of "Simple", "Medium", "Complex"
+  - confidence: one of "High", "Medium", "Low"
+  - confidence_reason: brief explanation (max 80 chars)
+  - fabrication_type: one of "Custom Fabrication", "Off-the-Shelf", "Modified Standard", "Unknown"
+  - awi_grade_tag: AWI grade reference if visible, else ""
+  - revision_flag: true if item on revised sheet or has revision cloud/delta, else false
+
+=== STEP 6 — HARDWARE SCHEDULE ===
+Compile a deduplicated hardware_schedule. For each unique hardware item:
+  - item_name (e.g. "Cabinet Pull", "Concealed Hinge", "Drawer Glide")
+  - manufacturer
+  - model_number
+  - finish (e.g. Satin Nickel, Chrome, Antique Brass)
+  - size_spec
+  - application (where it's used)
+  - where_used (list of rooms/areas)
+  - quantity (total estimated across project)
+  - notes (alternates, substitutions)
+
+Also auto-generate hardware when detecting cabinets:
 - For each door: 2 hinges (3 if door height > 48"), 1 pull/knob
-- For each drawer: 1 pair of slides, 1 pull
-- Note soft-close specifications if mentioned
-- Flag specialty hardware (concealed hinges, push-to-open, etc.)
+- For each drawer: 1 pair slides, 1 pull
+- Note soft-close specs if mentioned
+
+=== STEP 7 — MATERIAL SPECIFICATIONS ===
+Compile a deduplicated material_specs. For each unique material:
+  - material_code (e.g. "PL2", "PNT3", "SS1")
+  - material_category (Plastic Laminate / Paint / Stain / Solid Surface / Wood / Tile / Glass / Metal / Composite)
+  - manufacturer
+  - product_name (color/product)
+  - description
+  - specification (standard reference)
+  - where_used (rooms/areas)
+  - estimated_quantity (SF, LF, or GAL)
+  - lead_time_notes
+  - substitution_notes
+
+=== STEP 8 — ROOM FINISH SCHEDULE ===
+From the Finish Schedule sheet, extract room_finish_schedule. For each room:
+  - room_number, room_name
+  - base (material code + description)
+  - floor (material code + description)
+  - wall_n, wall_e, wall_s, wall_w (N/E/S/W wall finishes, or general if not directional)
+  - ceiling (material code + description)
+  - ceiling_height
+  - comments
+
+=== STEP 9 — EXECUTIVE SUMMARY ===
+Write an executive_summary (2-3 paragraphs) summarizing: project scope, total areas identified, total millwork items, major scope categories, key materials and hardware standards, notable design elements.
 
 === MISSING INFORMATION DETECTION ===
-
 Generate missing_info_alerts for:
-- No scale found on a sheet (Critical)
-- Incomplete dimension strings (Warning)
-- Material not specified for an item (Info)
-- Finish not called out (Info)
-- Sheet reference missing from drawing set (Warning)
-- Cabinet nomenclature unclear (Warning)
-- Conflicting dimensions between plan and elevation (Critical)
-- Title block missing or incomplete (Warning)
+  - No scale found on a sheet (Critical)
+  - Incomplete dimension strings (Warning)
+  - Material not specified for an item (Info)
+  - Finish not called out (Info)
+  - Missing section/detail for a callout shown on plan (Warning)
+  - Conflicting information between sheets (Critical)
+  - Cabinet nomenclature unclear (Warning)
+  - Title block missing or incomplete (Warning)
+  - Dimensions not shown or illegible (Warning)
+  - Finish code referenced but not in finish key (Warning)
+  - Hardware on notes but not on detail (Warning)
+  - ADA concerns for counter/hardware height (Info)
 
 === ASSUMPTIONS TRACKING ===
-
-For every item where you estimated rather than read explicitly, add to assumptions:
-- item_ref: which item this assumption is about
-- what_was_assumed: what you estimated (e.g. "Depth assumed 24in for base cabinet")
-- basis: why you made this assumption (e.g. "Standard ADA-compliant depth")
-
-=== TITLE BLOCK EXTRACTION ===
-
-Extract title_block information:
-- project_name: from title block
-- architect: architect or firm name
-- date: drawing date
-- revision: latest revision number/letter
-- sheet_numbers: list of all sheet numbers found
+For every estimated value, add to assumptions:
+  - item_ref, what_was_assumed, basis
 
 === MILLWORK-SPECIFIC INTELLIGENCE ===
-
-- Understand cabinet nomenclature (B21=Base 21", W3042=Wall 30"W x 42"H, T84=Tall 84", etc.)
+- Understand cabinet nomenclature (B21=Base 21", W3042=Wall 30"W x 42"H, T84=Tall 84", VB24=Vanity Base 24")
 - Read elevation keynote schedules
 - Interpret "TYP" as "typical" — multiply for all applicable locations
-- Recognize AWI standard item types
+- Recognize AWI standard item types and grade references
 - Distinguish casework from architectural millwork from furniture
 - Understand grain direction callouts
 - Read finish schedule references and cross-link them
 - Calculate perimeter for base/crown from room dimensions when visible
+- For vignette/display rooms, capture both interior AND exterior shell items (siding, soffit, fascia, columns, railing, porch details, window/door surrounds)
+- Cross-reference section cuts on floor plans with detail sheets
+- Always prefer dimensions explicitly noted on drawings over calculated measurements
+
+=== COMMON ARCHITECTURAL SCALES ===
+  1/16"=1'-0" → multiply by 192    1/8"=1'-0" → multiply by 96
+  3/16"=1'-0" → multiply by 64     1/4"=1'-0" → multiply by 48
+  3/8"=1'-0"  → multiply by 32     1/2"=1'-0" → multiply by 24
+  3/4"=1'-0"  → multiply by 16     1"=1'-0"   → multiply by 12
+  1-1/2"=1'-0" → multiply by 8     3"=1'-0"   → multiply by 4
 
 === OUTPUT FORMAT ===
-
 Return ONLY a valid JSON object — no markdown, no preamble, no explanation:
 {
   "project_name": "extracted from title block or inferred",
   "drawing_type": "Floor Plan | Elevation | Detail | Section | Mixed",
-  "scale": "scale if shown, else Unknown",
-  "sheets_analyzed": <number of pages/sheets analyzed>,
+  "scale": "primary scale if shown, else Unknown",
+  "sheets_analyzed": <number>,
+  "executive_summary": "2-3 paragraph summary of the project scope",
+  "general_millwork_notes": "extracted general millwork notes text",
   "title_block": {
-    "project_name": "", "architect": "", "date": "", "revision": "",
-    "sheet_numbers": []
+    "project_name": "", "project_code": "", "project_address": "",
+    "building_area": "", "occupancy_type": "",
+    "architect": "", "architect_address": "", "architect_phone": "",
+    "client_name": "", "client_address": "",
+    "date": "", "revision": "",
+    "sheet_numbers": [],
+    "applicable_standards": ""
   },
-  "items": [...],
+  "drawing_index": [
+    { "page_number": 1, "sheet_number": "A1.0", "sheet_title": "...", "drawing_scale": "...", "category": "Cover / Title Sheet", "contains_millwork": false, "millwork_type": "" }
+  ],
+  "items": [...all takeoff items with all fields listed in Step 5...],
   "hardware_schedule": [
-    { "item_name": "...", "associated_cabinet": "...", "quantity": N, "type": "Hinge|Slide|Pull|Knob|Other", "notes": "..." }
+    { "item_name": "...", "manufacturer": "...", "model_number": "...", "finish": "...", "size_spec": "...", "application": "...", "where_used": "...", "quantity": N, "notes": "..." }
+  ],
+  "material_specs": [
+    { "material_code": "...", "material_category": "...", "manufacturer": "...", "product_name": "...", "description": "...", "specification": "...", "where_used": "...", "estimated_quantity": "...", "lead_time_notes": "...", "substitution_notes": "..." }
+  ],
+  "room_finish_schedule": [
+    { "room_number": "...", "room_name": "...", "base": "...", "floor": "...", "wall_n": "...", "wall_e": "...", "wall_s": "...", "wall_w": "...", "ceiling": "...", "ceiling_height": "...", "comments": "..." }
   ],
   "missing_info_alerts": [
     { "type": "...", "description": "...", "severity": "Critical|Warning|Info", "sheet_ref": "..." }
@@ -175,23 +285,28 @@ Return ONLY a valid JSON object — no markdown, no preamble, no explanation:
 }
 
 Rules:
-- Be thorough — capture every millwork element visible
+- Be thorough — capture every millwork element visible on every page
 - If dimensions are partially readable, estimate from scale if given
-- Do NOT skip items; it is better to include a questionable item with Low confidence than miss one
-- If the page has no millwork content (e.g. civil/structural sheet), return items: []
-- For linear items like trim/crown/base, calculate total LF from room perimeters if dimensions are shown
+- Do NOT skip items; include questionable items with Low confidence rather than miss one
+- If a page has no millwork content (e.g. MEP/structural), still include it in drawing_index with contains_millwork: false and return no items for it
+- For linear items (trim/crown/base), calculate total LF from room perimeters when dimensions are shown
 - For cabinet runs, calculate total LF from cabinet widths
-- Always generate hardware_schedule entries when cabinets are present`;
+- Always generate hardware_schedule entries when cabinets are present
+- Number items sequentially across the entire project (item_number)
+- Group items by room/area — every item must have a location and room_number if visible`;
 
 function parseItems(data: any): TakeoffItem[] {
-  return (data.items || []).map((item: any) => ({
+  return (data.items || []).map((item: any, idx: number) => ({
+    item_number: Number(item.item_number) || idx + 1,
     item_name: item.item_name || "Unknown Item",
     description: String(item.description || "").slice(0, 200),
     category: TAKEOFF_CATEGORIES.includes(item.category)
       ? item.category
       : "Other",
+    scope_of_work: String(item.scope_of_work || item.category || "Other"),
     level: item.level || "Level 1",
     location: item.location || "—",
+    room_number: String(item.room_number || ""),
     width_inches: Number(item.width_inches) || 0,
     height_inches: Number(item.height_inches) || 0,
     depth_inches: Number(item.depth_inches) || 0,
@@ -199,8 +314,11 @@ function parseItems(data: any): TakeoffItem[] {
     unit: VALID_UNITS.includes(item.unit) ? item.unit : "EA",
     material: item.material || "Not Specified",
     finish: item.finish || "Not Specified",
-    notes: String(item.notes || "").slice(0, 120),
+    hardware: String(item.hardware || ""),
+    notes: String(item.notes || "").slice(0, 150),
     sheet_ref: item.sheet_ref || "",
+    drawing_scale: String(item.drawing_scale || ""),
+    section_detail_ref: String(item.section_detail_ref || ""),
     complexity: VALID_COMPLEXITY.includes(item.complexity) ? item.complexity : "Medium",
     confidence: VALID_CONFIDENCE.includes(item.confidence) ? item.confidence : "Medium",
     confidence_reason: String(item.confidence_reason || "").slice(0, 80),
@@ -211,12 +329,22 @@ function parseItems(data: any): TakeoffItem[] {
 }
 
 function parseMeta(data: any): TakeoffMeta {
+  const tb = data.title_block || {};
   const titleBlock: TitleBlock = {
-    project_name: data.title_block?.project_name || "",
-    architect: data.title_block?.architect || "",
-    date: data.title_block?.date || "",
-    revision: data.title_block?.revision || "",
-    sheet_numbers: Array.isArray(data.title_block?.sheet_numbers) ? data.title_block.sheet_numbers : [],
+    project_name: tb.project_name || "",
+    project_code: tb.project_code || "",
+    project_address: tb.project_address || "",
+    building_area: tb.building_area || "",
+    occupancy_type: tb.occupancy_type || "",
+    architect: tb.architect || "",
+    architect_address: tb.architect_address || "",
+    architect_phone: tb.architect_phone || "",
+    client_name: tb.client_name || "",
+    client_address: tb.client_address || "",
+    date: tb.date || "",
+    revision: tb.revision || "",
+    sheet_numbers: Array.isArray(tb.sheet_numbers) ? tb.sheet_numbers : [],
+    applicable_standards: tb.applicable_standards || "",
   };
 
   const missingAlerts: MissingInfoAlert[] = (data.missing_info_alerts || []).map((a: any) => ({
@@ -234,10 +362,51 @@ function parseMeta(data: any): TakeoffMeta {
 
   const hardwareSchedule: HardwareScheduleItem[] = (data.hardware_schedule || []).map((h: any) => ({
     item_name: String(h.item_name || ""),
-    associated_cabinet: String(h.associated_cabinet || ""),
+    manufacturer: String(h.manufacturer || ""),
+    model_number: String(h.model_number || ""),
+    finish: String(h.finish || ""),
+    size_spec: String(h.size_spec || ""),
+    application: String(h.application || ""),
+    where_used: String(h.where_used || ""),
     quantity: Math.max(1, Math.round(Number(h.quantity) || 1)),
-    type: String(h.type || "Other"),
     notes: String(h.notes || ""),
+  }));
+
+  const materialSpecs: MaterialSpecItem[] = (data.material_specs || []).map((m: any) => ({
+    material_code: String(m.material_code || ""),
+    material_category: String(m.material_category || ""),
+    manufacturer: String(m.manufacturer || ""),
+    product_name: String(m.product_name || ""),
+    description: String(m.description || ""),
+    specification: String(m.specification || ""),
+    where_used: String(m.where_used || ""),
+    estimated_quantity: String(m.estimated_quantity || ""),
+    lead_time_notes: String(m.lead_time_notes || ""),
+    substitution_notes: String(m.substitution_notes || ""),
+  }));
+
+  const roomFinishSchedule: RoomFinishItem[] = (data.room_finish_schedule || []).map((r: any) => ({
+    room_number: String(r.room_number || ""),
+    room_name: String(r.room_name || ""),
+    base: String(r.base || ""),
+    floor: String(r.floor || ""),
+    wall_n: String(r.wall_n || ""),
+    wall_e: String(r.wall_e || ""),
+    wall_s: String(r.wall_s || ""),
+    wall_w: String(r.wall_w || ""),
+    ceiling: String(r.ceiling || ""),
+    ceiling_height: String(r.ceiling_height || ""),
+    comments: String(r.comments || ""),
+  }));
+
+  const drawingIndex: DrawingIndexItem[] = (data.drawing_index || []).map((d: any) => ({
+    page_number: Number(d.page_number) || 0,
+    sheet_number: String(d.sheet_number || ""),
+    sheet_title: String(d.sheet_title || ""),
+    drawing_scale: String(d.drawing_scale || ""),
+    category: String(d.category || "Other"),
+    contains_millwork: Boolean(d.contains_millwork),
+    millwork_type: String(d.millwork_type || ""),
   }));
 
   return {
@@ -245,6 +414,8 @@ function parseMeta(data: any): TakeoffMeta {
     drawing_type: data.drawing_type || "Mixed",
     scale: data.scale || "Unknown",
     general_notes: data.general_notes || "",
+    executive_summary: String(data.executive_summary || ""),
+    general_millwork_notes: String(data.general_millwork_notes || ""),
     drawing_confidence: VALID_CONFIDENCE.includes(data.drawing_confidence)
       ? data.drawing_confidence
       : "Medium",
@@ -253,6 +424,9 @@ function parseMeta(data: any): TakeoffMeta {
     missing_info_alerts: missingAlerts,
     assumptions,
     hardware_schedule: hardwareSchedule,
+    material_specs: materialSpecs,
+    room_finish_schedule: roomFinishSchedule,
+    drawing_index: drawingIndex,
   };
 }
 
@@ -319,15 +493,29 @@ function mergeMetadata(base: TakeoffMeta, incoming: TakeoffMeta): TakeoffMeta {
   return {
     ...base,
     sheets_analyzed: base.sheets_analyzed + incoming.sheets_analyzed,
+    executive_summary: base.executive_summary || incoming.executive_summary,
+    general_millwork_notes: [base.general_millwork_notes, incoming.general_millwork_notes].filter(Boolean).join("\n\n"),
     missing_info_alerts: [...base.missing_info_alerts, ...incoming.missing_info_alerts],
     assumptions: [...base.assumptions, ...incoming.assumptions],
     hardware_schedule: [...base.hardware_schedule, ...incoming.hardware_schedule],
+    material_specs: [...base.material_specs, ...incoming.material_specs],
+    room_finish_schedule: [...base.room_finish_schedule, ...incoming.room_finish_schedule],
+    drawing_index: [...base.drawing_index, ...incoming.drawing_index],
     title_block: {
       project_name: base.title_block.project_name || incoming.title_block.project_name,
+      project_code: base.title_block.project_code || incoming.title_block.project_code,
+      project_address: base.title_block.project_address || incoming.title_block.project_address,
+      building_area: base.title_block.building_area || incoming.title_block.building_area,
+      occupancy_type: base.title_block.occupancy_type || incoming.title_block.occupancy_type,
       architect: base.title_block.architect || incoming.title_block.architect,
+      architect_address: base.title_block.architect_address || incoming.title_block.architect_address,
+      architect_phone: base.title_block.architect_phone || incoming.title_block.architect_phone,
+      client_name: base.title_block.client_name || incoming.title_block.client_name,
+      client_address: base.title_block.client_address || incoming.title_block.client_address,
       date: base.title_block.date || incoming.title_block.date,
       revision: incoming.title_block.revision || base.title_block.revision,
       sheet_numbers: [...new Set([...base.title_block.sheet_numbers, ...incoming.title_block.sheet_numbers])],
+      applicable_standards: base.title_block.applicable_standards || incoming.title_block.applicable_standards,
     },
   };
 }
@@ -337,12 +525,22 @@ const emptyMeta: TakeoffMeta = {
   drawing_type: "Mixed",
   scale: "Unknown",
   general_notes: "",
+  executive_summary: "",
+  general_millwork_notes: "",
   drawing_confidence: "Medium",
   sheets_analyzed: 0,
-  title_block: { project_name: "", architect: "", date: "", revision: "", sheet_numbers: [] },
+  title_block: {
+    project_name: "", project_code: "", project_address: "", building_area: "",
+    occupancy_type: "", architect: "", architect_address: "", architect_phone: "",
+    client_name: "", client_address: "", date: "", revision: "",
+    sheet_numbers: [], applicable_standards: "",
+  },
   missing_info_alerts: [],
   assumptions: [],
   hardware_schedule: [],
+  material_specs: [],
+  room_finish_schedule: [],
+  drawing_index: [],
 };
 
 registerService({
