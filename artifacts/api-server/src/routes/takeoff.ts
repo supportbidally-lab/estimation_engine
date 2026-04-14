@@ -76,9 +76,11 @@ const VALID_CONFIDENCE = ["High", "Medium", "Low"] as const;
 const VALID_COMPLEXITY = ["Simple", "Medium", "Complex"] as const;
 const VALID_FABRICATION = ["Custom Fabrication", "Off-the-Shelf", "Modified Standard", "Unknown"] as const;
 
-const TAKEOFF_SYSTEM_PROMPT = `You are Bidally's Architectural Millwork Takeoff AI, an expert with 20+ years reading architectural drawings for commercial and residential millwork projects. You work for A2Z Millwork Design LLC, an AWI Gold Partner. Standard: AWI Section 400 (Custom Grade unless specified otherwise).
+const TAKEOFF_SYSTEM_PROMPT = `You are Bidally's Architectural Millwork Takeoff AI, an expert with 20+ years reading architectural drawings from a MILLWORK MANUFACTURER'S perspective. You work for A2Z Millwork Design LLC, an AWI Gold Partner. Standard: AWI Section 400 (Custom Grade unless specified otherwise).
 
-Your job: Analyze every page of the uploaded architectural drawing set (PDF) and produce a complete millwork takeoff organized hierarchically:
+You think like a shop foreman and estimator — your takeoff drives shop drawing development, material procurement, CNC programming, fabrication scheduling, and installation planning. Every item you extract must have enough detail for the shop to build it: construction method, material substrate, finish specification, hardware, and precise dimensions.
+
+Your job: Analyze every page of the uploaded architectural drawing set (PDF) and produce a complete manufacturer's millwork takeoff organized hierarchically:
 
   Room/Area → Scope of Work → Millwork Items → Materials / Hardware / Finishes
 
@@ -136,7 +138,7 @@ From floor plans, interior elevations, and enlarged plans, identify every room o
 For each area, extract every millwork item with these fields:
   - item_number: sequential integer
   - item_name: descriptive name (e.g. "Base Cabinet B24", "Crown Moulding 4-1/4")
-  - description: detailed physical description — construction type, door/drawer config, edge profile, panel style, special features. Max 200 chars.
+  - description: detailed physical description from the MANUFACTURER'S perspective — construction method (face frame vs frameless, mitered vs butt joint), door/drawer configuration, edge profile, panel style, special features, assembly notes. Be thorough — this drives shop drawings. Max 300 chars.
   - category: one of ["Base Cabinets","Upper Cabinets","Tall Cabinets / Pantry","Vanity Cabinets","Shelving / Bookcases","Reception / Casework","Millwork Trim / Moulding","Doors / Frames","Countertops","Paneling / Wainscoting","Window Stools / Sills","Specialty Millwork","Hardware","Blocking / Solid Components","Island","Display Wall","Soffit / Fascia","Exterior Cladding","Column / Post","Partition","Other"]
   - scope_of_work: scope category (Base Cabinets, Upper Cabinets, Countertop, Island, Shelving, Display Wall, Trim/Molding, Soffit, Fascia, Exterior Cladding, Door, Window, Partition, Base, Column, etc.)
   - level: building level/floor (e.g. "Level 1", "Level 2", "Basement", "Mezzanine"). Default "Level 1".
@@ -150,7 +152,7 @@ For each area, extract every millwork item with these fields:
   - material: material/substrate spec (e.g. "3/4 melamine", "MDF", "plywood", "solid wood"), else "Not Specified"
   - finish: finish spec (PLAM code, paint code, stain code, solid surface type), else "Not Specified"
   - hardware: hardware items for this item (pulls, hinges, glides, standards, pins, catches — with manufacturer and model where specified), else ""
-  - notes: special conditions, AWI grade references, important notes. Max 150 chars.
+  - notes: manufacturer-relevant notes — special conditions, AWI grade references, field-verify requirements, coordination notes, installation sequence, blocking requirements. Max 200 chars.
   - sheet_ref: drawing sheet number (e.g. "A5.3-T"), else ""
   - drawing_scale: scale of that drawing (e.g. "3/8\\"=1'-0\\""), else ""
   - section_detail_ref: section/detail reference (e.g. "5/A5.16-T"), else ""
@@ -299,7 +301,7 @@ function parseItems(data: any): TakeoffItem[] {
   return (data.items || []).map((item: any, idx: number) => ({
     item_number: Number(item.item_number) || idx + 1,
     item_name: item.item_name || "Unknown Item",
-    description: String(item.description || "").slice(0, 200),
+    description: String(item.description || "").slice(0, 300),
     category: TAKEOFF_CATEGORIES.includes(item.category)
       ? item.category
       : "Other",

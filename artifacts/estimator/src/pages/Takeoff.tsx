@@ -1177,34 +1177,44 @@ function Step4Results({ state, setState, onDownloadPDF, onDownloadExcel, onDownl
 
                       {expandedKey === key && (
                         <div className="overflow-x-auto bg-gray-50">
-                          <table className="w-full text-xs min-w-[1100px]">
+                          <table className="w-full text-xs min-w-[1200px]">
                             <thead>
                               <tr className="bg-[#C9A84C]/20 text-[#0a200a]">
-                                {["#", "Item", "Description", "Scope", "Dims", "Qty", "Unit", "Material", "Finish", "Hardware", "Conf.", "Sheet / Detail"].map(h => (
-                                  <th key={h} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+                                {["#", "Millwork Item", "Description", "Material", "Finish", "Hardware", "Qty", "Dims", "Unit", "Fab. Type", "Conf.", "Dwg Ref"].map(h => (
+                                  <th key={h} className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">{h}</th>
                                 ))}
                               </tr>
                             </thead>
                             <tbody>
                               {roomItems.map((item, i) => (
-                                <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"} ${item.revision_flag ? "border-l-2 border-l-orange-400" : ""}`}>
-                                  <td className="px-3 py-2 text-gray-400 font-mono">{item.item_number || i + 1}</td>
-                                  <td className="px-3 py-2 font-medium text-[#0a200a]">
+                                <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"} ${item.revision_flag ? "border-l-2 border-l-orange-400" : ""} align-top`}>
+                                  <td className="px-3 py-2.5 text-gray-400 font-mono">{item.item_number || i + 1}</td>
+                                  <td className="px-3 py-2.5 font-medium text-[#0a200a] min-w-[120px]">
                                     {item.item_name}
                                     {item.revision_flag && <span className="ml-1 text-orange-500 text-xs font-bold">REV</span>}
+                                    {item.scope_of_work && <div className="text-[10px] text-gray-400 mt-0.5">{item.scope_of_work}</div>}
                                   </td>
-                                  <td className="px-3 py-2 text-gray-500 max-w-[180px] truncate" title={item.description}>{item.description || "—"}</td>
-                                  <td className="px-3 py-2 text-gray-500 text-xs">{item.scope_of_work || item.category || "—"}</td>
-                                  <td className="px-3 py-2 text-gray-500 font-mono">{dimStr(item)}</td>
-                                  <td className="px-3 py-2 text-center font-bold text-[#0a200a]">{item.quantity}</td>
-                                  <td className="px-3 py-2 text-center text-gray-500">{item.unit}</td>
-                                  <td className="px-3 py-2 text-gray-500">{item.material}</td>
-                                  <td className="px-3 py-2 text-gray-500">{item.finish}</td>
-                                  <td className="px-3 py-2 text-gray-500 max-w-[120px] truncate" title={item.hardware}>{item.hardware || "—"}</td>
-                                  <td className="px-3 py-2">
+                                  <td className="px-3 py-2.5 text-gray-600 min-w-[160px] max-w-[240px] whitespace-normal leading-snug">{item.description || "—"}</td>
+                                  <td className="px-3 py-2.5 text-gray-600 min-w-[100px] whitespace-normal">{item.material}</td>
+                                  <td className="px-3 py-2.5 text-gray-600 min-w-[90px] whitespace-normal">{item.finish}</td>
+                                  <td className="px-3 py-2.5 text-gray-600 min-w-[100px] max-w-[160px] whitespace-normal leading-snug">{item.hardware || "—"}</td>
+                                  <td className="px-3 py-2.5 text-center font-bold text-[#0a200a]">{item.quantity}</td>
+                                  <td className="px-3 py-2.5 text-gray-500 font-mono whitespace-nowrap">{dimStr(item)}</td>
+                                  <td className="px-3 py-2.5 text-center text-gray-500">{item.unit}</td>
+                                  <td className="px-3 py-2.5">
+                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                                      item.fabrication_type === "Custom Fabrication" ? "bg-purple-100 text-purple-700" :
+                                      item.fabrication_type === "Off-the-Shelf" ? "bg-green-100 text-green-700" :
+                                      item.fabrication_type === "Modified Standard" ? "bg-blue-100 text-blue-700" :
+                                      "bg-gray-100 text-gray-500"
+                                    }`}>
+                                      {item.fabrication_type || "—"}
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-2.5">
                                     <ConfidenceBadge level={item.confidence || "Medium"} />
                                   </td>
-                                  <td className="px-3 py-2 text-gray-400 text-xs">{[item.sheet_ref, item.section_detail_ref].filter(Boolean).join(" / ") || "—"}</td>
+                                  <td className="px-3 py-2.5 text-gray-400 text-[10px] whitespace-normal">{[item.sheet_ref, item.section_detail_ref].filter(Boolean).join(" / ") || "—"}</td>
                                 </tr>
                               ))}
                             </tbody>
