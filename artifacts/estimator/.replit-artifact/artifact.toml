@@ -3,7 +3,6 @@ previewPath = "/"
 title = "A2Z Millwork Smart Estimator"
 version = "1.0.0"
 id = "artifacts/estimator"
-router = "path"
 
 [[integratedSkills]]
 name = "react-vite"
@@ -18,9 +17,16 @@ localPort = 24609
 run = "pnpm --filter @workspace/estimator run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/estimator", "run", "build" ]
 publicDir = "artifacts/estimator/dist/public"
 serve = "static"
+
+[services.production.build]
+args = [ "pnpm", "--filter", "@workspace/estimator", "run", "build" ]
+
+[services.production.build.env]
+PORT = "24609"
+BASE_PATH = "/"
+NODE_ENV = "production"
 
 [[services.production.rewrites]]
 from = "/*"
