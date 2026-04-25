@@ -315,10 +315,6 @@ export function Header() {
               <BookOpen className="w-3.5 h-3.5" />
               Learn
             </Link>
-            <Link href="/api-docs" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
-              <Code2 className="w-3.5 h-3.5" />
-              API
-            </Link>
             <Link href="/pricing" className="flex items-center gap-2 text-white/60 hover:text-secondary transition-colors text-xs font-semibold uppercase tracking-wider">
               <DollarSign className="w-3.5 h-3.5" />
               Pricing
