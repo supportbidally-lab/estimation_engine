@@ -6,7 +6,7 @@ const MAX_TOTAL_WORKERS = 50;
 const JOB_TTL_MS = 60 * 60 * 1000;
 const DOWNLOAD_TTL_MS = 10 * 60 * 1000;
 const CLEANUP_INTERVAL_MS = 2 * 60 * 1000;
-const POLL_INTERVAL_MS = 500;
+const POLL_INTERVAL_MS = 2000;
 
 const jobBlobStore = new Map<string, any>();
 
