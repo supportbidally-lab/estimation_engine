@@ -15,7 +15,7 @@ import {
   Loader2, User, Building2, Layers, Settings, Monitor, DollarSign,
   FolderOpen, CheckCircle, ArrowRight, Sparkles,
 } from "lucide-react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 
 const STEP_KEYS = ["company", "specialties", "operations", "software", "pricing", "history"] as const;
 
@@ -71,6 +71,8 @@ export default function CompanySetup() {
   const { isLoading: authLoading, isAuthenticated, login } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const search = useSearch();
+  const editMode = new URLSearchParams(search).get("edit") === "1";
 
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState<Record<string, any>>({});
@@ -101,9 +103,9 @@ export default function CompanySetup() {
           });
           setFormData(restored);
           setCompletedSteps((profile.completedSteps as string[]) || []);
-          if (profile.setupComplete) {
+          if (profile.setupComplete && !editMode) {
             setSetupDone(true);
-          } else {
+          } else if (!editMode) {
             const completed = (profile.completedSteps as string[]) || [];
             const firstIncomplete = STEP_KEYS.findIndex(k => !completed.includes(k));
             if (firstIncomplete >= 0) setCurrentStep(firstIncomplete);
@@ -140,7 +142,7 @@ export default function CompanySetup() {
 
       if (result.data) {
         setCompletedSteps((result.data.completedSteps as string[]) || []);
-        if (result.setupComplete) {
+        if (result.setupComplete && !editMode) {
           setSetupDone(true);
         }
         return true;

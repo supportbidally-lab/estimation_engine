@@ -1427,7 +1427,7 @@ function SettingsTab({
                     {profileSteps}/6
                   </span>
                 </div>
-                <Link href="/setup">
+                <Link href={profileComplete ? "/setup?edit=1" : "/setup"}>
                   <Button
                     variant="ghost"
                     size="sm"
