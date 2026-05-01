@@ -2,9 +2,40 @@ import { Router, type IRouter } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { PDFDocument } from "pdf-lib";
 import multer from "multer";
+import { z } from "zod";
+import { splitPdfBase64ToChunks, type PageChunk as SharedPageChunk } from "../../lib/pdfChunking";
 import { registerService, enqueueJob, getJobStatus, storeJobBlob, retrieveJobBlob } from "../../services/jobQueue";
 import { applyPostProcessing } from "../../services/postProcessing";
 import { buildTrainingContext, tryGetUserId } from "../../services/trainingContext";
+import { getCompanyProfileSnapshot } from "../../lib/companyContext";
+
+const EstimateScopeSchema = z.object({
+  projectType: z.string().optional(),
+  buildingLevels: z.union([z.number(), z.string()]).optional(),
+  drawingTypesFound: z.array(z.string()).optional(),
+  detailingLevel: z.string().optional(),
+  detailingReason: z.string().optional(),
+  totalItems: z.union([z.number(), z.string()]).optional(),
+  totalBaseHours: z.union([z.number(), z.string()]).optional(),
+  scopeSummary: z.record(z.any()).optional(),
+  projectCrux: z.string().optional(),
+  keyRisks: z.array(z.any()).optional(),
+  rfis: z.array(z.any()).optional(),
+  riskAnalysis: z.array(z.any()).optional(),
+  projectReport: z.any().optional(),
+  levels: z.array(z.any()).optional(),
+}).passthrough();
+
+function safeValidateScope(raw: unknown, label: string): any | null {
+  const parsed = EstimateScopeSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const path = issue?.path?.join(".") || "(root)";
+    console.warn(`[analyse] ${label} schema validation failed at "${path}": ${issue?.message || "unknown"} — treating as malformed`);
+    return null;
+  }
+  return parsed.data;
+}
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 500 * 1024 * 1024 } });
 
@@ -26,7 +57,7 @@ const router: IRouter = Router();
 
 const MAX_BATCH_BYTES = 500_000;
 
-function buildSystemPrompt(projectInfo?: any): string {
+function buildSystemPrompt(projectInfo?: any, companyContext?: string, companyName?: string): string {
   const projectContext = projectInfo
     ? `
 ## PROJECT CONTEXT (provided by the user)
@@ -42,7 +73,10 @@ Use this context to inform your analysis. Reference the project name and type in
 `
     : "";
 
-  return `You are a senior millwork MANUFACTURER and production estimator with 25+ years of experience at A2Z Millwork Design LLC (AWI Gold Partner).
+  const shopContext = companyContext ? `\n${companyContext}\n` : "";
+  const shopName = companyName || "A2Z Millwork Design LLC (AWI Gold Partner)";
+
+  return `You are a senior millwork MANUFACTURER and production estimator with 25+ years of experience at ${shopName}.${shopContext}
 You estimate from the MANUFACTURER'S perspective — you think about what it takes to BUILD each item in your shop, not just draft it.
 Your job is to analyze uploaded architectural PDF drawings and extract ALL millwork scope with high specificity, organized by AREA and ROOM NUMBER.
 You MUST produce thorough, detailed results — never summarize or abbreviate scope. If a drawing shows millwork, extract EVERY piece.
@@ -300,51 +334,10 @@ RESPOND WITH VALID JSON ONLY — no markdown, no explanation, no code fences:
 }
 
 
-interface PageChunk {
-  b64: string;
-  pageCount: number;
-}
+type PageChunk = SharedPageChunk;
 
-async function splitPdfToChunks(b64Data: string): Promise<PageChunk[]> {
-  const pdfBytes = Buffer.from(b64Data, "base64");
-  const srcDoc = await PDFDocument.load(pdfBytes);
-  const totalPages = srcDoc.getPageCount();
-  const chunks: PageChunk[] = [];
-  const PAGES_PER_CHUNK = 2;
-
-  const MAX_CHUNK_B64 = 400_000;
-
-  for (let start = 0; start < totalPages; start += PAGES_PER_CHUNK) {
-    const end = Math.min(start + PAGES_PER_CHUNK, totalPages);
-    const indices = Array.from({ length: end - start }, (_, i) => start + i);
-    const newDoc = await PDFDocument.create();
-    const copied = await newDoc.copyPages(srcDoc, indices);
-    for (const page of copied) newDoc.addPage(page);
-    const bytes = await newDoc.save();
-    const b64 = Buffer.from(bytes).toString("base64");
-
-    if (b64.length > MAX_CHUNK_B64 && end - start > 1) {
-      for (let p = start; p < end; p++) {
-        const singleDoc = await PDFDocument.create();
-        const [singlePage] = await singleDoc.copyPages(srcDoc, [p]);
-        singleDoc.addPage(singlePage);
-        const singleBytes = await singleDoc.save();
-        const singleB64 = Buffer.from(singleBytes).toString("base64");
-        if (singleB64.length <= MAX_CHUNK_B64) {
-          chunks.push({ b64: singleB64, pageCount: 1 });
-        } else {
-          console.warn(`[splitPdf] Page ${p + 1} is ${Math.round(singleB64.length / 1024)}KB base64 — too large, skipping`);
-        }
-      }
-    } else if (b64.length > MAX_CHUNK_B64) {
-      console.warn(`[splitPdf] Single page ${start + 1} is ${Math.round(b64.length / 1024)}KB base64 — too large, skipping`);
-    } else {
-      chunks.push({ b64, pageCount: end - start });
-    }
-  }
-  console.log(`[splitPdf] ${totalPages} pages → ${chunks.length} chunks (skipped ${totalPages - chunks.reduce((s, c) => s + c.pageCount, 0)} oversized pages)`);
-  return chunks;
-}
+const splitPdfToChunks = (b64Data: string) =>
+  splitPdfBase64ToChunks(b64Data, { label: "splitPdf" });
 
 interface ContentItem {
   type: string;
@@ -517,8 +510,10 @@ async function analyseContentBatch(
   sampleDescriptions: string[],
   projectInfo?: any,
   trainingCtx?: string,
+  companyContext?: string,
+  companyName?: string,
 ): Promise<{ raw: string; parseStatus: string }> {
-  const systemPrompt = buildSystemPrompt(projectInfo);
+  const systemPrompt = buildSystemPrompt(projectInfo, companyContext, companyName);
   const userMessage = buildUserMessage(batchLabel, batchIndex, totalBatches, sampleDescriptions, projectInfo, trainingCtx);
 
   const content = [
@@ -633,9 +628,13 @@ function insufficientDataScope(): any {
 
 function mergeResultsLocal(partialResults: { raw: string; parseStatus: string }[]): any {
   const parsed: any[] = [];
-  for (const result of partialResults) {
+  for (let i = 0; i < partialResults.length; i++) {
+    const result = partialResults[i];
     try {
-      parsed.push(JSON.parse(repairJson(result.raw)));
+      const obj = JSON.parse(repairJson(result.raw));
+      const validated = safeValidateScope(obj, `batch ${i + 1}`);
+      if (validated) parsed.push(validated);
+      else console.log(`[analyse] Skipping schema-invalid batch result (parseStatus=${result.parseStatus}, length=${result.raw.length})`);
     } catch {
       console.log(`[analyse] Skipping unparseable batch result (parseStatus=${result.parseStatus}, length=${result.raw.length})`);
     }
@@ -821,16 +820,26 @@ registerService({
     await updateProgress(20, `Found ${totalPages} pages. Building AI analysis batches...`);
 
     const trainingCtx = await buildTrainingContext(jobUserId, "estimator");
+    const companySnapshot = await getCompanyProfileSnapshot(jobUserId);
+    const companyContext = companySnapshot.promptContext;
+    const companyName = companySnapshot.branding.companyName;
 
     const batches = buildBatches(archChunks, archImages);
 
     if (batches.length === 1) {
       await updateProgress(30, `Analyzing ${totalPages} pages — AI is reading your drawings...`);
 
-      const result = await analyseContentBatch(client, batches[0], `${totalPages} pages`, 0, 1, sampleDescriptions, projectInfo, trainingCtx);
+      const result = await analyseContentBatch(client, batches[0], `${totalPages} pages`, 0, 1, sampleDescriptions, projectInfo, trainingCtx, companyContext, companyName);
       let scope: any;
       try {
-        scope = JSON.parse(repairJson(result.raw));
+        const obj = JSON.parse(repairJson(result.raw));
+        const validated = safeValidateScope(obj, `single batch (job ${jobId})`);
+        if (validated) {
+          scope = validated;
+        } else {
+          console.log(`[analyse] Job ${jobId}: single batch failed schema validation, returning insufficient data response`);
+          scope = insufficientDataScope();
+        }
       } catch {
         console.log(`[analyse] Job ${jobId}: single batch parse failed, returning insufficient data response`);
         scope = insufficientDataScope();
@@ -854,7 +863,7 @@ registerService({
         const chunkResults = await Promise.all(
           chunk.map(async (batch, ci) => {
             const i = start + ci;
-            const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo, trainingCtx);
+            const result = await analyseContentBatch(client, batch, `batch ${i + 1} of ${batches.length}`, i, batches.length, sampleDescriptions, projectInfo, trainingCtx, companyContext, companyName);
             completedBatches++;
             await updateProgress(25 + Math.round((completedBatches / batches.length) * 50), `Completed batch ${completedBatches} of ${batches.length}...`);
             return { index: i, result };

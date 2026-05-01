@@ -5,6 +5,11 @@ import { buildPdf } from "../../lib/pdf-builder";
 import { storeFile } from "../../lib/file-store";
 import { storage } from "../../lib/storage";
 import { sendEstimateEmailInternal } from "./email";
+import { getCompanyProfileSnapshot } from "../../lib/companyContext";
+import {
+  validateEstimateDeliverableInput,
+  DeliverableValidationError,
+} from "../../lib/deliverableValidation";
 
 const router: IRouter = Router();
 
@@ -16,9 +21,21 @@ router.post("/generate", async (req, res): Promise<void> => {
     const awiMult = Number(params.awiMult || 1.0);
     const schedMult = Number(params.schedMult || 1.0);
 
-    const estimate = calcEstimate(scope, detailMult, awiMult, schedMult, projectInfo);
-    const excelB64 = await buildExcel(scope, projectInfo, params, estimate);
-    const pdfB64 = await buildPdf(scope, projectInfo, params, estimate);
+    const userId = req.isAuthenticated() ? req.user.id : undefined;
+    const profileSnapshot = await getCompanyProfileSnapshot(userId);
+
+    const estimate = calcEstimate(
+      scope,
+      detailMult,
+      awiMult,
+      schedMult,
+      projectInfo,
+      profileSnapshot.pricing,
+    );
+    validateEstimateDeliverableInput({ scope, projectInfo, params, estimate });
+
+    const excelB64 = await buildExcel(scope, projectInfo, params, estimate, profileSnapshot.branding);
+    const pdfB64 = await buildPdf(scope, projectInfo, params, estimate, profileSnapshot.branding);
 
     const safeName = (projectInfo.projectName || "Project").replace(/\s+/g, "_").slice(0, 40);
     const pdfId = storeFile(
@@ -94,6 +111,11 @@ router.post("/generate", async (req, res): Promise<void> => {
     });
   } catch (e: unknown) {
     const errorMessage = e instanceof Error ? e.message : String(e);
+    if (e instanceof DeliverableValidationError) {
+      req.log.warn({ details: e.details }, "Report generation rejected (invalid input)");
+      res.status(400).json({ ok: false, error: errorMessage, details: e.details });
+      return;
+    }
     req.log.error({ err: e }, "Report generation failed");
     res.json({ ok: false, error: errorMessage });
   }

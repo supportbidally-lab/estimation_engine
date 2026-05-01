@@ -72,6 +72,10 @@ The Express API server manages core estimator endpoints for AI analysis, estimat
 -   **Bid Creator Enhancements**: Supports pricing database uploads, prompt-based analysis, and four compliance cost strategies. Includes a comprehensive Pricing & Formulation Engine with 18 industry-standard parameters, configurable with OTP-verified reset to defaults.
 -   **Pricing Tiers**: 4-tier pricing system (Community Queue, Fast Track, Elite Club, AI + Human Estimator) with varying job queue priority and feature access.
 -   **Security**: SSRF protection and input validation.
+-   **Centralized Brand Theme**: `lib/brandTheme.ts` resolves company-profile branding (navy/gold colors, company name, tagline) consumed by all PDF/Excel deliverable builders.
+-   **Deliverable Validation**: `lib/deliverableValidation.ts` validates inputs to estimate and takeoff deliverable endpoints (`/api/generate`, `/api/takeoff/download-{pdf,excel,csv}`); structured 400 responses replace silent 500s on missing fields.
+-   **PDF Pagination**: takeoff PDF rows pre-measure their height (header/footer-aware) before page-break checks so long AI-generated descriptions wrap across pages without overlap or truncation.
+-   **AI Schema Hardening**: Zod schemas (`TakeoffResponseSchema`, `EstimateScopeSchema`) validate Claude responses; shared `lib/pdfChunking.ts` enforces consistent multi-page chunking across both takeoff and analyse routes.
 
 # External Dependencies
 

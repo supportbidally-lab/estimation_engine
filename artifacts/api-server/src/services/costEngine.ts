@@ -300,6 +300,7 @@ export function calculateDetailedCost(
     cleanupFlat?: number;
     dumpsterFlat?: number;
     escalationPct?: number;
+    laborRateOverride?: { shopRate?: number; fieldRate?: number };
   } = {}
 ): CostEstimateResult {
   const {
@@ -323,9 +324,20 @@ export function calculateDetailedCost(
     cleanupFlat = 750,
     dumpsterFlat = 850,
     escalationPct = 3.0,
+    laborRateOverride,
   } = options;
 
-  const laborRates = getLaborRate(location, unionLabor, prevailingWage);
+  const baseRates = getLaborRate(location, unionLabor, prevailingWage);
+  const laborRates = {
+    shopRate:
+      laborRateOverride?.shopRate !== undefined && laborRateOverride.shopRate > 0
+        ? Math.round(laborRateOverride.shopRate)
+        : baseRates.shopRate,
+    fieldRate:
+      laborRateOverride?.fieldRate !== undefined && laborRateOverride.fieldRate > 0
+        ? Math.round(laborRateOverride.fieldRate)
+        : baseRates.fieldRate,
+  };
   const awiKey = awiGrade.toLowerCase() as "economy" | "premium" | "custom";
 
   const lineItems: CostLineItem[] = [];

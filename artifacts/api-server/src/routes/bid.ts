@@ -11,6 +11,7 @@ import { DEFAULT_BID_SETTINGS } from "../services/bidTypes";
 import { calculateBid, buildBidMeta } from "../services/bidPricing";
 import { parsePricingExcel, applyPricingDatabase, type PricingDatabase } from "../services/pricingDatabase";
 import { registerService, enqueueJob, getJobStatus, storeDownloadToken, consumeDownloadToken } from "../services/jobQueue";
+import { getCompanyProfileSnapshot } from "../lib/companyContext";
 
 export const bidRouter = Router();
 
@@ -613,6 +614,9 @@ bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
     const { type, result, meta, projectInfo, settings } = req.body;
     if (!result) return res.status(400).json({ error: "No bid result" });
 
+    const userId = (req as any).user?.id as string | undefined;
+    const branding = userId ? (await getCompanyProfileSnapshot(userId)).branding : undefined;
+
     let buf: Buffer;
     let contentType: string;
     let filename: string;
@@ -628,7 +632,7 @@ bidRouter.post("/prepare-download", async (req: Request, res: Response) => {
       }
       case "estimate": {
         const { generateBidEstimatePdf } = await import("../services/bidEstimatePdf");
-        buf = await generateBidEstimatePdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS);
+        buf = await generateBidEstimatePdf(result, meta, projectInfo || {}, settings || DEFAULT_BID_SETTINGS, undefined, branding);
         contentType = "application/pdf";
         filename = `Detailed_Estimate_${name}.pdf`;
         break;

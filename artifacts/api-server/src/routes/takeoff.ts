@@ -6,7 +6,12 @@ import path from "path";
 import fs from "fs";
 import { generateTakeoffPDF } from "../services/takeoffPdf";
 import { generateTakeoffExcel } from "../services/takeoffExcel";
+import {
+  validateTakeoffDeliverableInput,
+  DeliverableValidationError,
+} from "../lib/deliverableValidation";
 import { buildTrainingContext, tryGetUserId } from "../services/trainingContext";
+import { getCompanyProfileSnapshot } from "../lib/companyContext";
 import {
   TakeoffItem,
   TakeoffMeta,
@@ -21,8 +26,10 @@ import {
   TAKEOFF_CATEGORIES,
   VALID_UNITS,
   generateCSV,
+  validateTakeoffResponse,
 } from "../services/takeoffTypes";
 import { registerService, enqueueJob, getJobStatus } from "../services/jobQueue";
+import { splitPdfBase64ToChunks } from "../lib/pdfChunking";
 
 export const takeoffRouter = Router();
 
@@ -297,7 +304,48 @@ Rules:
 - Number items sequentially across the entire project (item_number)
 - Group items by room/area — every item must have a location and room_number if visible`;
 
+function inferLevel(item: any, drawingIndex: any[]): string {
+  const raw = (item.level || "").toString().trim();
+  if (raw && raw !== "—" && raw !== "-") return raw;
+
+  const sheet = (item.sheet_ref || "").toString().toUpperCase();
+  if (sheet) {
+    const m = sheet.match(/L\s?(\d+)|LEVEL\s?(\d+)|FLOOR\s?(\d+)|\bL(\d+)\b/);
+    if (m) {
+      const n = m[1] || m[2] || m[3] || m[4];
+      if (n) return `Level ${parseInt(n, 10)}`;
+    }
+    if (/\bMEZZ/.test(sheet)) return "Mezzanine";
+    if (/\bROOF/.test(sheet)) return "Roof";
+    if (/\bBASEMENT|BSMT|\bB1\b/.test(sheet)) return "Basement";
+    if (/\bGROUND|GRD|\bG\b/.test(sheet)) return "Ground Level";
+  }
+
+  if (Array.isArray(drawingIndex) && sheet) {
+    const di = drawingIndex.find(d => String(d.sheet_number || "").toUpperCase() === sheet);
+    const title = String(di?.sheet_title || "").toUpperCase();
+    const m = title.match(/LEVEL\s?(\d+)|FLOOR\s?(\d+)|L(\d+)/);
+    if (m) {
+      const n = m[1] || m[2] || m[3];
+      if (n) return `Level ${parseInt(n, 10)}`;
+    }
+  }
+
+  return "Main Level";
+}
+
+function inferLocation(item: any): string {
+  const raw = (item.location || "").toString().trim();
+  if (raw && raw !== "—" && raw !== "-") return raw;
+  const room = (item.room_number || "").toString().trim();
+  if (room) return `Room ${room}`;
+  const sheet = (item.sheet_ref || "").toString().trim();
+  if (sheet) return `Sheet ${sheet}`;
+  return "Unspecified Room";
+}
+
 function parseItems(data: any): TakeoffItem[] {
+  const drawingIndex = Array.isArray(data?.drawing_index) ? data.drawing_index : [];
   return (data.items || []).map((item: any, idx: number) => ({
     item_number: Number(item.item_number) || idx + 1,
     item_name: item.item_name || "Unknown Item",
@@ -306,8 +354,8 @@ function parseItems(data: any): TakeoffItem[] {
       ? item.category
       : "Other",
     scope_of_work: String(item.scope_of_work || item.category || "Other"),
-    level: item.level || "Level 1",
-    location: item.location || "—",
+    level: inferLevel(item, drawingIndex),
+    location: inferLocation(item),
     room_number: String(item.room_number || ""),
     width_inches: Number(item.width_inches) || 0,
     height_inches: Number(item.height_inches) || 0,
@@ -455,11 +503,13 @@ async function extractItemsFromPDFBase64(
   client: Anthropic,
   projectInfo: ProjectInfo,
   trainingCtx?: string,
+  companyContext?: string,
 ): Promise<{ items: TakeoffItem[]; meta: TakeoffMeta }> {
   const contextBlock = buildProjectContext(projectInfo);
   const trainingBlock = trainingCtx ? `\n\n${trainingCtx}\n` : "";
+  const companyBlock = companyContext ? `\n\n${companyContext}\n` : "";
   const userPromptInstructions = projectInfo.user_prompt ? `\n\n=== CUSTOM INSTRUCTIONS FROM USER ===\n${projectInfo.user_prompt}\n\nIMPORTANT: The instructions above act as a FILTER. Only extract and return items that match these instructions. Exclude all items that do not satisfy the user's criteria. If the user specifies particular rooms, categories, materials, or conditions, your output must contain ONLY items that match — omit everything else.\n` : "";
-  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""}${trainingBlock}${userPromptInstructions} Return only valid JSON.`;
+  const userPrompt = `${contextBlock ? `=== PROJECT CONTEXT ===\n${contextBlock}\n\n` : ""}${companyBlock}Analyze all pages of this architectural PDF. Extract every millwork item you find across all pages. Generate the complete hardware schedule, missing info alerts, and assumptions log.${projectInfo.scope_inclusions?.length ? ` Focus particularly on: ${projectInfo.scope_inclusions.join(", ")}.` : ""}${projectInfo.scope_exclusions ? ` Exclude items related to: ${projectInfo.scope_exclusions}.` : ""}${trainingBlock}${userPromptInstructions} Return only valid JSON.`;
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",
@@ -484,7 +534,7 @@ async function extractItemsFromPDFBase64(
     .map((b) => (b as any).text)
     .join("");
 
-  const data = repairJSON(raw);
+  const data = validateTakeoffResponse(repairJSON(raw));
   const items = parseItems(data);
   const meta = parseMeta(data);
 
@@ -549,7 +599,7 @@ registerService({
   serviceType: "takeoff-analyse",
   maxConcurrent: 15,
   workerFn: async (jobId, inputMeta, updateProgress) => {
-    const { pdfBase64List, projectInfo, trainingCtx } = inputMeta;
+    const { pdfBase64List, projectInfo, trainingCtx, companyContext } = inputMeta;
 
     const client = new Anthropic({
       baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
@@ -559,15 +609,47 @@ registerService({
     const allItems: TakeoffItem[] = [];
     let finalMeta: TakeoffMeta = { ...emptyMeta };
 
+    const TAKEOFF_PAGES_PER_CHUNK = 4;
+    const TAKEOFF_MAX_CHUNK_B64 = 4_000_000;
+
+    type ChunkTask = { fileIdx: number; chunkIdx: number; chunkTotal: number; b64: string };
+    const tasks: ChunkTask[] = [];
+
     for (let i = 0; i < pdfBase64List.length; i++) {
-      const filePct = Math.round((i / pdfBase64List.length) * 70);
-      await updateProgress(5 + filePct, `Analyzing file ${i + 1} of ${pdfBase64List.length}...`);
+      try {
+        const chunks = await splitPdfBase64ToChunks(pdfBase64List[i], {
+          pagesPerChunk: TAKEOFF_PAGES_PER_CHUNK,
+          maxChunkBase64Bytes: TAKEOFF_MAX_CHUNK_B64,
+          label: `takeoff-file-${i + 1}`,
+        });
+        if (chunks.length === 0) {
+          console.warn(`[takeoff] File ${i + 1}: no usable chunks (all pages oversized) — falling back to whole PDF`);
+          tasks.push({ fileIdx: i, chunkIdx: 0, chunkTotal: 1, b64: pdfBase64List[i] });
+        } else {
+          chunks.forEach((c, ci) => tasks.push({ fileIdx: i, chunkIdx: ci, chunkTotal: chunks.length, b64: c.b64 }));
+        }
+      } catch (e: any) {
+        console.warn(`[takeoff] Chunking failed for file ${i + 1}: ${e?.message || e} — falling back to whole PDF`);
+        tasks.push({ fileIdx: i, chunkIdx: 0, chunkTotal: 1, b64: pdfBase64List[i] });
+      }
+    }
 
-      const { items, meta } = await extractItemsFromPDFBase64(pdfBase64List[i], client, projectInfo, trainingCtx);
+    for (let t = 0; t < tasks.length; t++) {
+      const { fileIdx, chunkIdx, chunkTotal, b64 } = tasks[t];
+      const pct = Math.round((t / tasks.length) * 70);
+      await updateProgress(
+        5 + pct,
+        `File ${fileIdx + 1}/${pdfBase64List.length}: chunk ${chunkIdx + 1}/${chunkTotal}...`,
+      );
 
-      allItems.push(...items);
-      finalMeta = mergeMetadata(finalMeta, meta);
-      if (!finalMeta.project_name && meta.project_name) finalMeta.project_name = meta.project_name;
+      try {
+        const { items, meta } = await extractItemsFromPDFBase64(b64, client, projectInfo, trainingCtx, companyContext);
+        allItems.push(...items);
+        finalMeta = mergeMetadata(finalMeta, meta);
+        if (!finalMeta.project_name && meta.project_name) finalMeta.project_name = meta.project_name;
+      } catch (e: any) {
+        console.warn(`[takeoff] Chunk failed (file ${fileIdx + 1} chunk ${chunkIdx + 1}/${chunkTotal}): ${e?.message || e}`);
+      }
     }
 
     if (!finalMeta.project_name && projectInfo.project_name) finalMeta.project_name = projectInfo.project_name;
@@ -617,11 +699,13 @@ takeoffRouter.post(
 
       const userId = await tryGetUserId(req);
       const trainingCtx = await buildTrainingContext(userId, "takeoff");
+      const companySnapshot = await getCompanyProfileSnapshot(userId);
 
       const { jobId, queuePosition } = await enqueueJob("takeoff-analyse", {
         pdfBase64List,
         projectInfo,
         trainingCtx,
+        companyContext: companySnapshot.promptContext,
       });
 
       res.json({ jobId, queuePosition });
@@ -675,15 +759,21 @@ takeoffRouter.get("/status/:jobId", async (req: Request, res: Response) => {
 takeoffRouter.post("/download-pdf", async (req: Request, res: Response) => {
   try {
     const { items, meta, projectInfo } = req.body;
-    if (!items?.length) return res.status(400).json({ error: "No items provided" });
+    validateTakeoffDeliverableInput({ items, meta, projectInfo });
 
-    const pdfBuffer = await generateTakeoffPDF(items, meta, projectInfo);
+    const userId = await tryGetUserId(req);
+    const branding = (await getCompanyProfileSnapshot(userId)).branding;
+
+    const pdfBuffer = await generateTakeoffPDF(items, meta, projectInfo, branding);
     const filename = `Bidally_Takeoff_${(projectInfo?.project_name || "Report").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.send(pdfBuffer);
   } catch (err: any) {
+    if (err instanceof DeliverableValidationError) {
+      return res.status(400).json({ error: err.message, details: err.details });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -691,15 +781,21 @@ takeoffRouter.post("/download-pdf", async (req: Request, res: Response) => {
 takeoffRouter.post("/download-excel", async (req: Request, res: Response) => {
   try {
     const { items, meta, projectInfo } = req.body;
-    if (!items?.length) return res.status(400).json({ error: "No items provided" });
+    validateTakeoffDeliverableInput({ items, meta, projectInfo });
 
-    const xlsxBuffer = await generateTakeoffExcel(items, meta, projectInfo);
+    const userId = await tryGetUserId(req);
+    const branding = (await getCompanyProfileSnapshot(userId)).branding;
+
+    const xlsxBuffer = await generateTakeoffExcel(items, meta, projectInfo, branding);
     const filename = `Bidally_Takeoff_${(projectInfo?.project_name || "BOM").replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`;
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.send(xlsxBuffer);
   } catch (err: any) {
+    if (err instanceof DeliverableValidationError) {
+      return res.status(400).json({ error: err.message, details: err.details });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -707,7 +803,7 @@ takeoffRouter.post("/download-excel", async (req: Request, res: Response) => {
 takeoffRouter.post("/download-csv", async (req: Request, res: Response) => {
   try {
     const { items, meta, projectInfo } = req.body;
-    if (!items?.length) return res.status(400).json({ error: "No items provided" });
+    validateTakeoffDeliverableInput({ items, meta, projectInfo });
 
     const csv = generateCSV(items, meta || emptyMeta, projectInfo || {});
     const filename = `Bidally_Takeoff_${(projectInfo?.project_name || "Export").replace(/[^a-zA-Z0-9]/g, "_")}.csv`;
@@ -716,6 +812,9 @@ takeoffRouter.post("/download-csv", async (req: Request, res: Response) => {
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.send(csv);
   } catch (err: any) {
+    if (err instanceof DeliverableValidationError) {
+      return res.status(400).json({ error: err.message, details: err.details });
+    }
     res.status(500).json({ error: err.message });
   }
 });

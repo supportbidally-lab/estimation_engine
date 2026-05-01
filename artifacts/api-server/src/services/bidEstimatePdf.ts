@@ -2,10 +2,8 @@ import PDFDocument from "pdfkit";
 import type { BidResult, BidMeta, BidProjectInfo, BidSettings, BidLineItem } from "./bidTypes";
 import { SCOPE_CATEGORY_GROUP, SCOPE_CATEGORY_COLORS } from "./bidTypes";
 import { stampBidallyBadge } from "../lib/pdf-badge";
-
-const NAVY = "#0D2B45";
-const GOLD = "#C9A84C";
-const WHITE = "#FFFFFF";
+import type { BrandingInput } from "../lib/pdf-builder";
+import { getThemeForProfile, WHITE } from "../lib/brandTheme";
 
 function hex(h: string): [number, number, number] {
   const c = h.replace("#", "");
@@ -21,7 +19,12 @@ export async function generateBidEstimatePdf(
   projectInfo: BidProjectInfo,
   settings: BidSettings,
   opts?: { tier?: string },
+  branding?: BrandingInput,
 ): Promise<Buffer> {
+  const theme = getThemeForProfile(branding);
+  const NAVY = theme.navy;
+  const GOLD = theme.gold;
+  const COMPANY_NAME = theme.companyName;
   result = {
     line_items: [], hardware_schedule: [], alternates: [], allowances: [],
     exclusions: [], clarifications: [], drawing_refs: [], spec_sections: [],
@@ -229,7 +232,7 @@ export async function generateBidEstimatePdf(
     for (let i = range.start; i < range.start + range.count; i++) {
       (doc as any).switchToPage(i);
       doc.fontSize(6).fillColor("#BBBBBB")
-        .text(`Bidally AI — Detailed Estimate — ${meta.project_name} — CONFIDENTIAL`, m, ph - 22, { width: cw * 0.7, align: "left" })
+        .text(`${COMPANY_NAME} — Detailed Estimate — ${meta.project_name} — CONFIDENTIAL`, m, ph - 22, { width: cw * 0.7, align: "left" })
         .text(`Page ${i + 1} of ${range.count}`, m, ph - 22, { width: cw, align: "right" });
     }
 

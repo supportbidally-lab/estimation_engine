@@ -6,13 +6,15 @@ import type {
 } from "./takeoffTypes";
 import { groupByLevelThenRoom, totalQty } from "./takeoffTypes";
 
-const DARK_NAVY = "1B2A4A";
+import { getThemeForProfile } from "../lib/brandTheme";
+
+const DARK_NAVY = getThemeForProfile().navyHexNoHash;
 const MEDIUM_NAVY = "2C3E6B";
 const LIGHT_BLUE = "D6E4F0";
 const VERY_LIGHT_BLUE = "EDF2F9";
 const BORDER_GRAY = "999999";
 const WHITE = "FFFFFF";
-const GOLD_ACCENT = "C9A84C";
+const GOLD_ACCENT = getThemeForProfile().goldHexNoHash;
 
 const FONT_DATA: Partial<ExcelJS.Font> = { name: "Calibri", size: 10 };
 const FONT_HEADER: Partial<ExcelJS.Font> = { name: "Calibri", size: 10, bold: true, color: { argb: WHITE } };
@@ -104,39 +106,42 @@ function applySubHeaderRow(ws: ExcelJS.Worksheet, rowNum: number, colCount: numb
   row.commit();
 }
 
-function setupSheet(ws: ExcelJS.Worksheet, headers: string[], widths: number[]) {
+function setupSheet(ws: ExcelJS.Worksheet, headers: string[], widths: number[], companyName?: string) {
   ws.columns = headers.map((h, i) => ({ header: h, width: widths[i] || 16 }));
   applyHeaderRow(ws, 1, headers.length);
   ws.views = [{ state: "frozen", xSplit: 0, ySplit: 1 }];
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
   ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-  ws.headerFooter = { oddFooter: "&L&8A2Z Millwork Design LLC — Manufacturer's Takeoff&R&8Page &P of &N" };
+  const footer = `${companyName || "A2Z Millwork Design LLC"} — Manufacturer's Takeoff`;
+  ws.headerFooter = { oddFooter: `&L&8${footer}&R&8Page &P of &N` };
 }
 
 export async function generateTakeoffExcel(
   items: TakeoffItem[],
   meta: TakeoffMeta,
   projectInfo: ProjectInfo,
+  branding?: { companyName?: string },
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "A2Z Millwork Design LLC — Bidally AI";
+  const companyName = branding?.companyName?.trim() || "A2Z Millwork Design LLC";
+  wb.creator = `${companyName} — Bidally AI`;
   wb.created = new Date();
 
   const projectName = projectInfo?.project_name || meta?.project_name || "Millwork Takeoff";
 
-  buildCoverSheet(wb, projectName, projectInfo, meta, items.length);
-  buildSummarySheet(wb, items);
-  buildDetailSheet(wb, items);
-  buildHardwareSheet(wb, meta);
-  buildMaterialSheet(wb, meta);
-  buildFinishSheet(wb, meta);
-  buildDrawingIndexSheet(wb, meta);
+  buildCoverSheet(wb, projectName, projectInfo, meta, items.length, companyName);
+  buildSummarySheet(wb, items, companyName);
+  buildDetailSheet(wb, items, companyName);
+  buildHardwareSheet(wb, meta, companyName);
+  buildMaterialSheet(wb, meta, companyName);
+  buildFinishSheet(wb, meta, companyName);
+  buildDrawingIndexSheet(wb, meta, companyName);
 
   const buf = await wb.xlsx.writeBuffer();
   return Buffer.from(buf);
 }
 
-function buildCoverSheet(wb: ExcelJS.Workbook, projectName: string, pi: ProjectInfo, meta: TakeoffMeta, itemCount: number) {
+function buildCoverSheet(wb: ExcelJS.Workbook, projectName: string, pi: ProjectInfo, meta: TakeoffMeta, itemCount: number, companyName: string) {
   const ws = wb.addWorksheet("Cover Page");
   ws.pageSetup = { orientation: "portrait" };
 
@@ -147,7 +152,7 @@ function buildCoverSheet(wb: ExcelJS.Workbook, projectName: string, pi: ProjectI
   let r = 2;
   ws.mergeCells(r, 2, r, 3);
   const co = ws.getCell(r, 2);
-  co.value = "A2Z MILLWORK DESIGN LLC";
+  co.value = companyName.toUpperCase();
   co.font = { name: "Calibri", size: 12, bold: true, color: { argb: GOLD_ACCENT } };
   co.alignment = { horizontal: "center" };
   r += 2;
@@ -205,7 +210,7 @@ function buildCoverSheet(wb: ExcelJS.Workbook, projectName: string, pi: ProjectI
     {
       title: "MANUFACTURER",
       fields: [
-        ["Millwork Manufacturer", "A2Z Millwork Design LLC"],
+        ["Millwork Manufacturer", companyName],
         ["Estimation Platform", "Bidally AI"],
         ["Takeoff Date", new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })],
       ],
@@ -247,7 +252,7 @@ function buildCoverSheet(wb: ExcelJS.Workbook, projectName: string, pi: ProjectI
   }
 }
 
-function buildSummarySheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
+function buildSummarySheet(wb: ExcelJS.Workbook, items: TakeoffItem[], companyName: string) {
   const ws = wb.addWorksheet("Takeoff Summary");
   const headers = [
     "Area / Room", "Room #", "Level", "Scope of Work",
@@ -255,7 +260,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
     "Drawing Ref", "Scale", "Notes",
   ];
   const widths = [28, 10, 14, 28, 12, 10, 24, 16, 14, 36];
-  setupSheet(ws, headers, widths);
+  setupSheet(ws, headers, widths, companyName);
 
   const levelMap = groupByLevelThenRoom(items);
   let rowNum = 2;
@@ -287,7 +292,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
   }
 }
 
-function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
+function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[], companyName: string) {
   const ws = wb.addWorksheet("Detailed Takeoff");
   const headers = [
     "Item #", "Area / Room", "Room #", "Level", "Scope of Work",
@@ -305,7 +310,7 @@ function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
     18, 12, 12,
     14, 12, 16, 36,
   ];
-  setupSheet(ws, headers, widths);
+  setupSheet(ws, headers, widths, companyName);
 
   const levelMap = groupByLevelThenRoom(items);
   let rowNum = 2;
@@ -352,7 +357,7 @@ function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[]) {
   }
 }
 
-function buildHardwareSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+function buildHardwareSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta, companyName: string) {
   const ws = wb.addWorksheet("Hardware Schedule");
   const headers = [
     "Item #", "Hardware Item", "Manufacturer", "Model / Catalog #",
@@ -360,7 +365,7 @@ function buildHardwareSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
     "Where Used (Rooms / Areas)", "Total Qty", "Notes",
   ];
   const widths = [8, 28, 22, 20, 16, 18, 26, 32, 10, 32];
-  setupSheet(ws, headers, widths);
+  setupSheet(ws, headers, widths, companyName);
 
   const hw = meta?.hardware_schedule || [];
   let rowNum = 2;
@@ -383,7 +388,7 @@ function buildHardwareSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
   });
 }
 
-function buildMaterialSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+function buildMaterialSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta, companyName: string) {
   const ws = wb.addWorksheet("Material Specifications");
   const headers = [
     "Item #", "Material Code", "Category", "Manufacturer",
@@ -391,7 +396,7 @@ function buildMaterialSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
     "Where Used", "Est. Qty", "Lead Time", "Substitution Notes",
   ];
   const widths = [8, 14, 20, 20, 22, 36, 24, 32, 12, 18, 28];
-  setupSheet(ws, headers, widths);
+  setupSheet(ws, headers, widths, companyName);
 
   const mats = meta?.material_specs || [];
   let rowNum = 2;
@@ -415,7 +420,7 @@ function buildMaterialSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
   });
 }
 
-function buildFinishSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+function buildFinishSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta, companyName: string) {
   const ws = wb.addWorksheet("Room Finish Schedule");
   const headers = [
     "Room #", "Room Name", "Base", "Floor",
@@ -423,7 +428,7 @@ function buildFinishSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
     "Ceiling", "Ceiling Ht", "Comments",
   ];
   const widths = [10, 24, 20, 20, 20, 20, 20, 20, 20, 12, 32];
-  setupSheet(ws, headers, widths);
+  setupSheet(ws, headers, widths, companyName);
 
   const rfs = meta?.room_finish_schedule || [];
   let rowNum = 2;
@@ -447,14 +452,14 @@ function buildFinishSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
   });
 }
 
-function buildDrawingIndexSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta) {
+function buildDrawingIndexSheet(wb: ExcelJS.Workbook, meta: TakeoffMeta, companyName: string) {
   const ws = wb.addWorksheet("Drawing Index");
   const headers = [
     "Page #", "Sheet #", "Sheet Title", "Scale",
     "Category", "Contains Millwork", "Millwork Type / Scope",
   ];
   const widths = [10, 14, 36, 16, 28, 16, 32];
-  setupSheet(ws, headers, widths);
+  setupSheet(ws, headers, widths, companyName);
 
   const di = meta?.drawing_index || [];
   let rowNum = 2;

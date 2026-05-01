@@ -1,9 +1,11 @@
 import ExcelJS from "exceljs";
 import type { EstimateResult } from "./estimate";
 import type { CostLineItem, CostSummary } from "../services/costEngine";
+import type { BrandingInput } from "./pdf-builder";
+import { getThemeForProfile } from "./brandTheme";
 
-const NAVY_HEX = "0D2B45";
-const GOLD_HEX = "C9A84C";
+const NAVY_HEX = getThemeForProfile().navyHexNoHash;
+const GOLD_HEX = getThemeForProfile().goldHexNoHash;
 const LGRAY_HEX = "F4F3EF";
 const MGRAY_HEX = "E8E6E0";
 const WHITE_HEX = "FFFFFF";
@@ -88,9 +90,26 @@ export async function buildExcel(
   scope: ScopeData,
   pi: ProjectInfo,
   params: Params,
-  est: EstimateResult
+  est: EstimateResult,
+  branding?: BrandingInput,
 ): Promise<string> {
   const wb = new ExcelJS.Workbook();
+
+  const theme = getThemeForProfile(branding);
+  const navyHex = theme.navyHexNoHash;
+  const goldHex = theme.goldHexNoHash;
+  const COMPANY_NAME = theme.companyName.toUpperCase();
+
+  const navyFill = (): ExcelJS.Fill => ({
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF" + navyHex },
+  });
+  const goldFill = (): ExcelJS.Fill => ({
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF" + goldHex },
+  });
 
   const projName = pi.projectName || "Project";
   const company = pi.company || "";
@@ -119,7 +138,7 @@ export async function buildExcel(
 
   ws.mergeCells(`A1:N1`);
   const titleCell = ws.getCell("A1");
-  titleCell.value = "A2Z MILLWORK DESIGN LLC — MANUFACTURING COST ESTIMATE";
+  titleCell.value = `${COMPANY_NAME} — MANUFACTURING COST ESTIMATE`;
   titleCell.font = { name: "Arial", size: 13, bold: true, color: { argb: "FF" + WHITE_HEX } };
   titleCell.fill = navyFill();
   titleCell.alignment = { horizontal: "left", vertical: "middle" };
@@ -128,7 +147,7 @@ export async function buildExcel(
   ws.mergeCells(`A2:N2`);
   const subCell = ws.getCell("A2");
   subCell.value = `Project: ${projName}   |   Client: ${company}   |   Date: ${today}   |   AWI: ${awiGrade}   |   Manufacturer's Estimate`;
-  subCell.font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
+  subCell.font = { name: "Arial", size: 10, color: { argb: "FF" + navyHex } };
   subCell.fill = creamFill();
   subCell.alignment = { horizontal: "left", vertical: "middle" };
   ws.getRow(2).height = 20;
@@ -184,7 +203,7 @@ export async function buildExcel(
       const rmRow = ws.addRow([`    ${roomKey}`]);
       ws.mergeCells(rmRow.number, 1, rmRow.number, TOTAL_COLS);
       const rmCell = ws.getCell(rmRow.number, 1);
-      rmCell.font = { name: "Arial", size: 10, bold: true, italic: true, color: { argb: "FF" + NAVY_HEX } };
+      rmCell.font = { name: "Arial", size: 10, bold: true, italic: true, color: { argb: "FF" + navyHex } };
       rmCell.fill = creamFill();
       rmCell.alignment = { horizontal: "left", vertical: "middle" };
       rmRow.height = 20;
@@ -261,7 +280,7 @@ export async function buildExcel(
       roomTotalRow.height = 20;
       roomTotalRow.eachCell((cell, colNumber) => {
         cell.fill = mgrayFill();
-        cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY_HEX } };
+        cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + navyHex } };
         cell.border = thinBorder();
         if (colNumber === 5) cell.alignment = { horizontal: "right", vertical: "middle" };
         if (colNumber >= 6 && colNumber <= 9) dollarFmt(cell);
@@ -306,7 +325,7 @@ export async function buildExcel(
     cell.border = thinBorder();
     cell.alignment = { horizontal: "center", vertical: "middle" };
     if (colNumber === 5) {
-      cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + GOLD_HEX } };
+      cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + goldHex } };
       cell.alignment = { horizontal: "right", vertical: "middle" };
     }
     if (colNumber >= 6 && colNumber <= 9) dollarFmt(cell);
@@ -327,7 +346,7 @@ export async function buildExcel(
 
     const indirectHeader = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Item", "Rate / Basis", "Cost ($)"]);
     indirectHeader.eachCell((cell, col) => {
-      cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY_HEX } };
+      cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + navyHex } };
       cell.fill = creamFill();
       cell.border = thinBorder();
       cell.alignment = { horizontal: "center", vertical: "middle" };
@@ -359,7 +378,7 @@ export async function buildExcel(
     const indTotalRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Total Indirect Costs", "", cb.totalIndirectCost]);
     indTotalRow.eachCell((cell, col) => {
       cell.fill = mgrayFill();
-      cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + NAVY_HEX } };
+      cell.font = { name: "Arial", size: 9, bold: true, color: { argb: "FF" + navyHex } };
       cell.border = thinBorder();
       if (col === 14) dollarFmt(cell);
     });
@@ -398,19 +417,19 @@ export async function buildExcel(
       cell.border = thinBorder();
       cell.alignment = { vertical: "middle" };
       if (col === 12) {
-        cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+        cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + goldHex } };
         cell.alignment = { horizontal: "right", vertical: "middle" };
       }
       if (col === 14) {
         dollarFmt(cell);
-        cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+        cell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + goldHex } };
       }
     });
 
     const rangeRow = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "Bid Range", "", `$${cb.priceLow.toLocaleString()} — $${cb.priceHigh.toLocaleString()}`]);
     rangeRow.eachCell((cell, col) => {
       cell.fill = creamFill();
-      cell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + NAVY_HEX } };
+      cell.font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + navyHex } };
       cell.border = thinBorder();
       if (col === 12) cell.alignment = { horizontal: "right", vertical: "middle" };
       if (col === 14) cell.alignment = { horizontal: "right", vertical: "middle" };
@@ -437,7 +456,7 @@ export async function buildExcel(
 
   ws2.mergeCells("A1:F1");
   const t2Cell = ws2.getCell("A1");
-  t2Cell.value = "A2Z MILLWORK — COST SUMMARY BY AREA";
+  t2Cell.value = `${COMPANY_NAME} — COST SUMMARY BY AREA`;
   t2Cell.font = { name: "Arial", size: 13, bold: true, color: { argb: "FF" + WHITE_HEX } };
   t2Cell.fill = navyFill();
   t2Cell.alignment = { horizontal: "left", vertical: "middle" };
@@ -446,7 +465,7 @@ export async function buildExcel(
   ws2.mergeCells("A2:F2");
   const s2Cell = ws2.getCell("A2");
   s2Cell.value = `Project: ${projName}   |   ${today}`;
-  s2Cell.font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
+  s2Cell.font = { name: "Arial", size: 10, color: { argb: "FF" + navyHex } };
   s2Cell.fill = creamFill();
   ws2.getRow(2).height = 18;
 
@@ -471,8 +490,8 @@ export async function buildExcel(
     for (const [label, val] of mfgItems) {
       mi++;
       const r = ws2.addRow([label, "", "", "", "", val]);
-      r.getCell(1).font = { name: "Arial", size: 10, color: { argb: "FF" + NAVY_HEX } };
-      r.getCell(6).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + NAVY_HEX } };
+      r.getCell(1).font = { name: "Arial", size: 10, color: { argb: "FF" + navyHex } };
+      r.getCell(6).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + navyHex } };
       r.getCell(1).fill = mi % 2 === 0 ? lgrayFill() : whiteFill();
       r.getCell(6).fill = mi % 2 === 0 ? lgrayFill() : whiteFill();
       r.getCell(1).border = thinBorder();
@@ -481,7 +500,7 @@ export async function buildExcel(
     }
     const subRow = ws2.addRow(["Direct Cost Subtotal", "", "", "", "", cb.subtotal]);
     subRow.getCell(1).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + WHITE_HEX } };
-    subRow.getCell(6).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + GOLD_HEX } };
+    subRow.getCell(6).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + goldHex } };
     subRow.getCell(1).fill = navyFill();
     subRow.getCell(6).fill = navyFill();
     subRow.getCell(1).border = thinBorder();
@@ -509,8 +528,8 @@ export async function buildExcel(
       li++;
       const isTotal = label === "Total Labor Hours";
       const r = ws2.addRow([label, "", "", "", "", val]);
-      r.getCell(1).font = { name: "Arial", size: 10, bold: isTotal, color: { argb: isTotal ? "FF" + WHITE_HEX : "FF" + NAVY_HEX } };
-      r.getCell(6).font = { name: "Arial", size: 10, bold: isTotal, color: { argb: isTotal ? "FF" + GOLD_HEX : "FF" + NAVY_HEX } };
+      r.getCell(1).font = { name: "Arial", size: 10, bold: isTotal, color: { argb: isTotal ? "FF" + WHITE_HEX : "FF" + navyHex } };
+      r.getCell(6).font = { name: "Arial", size: 10, bold: isTotal, color: { argb: isTotal ? "FF" + goldHex : "FF" + navyHex } };
       r.getCell(1).fill = isTotal ? navyFill() : (li % 2 === 0 ? lgrayFill() : whiteFill());
       r.getCell(6).fill = isTotal ? navyFill() : (li % 2 === 0 ? lgrayFill() : whiteFill());
       r.getCell(1).border = thinBorder();
@@ -559,8 +578,8 @@ export async function buildExcel(
 
     const gtTitle = ws2.addRow(["GRAND TOTAL", "", "", "", "", cb.grandTotal]);
     gtTitle.height = 26;
-    gtTitle.getCell(1).font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
-    gtTitle.getCell(6).font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + GOLD_HEX } };
+    gtTitle.getCell(1).font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + goldHex } };
+    gtTitle.getCell(6).font = { name: "Arial", size: 12, bold: true, color: { argb: "FF" + goldHex } };
     gtTitle.getCell(1).fill = navyFill();
     gtTitle.getCell(6).fill = navyFill();
     gtTitle.getCell(1).border = thinBorder();
@@ -570,7 +589,7 @@ export async function buildExcel(
 
     const bidRow = ws2.addRow([`Bid Range: $${cb.priceLow.toLocaleString()} — $${cb.priceHigh.toLocaleString()}`, "", "", "", "", ""]);
     ws2.mergeCells(bidRow.number, 1, bidRow.number, 6);
-    ws2.getCell(bidRow.number, 1).font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + NAVY_HEX } };
+    ws2.getCell(bidRow.number, 1).font = { name: "Arial", size: 10, italic: true, color: { argb: "FF" + navyHex } };
     ws2.getCell(bidRow.number, 1).fill = creamFill();
     ws2.getCell(bidRow.number, 1).alignment = { horizontal: "center", vertical: "middle" };
   }
@@ -587,13 +606,13 @@ export async function buildExcel(
 
   ws3.mergeCells("A1:D1");
   const t3Cell = ws3.getCell("A1");
-  t3Cell.value = "A2Z MILLWORK DESIGN LLC — PROJECT INFORMATION";
+  t3Cell.value = `${COMPANY_NAME} — PROJECT INFORMATION`;
   t3Cell.font = { name: "Arial", size: 13, bold: true, color: { argb: "FF" + WHITE_HEX } };
   t3Cell.fill = navyFill();
   t3Cell.alignment = { horizontal: "left", vertical: "middle" };
   ws3.getRow(1).height = 28;
 
-  function addSection(sheet: ExcelJS.Worksheet, title: string, color = NAVY_HEX) {
+  function addSection(sheet: ExcelJS.Worksheet, title: string, color = navyHex) {
     sheet.addRow([]);
     const r = sheet.addRow([title]);
     sheet.mergeCells(r.number, 1, r.number, 4);
@@ -608,7 +627,7 @@ export async function buildExcel(
     const r = sheet.addRow([key, val, "", ""]);
     const fill = alternate ? lgrayFill() : whiteFill();
     r.getCell(1).font = { name: "Arial", size: 10, color: { argb: "FF4a4a46" } };
-    r.getCell(2).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + NAVY_HEX } };
+    r.getCell(2).font = { name: "Arial", size: 10, bold: true, color: { argb: "FF" + navyHex } };
     r.getCell(1).fill = fill;
     r.getCell(2).fill = fill;
     r.getCell(1).border = thinBorder();

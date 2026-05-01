@@ -1,3 +1,65 @@
+import { z } from "zod";
+
+export const TakeoffItemSchema = z.object({
+  item_number: z.union([z.number(), z.string()]).optional(),
+  item_name: z.string().optional(),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  scope_of_work: z.string().optional(),
+  level: z.string().optional(),
+  location: z.string().optional(),
+  room_number: z.union([z.string(), z.number()]).optional(),
+  width_inches: z.union([z.number(), z.string()]).optional(),
+  height_inches: z.union([z.number(), z.string()]).optional(),
+  depth_inches: z.union([z.number(), z.string()]).optional(),
+  quantity: z.union([z.number(), z.string()]).optional(),
+  unit: z.string().optional(),
+  material: z.string().optional(),
+  finish: z.string().optional(),
+  hardware: z.string().optional(),
+  notes: z.string().optional(),
+  sheet_ref: z.string().optional(),
+  drawing_scale: z.string().optional(),
+  section_detail_ref: z.string().optional(),
+  complexity: z.string().optional(),
+  confidence: z.string().optional(),
+  confidence_reason: z.string().optional(),
+  fabrication_type: z.string().optional(),
+  awi_grade_tag: z.string().optional(),
+  revision_flag: z.union([z.boolean(), z.string()]).optional(),
+}).passthrough();
+
+export const TakeoffResponseSchema = z.object({
+  items: z.array(TakeoffItemSchema).optional().default([]),
+  hardware_schedule: z.array(z.any()).optional().default([]),
+  material_specs: z.array(z.any()).optional().default([]),
+  room_finish_schedule: z.array(z.any()).optional().default([]),
+  drawing_index: z.array(z.any()).optional().default([]),
+  missing_info_alerts: z.array(z.any()).optional().default([]),
+  assumptions: z.array(z.any()).optional().default([]),
+  title_block: z.any().optional(),
+  project_name: z.string().optional(),
+  drawing_type: z.string().optional(),
+  scale: z.string().optional(),
+  general_notes: z.string().optional(),
+  executive_summary: z.string().optional(),
+  general_millwork_notes: z.string().optional(),
+  drawing_confidence: z.string().optional(),
+  sheets_analyzed: z.union([z.number(), z.string()]).optional(),
+}).passthrough();
+
+export type TakeoffResponse = z.infer<typeof TakeoffResponseSchema>;
+
+export function validateTakeoffResponse(raw: unknown): TakeoffResponse {
+  const parsed = TakeoffResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const path = issue?.path?.join(".") || "(root)";
+    throw new Error(`Takeoff AI response failed schema validation at "${path}": ${issue?.message || "unknown"}`);
+  }
+  return parsed.data;
+}
+
 export const TAKEOFF_CATEGORIES = [
   "Base Cabinets",
   "Upper Cabinets",

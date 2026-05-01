@@ -14,6 +14,15 @@ export interface EstimateResult {
   costBreakdown: CostSummary;
   lineItems: CostLineItem[];
   methodology: string;
+  profileApplied: boolean;
+}
+
+export interface ProfilePricingOverrides {
+  laborRateLow?: number;
+  laborRateHigh?: number;
+  markupPercent?: number;
+  overheadPercent?: number;
+  profitPercent?: number;
 }
 
 export function calcEstimate(
@@ -21,27 +30,65 @@ export function calcEstimate(
   detailMult: number,
   awiMult: number,
   schedMult: number,
-  projectInfo?: any
+  projectInfo?: any,
+  profilePricing?: ProfilePricingOverrides
 ): EstimateResult {
   const awiGrade = awiMult >= 1.3 ? "custom" : awiMult <= 0.8 ? "economy" : "premium";
   const location = projectInfo?.location || "Default";
 
+  const overheadPct =
+    profilePricing?.overheadPercent !== undefined && profilePricing.overheadPercent > 0
+      ? profilePricing.overheadPercent
+      : 12;
+  const profitPct =
+    profilePricing?.profitPercent !== undefined && profilePricing.profitPercent > 0
+      ? profilePricing.profitPercent
+      : 10;
+  const contingencyPct = 5;
+
+  const profileApplied = !!(
+    profilePricing &&
+    (profilePricing.overheadPercent !== undefined ||
+      profilePricing.profitPercent !== undefined ||
+      profilePricing.laborRateLow !== undefined ||
+      profilePricing.laborRateHigh !== undefined ||
+      profilePricing.markupPercent !== undefined)
+  );
+
   const costResult = calculateDetailedCost(scope, {
     awiGrade,
     location,
-    overheadPct: 12,
-    profitPct: 10,
-    contingencyPct: 5,
+    overheadPct,
+    profitPct,
+    contingencyPct,
+    laborRateOverride:
+      profilePricing?.laborRateLow !== undefined || profilePricing?.laborRateHigh !== undefined
+        ? {
+            shopRate: profilePricing?.laborRateLow,
+            fieldRate:
+              profilePricing?.laborRateHigh !== undefined
+                ? profilePricing.laborRateHigh
+                : profilePricing?.laborRateLow,
+          }
+        : undefined,
   });
 
   const summary = costResult.summary;
 
   const scheduleMult = schedMult || 1.0;
-  const adjustedLow = Math.round(summary.priceLow * scheduleMult);
-  const adjustedHigh = Math.round(summary.priceHigh * scheduleMult);
+  const markupMult =
+    profilePricing?.markupPercent !== undefined && profilePricing.markupPercent > 0
+      ? 1 + profilePricing.markupPercent / 100
+      : 1;
+
+  const adjustedLow = Math.round(summary.priceLow * scheduleMult * markupMult);
+  const adjustedHigh = Math.round(summary.priceHigh * scheduleMult * markupMult);
 
   const base = summary.totalLaborHours;
   const adj = base * detailMult;
+
+  const rateLow = profilePricing?.laborRateLow ?? 0;
+  const rateHigh = profilePricing?.laborRateHigh ?? profilePricing?.laborRateLow ?? 0;
 
   return {
     baseHours: Math.round(base * 10) / 10,
@@ -52,11 +99,12 @@ export function calcEstimate(
     totalHoursHigh: Math.round(summary.totalLaborHours * 1.15),
     priceLow: roundTo50(adjustedLow),
     priceHigh: roundTo50(adjustedHigh),
-    rateLow: 0,
-    rateHigh: 0,
+    rateLow,
+    rateHigh,
     costBreakdown: summary,
     lineItems: costResult.lineItems,
     methodology: costResult.methodology,
+    profileApplied,
   };
 }
 

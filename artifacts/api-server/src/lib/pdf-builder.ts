@@ -1,19 +1,30 @@
 import PDFDocument from "pdfkit";
 import type { EstimateResult } from "./estimate";
 import { stampBidallyBadge } from "./pdf-badge";
+import { CREAM, LGRAY, WHITE, DARK, MID, LIGHT_TEXT, getThemeForProfile } from "./brandTheme";
 
 const RATE_LOW = 38;
 const RATE_HIGH = 65;
 
-const NAVY = "#0D2B45";
-const GOLD = "#C9A84C";
-const CREAM = "#FAF3E0";
-const LGRAY = "#F4F3EF";
-const WHITE = "#FFFFFF";
-const DARK = "#1a1a18";
-const MID = "#4a4a46";
-const LIGHT_TEXT = "#8a8880";
-const ACCENT_BLUE = "#163855";
+export interface BrandingInput {
+  companyName?: string;
+  companyTagline?: string;
+  primaryColor?: string;
+  accentColor?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  website?: string;
+  addressLine?: string;
+  logoData?: string | null;
+  logoFileName?: string | null;
+}
+
+function splitCompanyName(name: string): { primary: string; suffix: string } {
+  const trimmed = name.trim();
+  const parts = trimmed.split(/\s+/);
+  if (parts.length <= 1) return { primary: trimmed, suffix: "" };
+  return { primary: parts[0], suffix: parts.slice(1).join(" ") };
+}
 
 interface ScopeItem {
   item: string;
@@ -99,6 +110,7 @@ export async function buildPdf(
   pi: ProjectInfo,
   params: Params,
   est: EstimateResult,
+  branding?: BrandingInput,
   opts?: { tier?: string },
 ): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -113,11 +125,23 @@ export async function buildPdf(
     doc.on("end", () => resolve(Buffer.concat(chunks).toString("base64")));
     doc.on("error", reject);
 
+    const theme = getThemeForProfile(branding);
+    const NAVY = theme.navy;
+    const GOLD = theme.gold;
+    const ACCENT_BLUE = "#163855";
+    const COMPANY_NAME = theme.companyName;
+    const COMPANY_TAGLINE = theme.companyTagline;
+    const CONTACT_EMAIL = theme.contactEmail;
+    const CONTACT_PHONE = theme.contactPhone;
+    const ADDRESS_LINE = theme.addressLine;
+    const { primary: namePrimary, suffix: nameSuffix } = splitCompanyName(COMPANY_NAME);
+    const REF_PREFIX = theme.refPrefix;
+
     const projName = pi.projectName || "Project";
     const company = pi.company || "";
     const clientName = [pi.firstName, pi.lastName].filter(Boolean).join(" ") || company || "Valued Client";
     const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-    const refNum = `A2Z-SOW-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}${String(new Date().getDate()).padStart(2, "0")}`;
+    const refNum = `${REF_PREFIX}-SOW-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}${String(new Date().getDate()).padStart(2, "0")}`;
     const awiGrade = params.awiGrade || "Custom";
     const software = params.software || "AutoCAD";
     const detailMult = Number(params.detailMult || 1.35);
@@ -145,7 +169,7 @@ export async function buildPdf(
       doc.save();
       doc.rect(L, fy, PW, 0.5).fill("#E0DED8");
       doc.fontSize(6).fillColor(LIGHT_TEXT);
-      doc.text(`A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  Ref: ${refNum}`, L, fy + 6, { width: PW * 0.7 });
+      doc.text(`${COMPANY_NAME}  ·  ${COMPANY_TAGLINE}  ·  Ref: ${refNum}`, L, fy + 6, { width: PW * 0.7 });
       doc.text(`Page ${pageNum}`, L, fy + 6, { width: PW, align: "right" });
       doc.restore();
     }
@@ -172,13 +196,16 @@ export async function buildPdf(
     doc.rect(0, 0, doc.page.width, 120).fill(NAVY);
     doc.rect(0, 120, doc.page.width, 3).fill(GOLD);
 
-    doc.fontSize(20).fillColor(WHITE).text("A2Z ", L, 30, { continued: true });
-    doc.fillColor(GOLD).text("Millwork ", { continued: true });
-    doc.fillColor(WHITE).text("Design LLC");
+    if (nameSuffix) {
+      doc.fontSize(20).fillColor(WHITE).text(`${namePrimary} `, L, 30, { continued: true });
+      doc.fillColor(GOLD).text(nameSuffix);
+    } else {
+      doc.fontSize(20).fillColor(WHITE).text(namePrimary, L, 30);
+    }
 
-    doc.fontSize(7).fillColor("rgba(255,255,255,0.5)").text("AWI GOLD PARTNER  ·  EST. 2020", L, 56, { characterSpacing: 1 });
+    doc.fontSize(7).fillColor("rgba(255,255,255,0.5)").text(COMPANY_TAGLINE.toUpperCase(), L, 56, { characterSpacing: 1 });
     doc.fontSize(7).fillColor("rgba(255,255,255,0.35)").text(
-      "3800 N Lamar Blvd #200, Austin TX 78756  ·  support@bidally.ai  ·  +1 (512) 547-6984",
+      [ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE].filter(Boolean).join("  ·  "),
       L, 70
     );
 
@@ -530,7 +557,7 @@ export async function buildPdf(
 
     // ─── DISCLAIMER ──────────────────────────────────────────────────
     y = ensureSpace(60, y);
-    const discText = "This is a ballpark estimate generated from AI analysis of uploaded architectural drawings. Actual pricing may vary after A2Z Millwork's manual file review. A binding revised proposal will be emailed within 24 business hours. Estimate valid for 30 days from date of issue.";
+    const discText = `This is a ballpark estimate generated from AI analysis of uploaded architectural drawings. Actual pricing may vary after ${COMPANY_NAME}'s manual file review. A binding revised proposal will be emailed within 24 business hours. Estimate valid for 30 days from date of issue.`;
     const discH = textHeight(discText, 7, PW - 32, 2.5);
     const discBoxH = discH + 22;
     doc.rect(L, y, 3, discBoxH).fill(GOLD);
@@ -543,7 +570,7 @@ export async function buildPdf(
     y = ensureSpace(34, y);
     doc.rect(L, y, PW, 30).fill(NAVY);
     doc.fontSize(7).fillColor("rgba(255,255,255,0.45)").text(
-      `A2Z Millwork Design LLC  ·  AWI Gold Partner  ·  support@bidally.ai  ·  +1 (512) 547-6984  ·  Ref: ${refNum}`,
+      `${COMPANY_NAME}  ·  ${COMPANY_TAGLINE}  ·  ${CONTACT_EMAIL}  ·  ${CONTACT_PHONE}  ·  Ref: ${refNum}`,
       L + 14, y + 10, { width: PW - 28 }
     );
 
