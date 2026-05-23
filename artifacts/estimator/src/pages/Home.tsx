@@ -43,7 +43,16 @@ const initialWizardState: WizardState = {
     awiMult: 1.0,
     schedMult: 1.0,
     awiGrade: 'Custom',
-    software: 'AutoCAD'
+    software: 'AutoCAD',
+    projectType: 'Residential',
+    laborZone: 'Standard',
+    unionProject: false,
+    prevailingWage: false,
+    regionMultiplier: 1.0,
+    complexityMultiplier: 1.0,
+    rushCharge: false,
+    rushSurchargePct: 0.20,
+    distanceToSiteMi: 50,
   }
 };
 

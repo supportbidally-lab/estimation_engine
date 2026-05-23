@@ -21,6 +21,16 @@ router.post("/generate", async (req, res): Promise<void> => {
     const awiMult = Number(params.awiMult || 1.0);
     const schedMult = Number(params.schedMult || 1.0);
 
+    const workbookFactors = {
+      unionProject: !!params.unionProject,
+      prevailingWage: !!params.prevailingWage,
+      regionMultiplier: params.regionMultiplier != null ? Number(params.regionMultiplier) : 1,
+      complexityMultiplier: params.complexityMultiplier != null ? Number(params.complexityMultiplier) : 1,
+      rushCharge: !!params.rushCharge,
+      rushSurchargePct: params.rushSurchargePct != null ? Number(params.rushSurchargePct) : 0.2,
+      distanceToSiteMi: params.distanceToSiteMi != null ? Number(params.distanceToSiteMi) : 0,
+    };
+
     const userId = req.isAuthenticated() ? req.user.id : undefined;
     const profileSnapshot = await getCompanyProfileSnapshot(userId);
 
@@ -31,6 +41,7 @@ router.post("/generate", async (req, res): Promise<void> => {
       schedMult,
       projectInfo,
       profileSnapshot.pricing,
+      workbookFactors,
     );
     validateEstimateDeliverableInput({ scope, projectInfo, params, estimate });
 

@@ -451,6 +451,7 @@ components:
 
     EstimateParams:
       type: object
+      description: Project parameters aligned with the A2Z Estimation Workbook "00 Inputs" sheet. Legacy multipliers retained for backward compatibility.
       properties:
         detailMult:
           type: number
@@ -460,8 +461,36 @@ components:
           type: number
         awiGrade:
           type: string
+          description: Economy / Custom / Premium (per AWI/QCP)
         software:
           type: string
+        projectType:
+          type: string
+          description: Residential / Hospitality / Healthcare / Education / Commercial / Retail
+        laborZone:
+          type: string
+          description: Right-to-Work / Standard / Mountain West / High-Wage / Premium Metro
+        unionProject:
+          type: boolean
+          description: Yes triggers union wage premium (~+35%)
+        prevailingWage:
+          type: boolean
+          description: Yes for Davis-Bacon federal/public projects (~+40%)
+        regionMultiplier:
+          type: number
+          description: Cost-of-living adjustment (0.9 - 1.4)
+        complexityMultiplier:
+          type: number
+          description: 1.0 standard / 1.2 complex / 1.5 ultra-premium
+        rushCharge:
+          type: boolean
+          description: Apply rush surcharge for compressed schedule
+        rushSurchargePct:
+          type: number
+          description: Premium for compressed schedule (e.g. 0.20 = +20%)
+        distanceToSiteMi:
+          type: number
+          description: Miles from manufacturing facility to job site (drives transportation cost)
       required:
         - detailMult
         - awiMult

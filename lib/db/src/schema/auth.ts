@@ -213,6 +213,24 @@ export const analysisJobsTable = pgTable(
   ],
 );
 
+export const userDropboxTokensTable = pgTable(
+  "user_dropbox_tokens",
+  {
+    userId: varchar("user_id").primaryKey().references(() => usersTable.id, { onDelete: "cascade" }),
+    accessToken: text("access_token").notNull(),
+    refreshToken: text("refresh_token"),
+    accountId: varchar("account_id"),
+    accountEmail: varchar("account_email"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+);
+
+export type UserDropboxToken = typeof userDropboxTokensTable.$inferSelect;
+export type InsertUserDropboxToken = typeof userDropboxTokensTable.$inferInsert;
+
 export const downloadTokensTable = pgTable(
   "download_tokens",
   {

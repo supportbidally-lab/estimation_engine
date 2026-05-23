@@ -25,13 +25,30 @@ export interface ProfilePricingOverrides {
   profitPercent?: number;
 }
 
+export interface WorkbookFactors {
+  unionProject?: boolean;
+  prevailingWage?: boolean;
+  regionMultiplier?: number;
+  complexityMultiplier?: number;
+  rushCharge?: boolean;
+  rushSurchargePct?: number;
+  distanceToSiteMi?: number;
+}
+
+// Workbook-derived premium percentages (sheet '00 Inputs' rows 48-50)
+const UNION_PREMIUM_PCT = 0.35;
+const PREVAILING_WAGE_PREMIUM_PCT = 0.40;
+// Workbook transport assumption: $4/mi round-trip (sheet '11 Transportation')
+const TRANSPORT_PER_MILE_USD = 4;
+
 export function calcEstimate(
   scope: any,
   detailMult: number,
   awiMult: number,
   schedMult: number,
   projectInfo?: any,
-  profilePricing?: ProfilePricingOverrides
+  profilePricing?: ProfilePricingOverrides,
+  workbook?: WorkbookFactors,
 ): EstimateResult {
   const awiGrade = awiMult >= 1.3 ? "custom" : awiMult <= 0.8 ? "economy" : "premium";
   const location = projectInfo?.location || "Default";
@@ -81,8 +98,17 @@ export function calcEstimate(
       ? 1 + profilePricing.markupPercent / 100
       : 1;
 
-  const adjustedLow = Math.round(summary.priceLow * scheduleMult * markupMult);
-  const adjustedHigh = Math.round(summary.priceHigh * scheduleMult * markupMult);
+  // Workbook factors compose multiplicatively on top of base price
+  const unionMult = workbook?.unionProject ? 1 + UNION_PREMIUM_PCT : 1;
+  const prevailingMult = workbook?.prevailingWage ? 1 + PREVAILING_WAGE_PREMIUM_PCT : 1;
+  const regionMult = workbook?.regionMultiplier && workbook.regionMultiplier > 0 ? workbook.regionMultiplier : 1;
+  const complexityMult = workbook?.complexityMultiplier && workbook.complexityMultiplier > 0 ? workbook.complexityMultiplier : 1;
+  const rushMult = workbook?.rushCharge ? 1 + (workbook.rushSurchargePct ?? 0.2) : 1;
+  const transportAdder = (workbook?.distanceToSiteMi ?? 0) * TRANSPORT_PER_MILE_USD;
+
+  const workbookMult = unionMult * prevailingMult * regionMult * complexityMult * rushMult;
+  const adjustedLow = Math.round(summary.priceLow * scheduleMult * markupMult * workbookMult + transportAdder);
+  const adjustedHigh = Math.round(summary.priceHigh * scheduleMult * markupMult * workbookMult + transportAdder);
 
   const base = summary.totalLaborHours;
   const adj = base * detailMult;

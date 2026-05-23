@@ -119,6 +119,15 @@ export interface EstimateParams {
   schedMult: number;
   awiGrade?: string;
   software?: string;
+  projectType?: string;
+  laborZone?: string;
+  unionProject?: boolean;
+  prevailingWage?: boolean;
+  regionMultiplier?: number;
+  complexityMultiplier?: number;
+  rushCharge?: boolean;
+  rushSurchargePct?: number;
+  distanceToSiteMi?: number;
 }
 
 export interface CostLineItem {

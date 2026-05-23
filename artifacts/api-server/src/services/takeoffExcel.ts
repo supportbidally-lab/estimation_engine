@@ -294,21 +294,26 @@ function buildSummarySheet(wb: ExcelJS.Workbook, items: TakeoffItem[], companyNa
 
 function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[], companyName: string) {
   const ws = wb.addWorksheet("Detailed Takeoff");
+  // Column order: NAMING (as uploaded) ▸ DIMENSIONS (L/W/H) ▸ ARCHITECTURAL REFS ▸ specs
   const headers = [
-    "Item #", "Area / Room", "Room #", "Level", "Scope of Work",
-    "Millwork Item", "Description",
-    "Material / Substrate", "Finish Specification",
-    "Hardware", "Qty", "W\"", "H\"", "D\"", "Unit",
+    "Item #",
+    "Item Code (As Uploaded)", "Description", "Scope of Work",
+    "Qty", "Unit",
+    "Length (W\")", "Width (D\")", "Height (H\")",
+    "Drawing Sheet", "Scale", "Section / Detail Ref",
+    "Material / Substrate", "Finish Specification", "Hardware",
     "Fabrication Type", "Complexity", "AWI Grade",
-    "Drawing Ref", "Scale", "Section / Detail Ref", "Notes",
+    "Notes",
   ];
   const widths = [
-    8, 22, 10, 12, 20,
-    30, 42,
-    24, 24,
-    28, 8, 8, 8, 8, 8,
-    18, 12, 12,
-    14, 12, 16, 36,
+    6,
+    24, 38, 18,
+    7, 7,
+    11, 11, 11,
+    14, 10, 18,
+    22, 22, 24,
+    18, 12, 11,
+    32,
   ];
   setupSheet(ws, headers, widths, companyName);
 
@@ -317,36 +322,49 @@ function buildDetailSheet(wb: ExcelJS.Workbook, items: TakeoffItem[], companyNam
   let dataIdx = 0;
 
   for (const [level, roomMap] of levelMap) {
+    // ── FLOOR banner ─────────────────────────────────────────
     ws.getRow(rowNum).values = Array(headers.length).fill("");
-    applySubHeaderRow(ws, rowNum, headers.length);
+    applyHeaderRow(ws, rowNum, headers.length);
     ws.mergeCells(rowNum, 1, rowNum, headers.length);
-    ws.getCell(rowNum, 1).value = `▸ ${level}`;
+    const floorCell = ws.getCell(rowNum, 1);
+    floorCell.value = `▼  FLOOR: ${level}`;
+    floorCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
     rowNum++;
 
     for (const [room, roomItems] of roomMap) {
+      const roomNums = [...new Set(roomItems.map(i => i.room_number).filter(Boolean))].join(", ");
+      const roomLabel = roomNums ? `${room}  (#${roomNums})` : room;
+
+      // ── ROOM sub-banner ───────────────────────────────────
+      ws.getRow(rowNum).values = Array(headers.length).fill("");
+      applySubHeaderRow(ws, rowNum, headers.length);
+      ws.mergeCells(rowNum, 1, rowNum, headers.length);
+      const roomCell = ws.getCell(rowNum, 1);
+      roomCell.value = `      ▸  ROOM: ${roomLabel}    —    ${roomItems.length} item(s), Qty ${totalQty(roomItems)}`;
+      roomCell.alignment = { vertical: "middle", horizontal: "left", indent: 2 };
+      rowNum++;
+
+      // ── Cabinet rows ─────────────────────────────────────
       for (const item of roomItems) {
         const vals = [
           item.item_number,
-          item.location,
-          item.room_number,
-          item.level,
-          item.scope_of_work,
-          item.item_name,
+          item.item_name,                    // naming convention as uploaded
           item.description,
+          item.scope_of_work,
+          item.quantity,
+          item.unit,
+          item.width_inches || "",           // Length (along wall)
+          item.depth_inches || "",           // Width (depth from wall)
+          item.height_inches || "",          // Height
+          item.sheet_ref,                    // Architectural references ↓
+          item.drawing_scale,
+          item.section_detail_ref,
           item.material,
           item.finish,
           item.hardware,
-          item.quantity,
-          item.width_inches || "",
-          item.height_inches || "",
-          item.depth_inches || "",
-          item.unit,
           item.fabrication_type,
           item.complexity,
           item.awi_grade_tag || "",
-          item.sheet_ref,
-          item.drawing_scale,
-          item.section_detail_ref,
           item.notes,
         ];
         ws.getRow(rowNum).values = vals;
