@@ -44,6 +44,34 @@ export function registerService(config: ServiceWorkerConfig) {
     activeWorkerCounts.set(config.serviceType, 0);
   }
   ensurePolling();
+  // Recover any jobs orphaned by a prior crash/restart: nothing is processing them right now
+  // (workers don't survive restarts), so mark them errored once on first registration. Without
+  // this, the row sits at status=processing forever and the frontend polls indefinitely.
+  void recoverOrphanedJobs(config.serviceType);
+}
+
+async function recoverOrphanedJobs(serviceType: string) {
+  try {
+    const orphaned = await db
+      .update(analysisJobsTable)
+      .set({
+        status: "error",
+        errorMessage: "Server was restarted while this job was running. Please retry.",
+        completedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(analysisJobsTable.serviceType, serviceType),
+          eq(analysisJobsTable.status, "processing"),
+        ),
+      )
+      .returning({ id: analysisJobsTable.id });
+    if (orphaned.length > 0) {
+      console.warn(`[JobQueue] Recovered ${orphaned.length} orphaned ${serviceType} job(s) after restart`);
+    }
+  } catch (err: any) {
+    console.error(`[JobQueue] Failed to recover orphaned ${serviceType} jobs:`, err.message);
+  }
 }
 
 function ensurePolling() {

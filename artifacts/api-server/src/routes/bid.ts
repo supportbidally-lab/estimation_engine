@@ -613,6 +613,23 @@ bidRouter.get("/status/:jobId", async (req: Request, res: Response) => {
     const status = await getJobStatus(req.params.jobId);
     if (!status) return res.status(404).json({ error: "Job not found" });
 
+    // Defensive stale-timeout (mirrors takeoff): if a worker dies between progress updates,
+    // surface a clear error to the UI instead of letting the spinner run forever.
+    const startTime = status.startedAt
+      ? new Date(status.startedAt).getTime()
+      : new Date(status.createdAt).getTime();
+    const elapsed = Date.now() - startTime;
+    const STALE_TIMEOUT = 15 * 60 * 1000;
+    if (status.status === "processing" && elapsed > STALE_TIMEOUT) {
+      res.json({
+        status: "error",
+        progress: status.progress,
+        currentStep: status.currentStep,
+        error: "Bid analysis timed out — the job appears to have stalled. Please retry.",
+      });
+      return;
+    }
+
     res.json({
       status: status.status === "queued" ? "pending" : status.status,
       progress: status.progress,
