@@ -2,6 +2,7 @@ import { runMigrations } from "stripe-replit-sync";
 import { getStripeSync } from "./lib/stripeClient";
 import app from "./app";
 import { logger } from "./lib/logger";
+import { seedPricingTables } from "./data/pricingSeed";
 
 async function initStripe() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -48,6 +49,12 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 await initStripe();
+
+try {
+  await seedPricingTables();
+} catch (err) {
+  logger.error({ err }, "Failed to seed pricing tables");
+}
 
 app.listen(port, (err) => {
   if (err) {

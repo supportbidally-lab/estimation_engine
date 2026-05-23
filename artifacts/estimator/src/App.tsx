@@ -33,6 +33,7 @@ const Meeting = lazy(() => import("@/pages/Meeting"));
 const ApiDocs = lazy(() => import("@/pages/ApiDocs"));
 const MillworkEstimator = lazy(() => import("@/pages/BeAnEstimator"));
 const Outsource = lazy(() => import("@/pages/Outsource"));
+const ScopeBuilder = lazy(() => import("@/pages/ScopeBuilder"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -82,6 +83,8 @@ function Router() {
         <Route path="/api-docs" component={ApiDocs} />
         <Route path="/outsource" component={Outsource} />
         <Route path="/millwork-estimator" component={MillworkEstimator} />
+        <Route path="/estimate" component={ScopeBuilder} />
+        <Route path="/estimate/:projectId">{(params) => <ScopeBuilder key={params.projectId} />}</Route>
         <Route component={NotFound} />
       </Switch>
     </Suspense>
