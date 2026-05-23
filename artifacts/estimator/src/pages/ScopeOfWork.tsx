@@ -1108,7 +1108,7 @@ export default function ScopeOfWork() {
               <span className="text-[#C9A84C]">Visualizer</span>
             </h1>
             <p className="text-gray-300 text-lg mb-8 max-w-xl mx-auto leading-relaxed">
-              Upload architectural drawings and get a color-coded scope of work with inclusion/exclusion marking, conflict detection, and RFI-ready clarification lists.
+              Upload architectural drawings and get a manufacturer's Floor → Room → Cabinet scope of work — dimensions (L/W/H), base shop hours, inclusion/exclusion marking, conflict detection, and RFI-ready clarification lists for your manufacturing bid.
             </p>
             <div className="flex flex-wrap justify-center gap-3 mb-2">
               {["Color-Coded Scope", "Inclusion / Exclusion", "Conflict Detection", "RFI Clarifications", "Excel Summary"].map(b => (
