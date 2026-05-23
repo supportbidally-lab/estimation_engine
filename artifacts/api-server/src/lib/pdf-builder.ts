@@ -365,7 +365,7 @@ export async function buildPdf(
 
     const summRows = [
       ["Drawing hours (adjusted for detail & AWI grade)", `${est.adjustedHours} hrs`],
-      ["Coordination overhead (kickoff, meetings, redlines, R&R)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
+      ["Shop coordination & production setup (job staging, cut-list, hardware pull, QC)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
       ["Total estimated hours range", `${est.totalHoursLow}–${est.totalHoursHigh} hrs`],
       ["Hourly rate range", `$${RATE_LOW}–$${RATE_HIGH} / hr`],
     ];

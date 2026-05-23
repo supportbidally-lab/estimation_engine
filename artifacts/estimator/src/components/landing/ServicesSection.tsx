@@ -16,7 +16,7 @@ const services = [
     icon: <ClipboardList className="w-7 h-7" />,
     title: "Scope of Work Analysis",
     outcome: "Airtight scope in minutes",
-    description: "Structured Level → Room → Item breakdown with categories, quantities, units, and base drafting hours. Know exactly what's included, excluded, and where conflicts hide.",
+    description: "Structured Floor → Room → Cabinet breakdown with categories, quantities, dimensions (L/W/H), and base shop hours. Know exactly what gets built, what's excluded, and where conflicts hide.",
     color: "bg-emerald-500/10 text-emerald-600",
     accent: "bg-emerald-500",
     href: "/scope-of-work",

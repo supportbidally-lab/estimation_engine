@@ -268,7 +268,7 @@ export function Step4Params({ initialParams, scopeData, onNext, onBack }: Step4P
           <p className="text-sm text-primary/80">
             <strong className="text-primary">AI Detected detailing: {scopeData.detailingLevel}</strong>
             {scopeData.detailingReason && <> &mdash; {scopeData.detailingReason}</>}.
-            This drives the drafting-hours multiplier in the background.
+            This drives the shop / production-hours multiplier in the background.
           </p>
         </div>
       )}

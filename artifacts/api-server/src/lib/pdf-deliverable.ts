@@ -519,7 +519,7 @@ export async function buildDeliverablePdf(
         ["Base hours (from AI scope extraction)", `${est.baseHours} hrs`],
         ["Detail & AWI grade multiplier", `×${detailMult.toFixed(2)} × ${awiMult.toFixed(2)}`],
         ["Drawing hours (adjusted)", `${est.adjustedHours} hrs`],
-        ["Coordination overhead (kickoff, meetings, redlines, R&R)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
+        ["Shop coordination & production setup (job staging, cut-list, hardware pull, QC)", `+${est.coordHoursLow}–${est.coordHoursHigh} hrs`],
         ["Total estimated hours range", `${est.totalHoursLow}–${est.totalHoursHigh} hrs`],
         ["Hourly rate range", `$${RATE_LOW}–$${RATE_HIGH} / hr`],
         ["AWI Grade", params.awiGrade || "Custom"],

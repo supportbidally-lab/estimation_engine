@@ -32,7 +32,7 @@ const serviceConfig = {
     title: "Scope of Work",
     headline: "Structured Scope of Work",
     headlineAccent: "Analysis.",
-    description: "Get a complete Level → Room → Item breakdown of every millwork element — categories, quantities, units, and base drafting hours organized for your bid preparation.",
+    description: "Get a complete Floor → Room → Cabinet breakdown of every millwork element — categories, quantities, dimensions, and base shop hours organized for your manufacturing bid.",
     icon: <ClipboardList className="w-8 h-8" />,
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",

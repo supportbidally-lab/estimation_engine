@@ -157,7 +157,7 @@ const aiTools = [
     icon: Layers,
     title: "Scope of Work Analysis",
     tagline: "Airtight scope in minutes",
-    description: "Structured Level → Room → Item breakdown with categories, quantities, units, and base drafting hours. Know exactly what's included, excluded, and where conflicts hide.",
+    description: "Structured Floor → Room → Cabinet breakdown with categories, quantities, dimensions (L/W/H), and base shop hours. Know exactly what gets built, what's excluded, and where conflicts hide.",
     features: ["Hierarchical scope tree", "Room-by-room breakdown", "Base hour estimates", "Inclusion/exclusion clarity", "Conflict detection"],
     link: "/scope-of-work",
     color: "from-emerald-500/10 to-emerald-500/5",
