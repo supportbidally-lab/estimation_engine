@@ -433,11 +433,11 @@ scopeRouter.post("/download-excel", async (req: Request, res: Response) => {
     const { items, meta, projectInfo } = req.body;
     if (!items?.length) return res.status(400).json({ error: "No scope items" });
 
-    const { generateScopeExcel } = await import("../services/scopeExcel");
-    const buffer = await generateScopeExcel(items, meta, projectInfo || {});
+    const { buildScopeWorkbook } = await import("../services/workbookExport");
+    const buffer = await buildScopeWorkbook(items, meta, projectInfo || {});
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="Scope_Summary_${(projectInfo?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_")}.xlsx"`);
+    res.setHeader("Content-Disposition", `attachment; filename="A2Z_Workbook_${(projectInfo?.project_name || "Project").replace(/[^a-zA-Z0-9]/g, "_")}.xlsx"`);
     res.send(buffer);
   } catch (err: any) {
     res.status(500).json({ error: err.message });

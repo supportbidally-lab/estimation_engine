@@ -6,6 +6,7 @@ import path from "path";
 import fs from "fs";
 import { generateTakeoffPDF } from "../services/takeoffPdf";
 import { generateTakeoffExcel } from "../services/takeoffExcel";
+import { buildTakeoffWorkbook } from "../services/workbookExport";
 import {
   validateTakeoffDeliverableInput,
   DeliverableValidationError,
@@ -783,11 +784,9 @@ takeoffRouter.post("/download-excel", async (req: Request, res: Response) => {
     const { items, meta, projectInfo } = req.body;
     validateTakeoffDeliverableInput({ items, meta, projectInfo });
 
-    const userId = await tryGetUserId(req);
-    const branding = (await getCompanyProfileSnapshot(userId)).branding;
-
-    const xlsxBuffer = await generateTakeoffExcel(items, meta, projectInfo, branding);
-    const filename = `Bidally_Takeoff_${(projectInfo?.project_name || "BOM").replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`;
+    void generateTakeoffExcel; // legacy styled builder retained for reference
+    const xlsxBuffer = await buildTakeoffWorkbook(items, meta, projectInfo);
+    const filename = `A2Z_Workbook_${(projectInfo?.project_name || "BOM").replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`;
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
