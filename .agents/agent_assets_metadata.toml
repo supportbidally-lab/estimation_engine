@@ -29,3 +29,9 @@ id = "nMQi_dBZY_p60F2xqPtdK"
 uri = "file://Bidally_AI_User_Guide.pdf"
 type = "pdf"
 title = "Bidally AI — User Guide (39 pages)"
+
+[[outputs]]
+id = "u_RRghXMPuQo0AzDhNOTw"
+uri = "file://screenshots/homepage.jpg"
+type = "image"
+title = "Bidally AI homepage (live, just captured)"
