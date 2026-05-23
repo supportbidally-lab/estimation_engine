@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Button, Card, CardContent } from "@/components/ui";
 import { ArrowLeft, Download, Mail, Loader2, CheckCircle, FileText, Table, Send, Ruler, ClipboardList, MessageSquareWarning, BarChart3, Calculator, ShieldAlert, AlertTriangle, Info, DollarSign, Wrench, Package, TrendingUp } from "lucide-react";
 import { Disclaimer } from "@/components/ui/Disclaimer";
+import { SaveToDropboxButton } from "@/components/dropbox/SaveToDropboxButton";
 import { WaitingAnimation } from "./WaitingAnimation";
 import { useToast } from "@/hooks/use-toast";
 import { TrainingUpload } from "@/components/TrainingUpload";
@@ -747,41 +748,59 @@ export function Step5Results({ scopeData, projectInfo, params, onBack, onReset }
       {activeTab === "downloads" && (
         <div className="space-y-6 animate-fade-up">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <a href={pdfUrl || "#"} target="_blank" rel="noopener noreferrer" className={!pdfUrl ? "pointer-events-none" : ""}>
-              <Card className="card-hover cursor-pointer h-full border-secondary/30 overflow-hidden group">
-                <div className="h-1 w-full gold-gradient" />
-                <CardContent className="p-5 pt-5 flex items-center gap-4">
-                  <div className="w-12 h-12 bg-red-50 text-red-500 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
-                    <FileText className="w-6 h-6" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-display font-bold text-primary">Complete Project PDF</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">All 6 deliverables in one document</p>
-                  </div>
-                  <Button variant="outline" size="sm" disabled={!pdfUrl}>
-                    <Download className="w-3.5 h-3.5 mr-1.5" /> PDF
-                  </Button>
-                </CardContent>
-              </Card>
-            </a>
+            <Card className="card-hover h-full border-secondary/30 overflow-hidden group">
+              <div className="h-1 w-full gold-gradient" />
+              <CardContent className="p-5 pt-5 flex items-center gap-4">
+                <div className="w-12 h-12 bg-red-50 text-red-500 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                  <FileText className="w-6 h-6" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-display font-bold text-primary">Complete Project PDF</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">All 6 deliverables in one document</p>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <a href={pdfUrl || "#"} target="_blank" rel="noopener noreferrer" className={!pdfUrl ? "pointer-events-none" : ""}>
+                    <Button variant="outline" size="sm" disabled={!pdfUrl}>
+                      <Download className="w-3.5 h-3.5 mr-1.5" /> PDF
+                    </Button>
+                  </a>
+                  {pdfUrl && (
+                    <SaveToDropboxButton
+                      downloadUrl={pdfUrl}
+                      filename={`${projectInfo?.projectName || "Bidally"}-complete.pdf`}
+                      folder={`Bidally/${projectInfo?.projectName || "Reports"}`}
+                    />
+                  )}
+                </div>
+              </CardContent>
+            </Card>
 
-            <a href={excelUrl || "#"} target="_blank" rel="noopener noreferrer" className={!excelUrl ? "pointer-events-none" : ""}>
-              <Card className="card-hover cursor-pointer h-full border-secondary/30 overflow-hidden group">
-                <div className="h-1 w-full gold-gradient" />
-                <CardContent className="p-5 pt-5 flex items-center gap-4">
-                  <div className="w-12 h-12 bg-green-50 text-green-600 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
-                    <Table className="w-6 h-6" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-display font-bold text-primary">Estimation Workbook</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">Takeoff + hours breakdown spreadsheet</p>
-                  </div>
-                  <Button variant="outline" size="sm" disabled={!excelUrl}>
-                    <Download className="w-3.5 h-3.5 mr-1.5" /> Excel
-                  </Button>
-                </CardContent>
-              </Card>
-            </a>
+            <Card className="card-hover h-full border-secondary/30 overflow-hidden group">
+              <div className="h-1 w-full gold-gradient" />
+              <CardContent className="p-5 pt-5 flex items-center gap-4">
+                <div className="w-12 h-12 bg-green-50 text-green-600 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                  <Table className="w-6 h-6" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-display font-bold text-primary">Estimation Workbook</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Takeoff + hours breakdown spreadsheet</p>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <a href={excelUrl || "#"} target="_blank" rel="noopener noreferrer" className={!excelUrl ? "pointer-events-none" : ""}>
+                    <Button variant="outline" size="sm" disabled={!excelUrl}>
+                      <Download className="w-3.5 h-3.5 mr-1.5" /> Excel
+                    </Button>
+                  </a>
+                  {excelUrl && (
+                    <SaveToDropboxButton
+                      downloadUrl={excelUrl}
+                      filename={`${projectInfo?.projectName || "Bidally"}-workbook.xlsx`}
+                      folder={`Bidally/${projectInfo?.projectName || "Reports"}`}
+                    />
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="flex items-center gap-4">

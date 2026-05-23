@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
+import { DropboxPicker } from "@/components/dropbox/DropboxPicker";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card, CardContent } from "@/components/ui";
 import {
@@ -82,6 +83,7 @@ export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBa
   const [processingCount, setProcessingCount] = useState(0);
   const [dragHighlight, setDragHighlight] = useState(false);
   const [showDeliverables, setShowDeliverables] = useState(false);
+  const [showDropbox, setShowDropbox] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setShowDeliverables(true), 600);
@@ -201,6 +203,31 @@ export function Step2Upload({ initialArchFiles, initialSampleFiles, onNext, onBa
           </motion.div>
         )}
       </AnimatePresence>
+
+      <motion.div variants={stagger.item} className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setShowDropbox(true)}
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium text-primary bg-white border border-border hover:border-secondary/50 hover:bg-secondary/5 transition-colors"
+        >
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M6 2 0 6l6 4 6-4-6-4Zm12 0-6 4 6 4 6-4-6-4ZM0 14l6 4 6-4-6-4-6 4Zm18-4-6 4 6 4 6-4-6-4ZM6 19l6 4 6-4-6-4-6 4Z"/></svg>
+          Import from Dropbox
+        </button>
+      </motion.div>
+
+      {showDropbox && (
+        <DropboxPicker
+          onClose={() => setShowDropbox(false)}
+          accept={/\.(pdf|png|jpe?g|webp|tiff?|bmp)$/i}
+          onImported={(files) => {
+            setArchFiles(prev => {
+              const combined = [...prev, ...files];
+              return Array.from(new Map(combined.map(item => [item.name, item])).values());
+            });
+            setError(null);
+          }}
+        />
+      )}
 
       <motion.div variants={stagger.item}>
         <div

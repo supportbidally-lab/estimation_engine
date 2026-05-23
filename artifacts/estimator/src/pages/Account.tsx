@@ -3,6 +3,7 @@ import { useAuth } from "@workspace/replit-auth-web";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Button, Card, CardContent } from "@/components/ui";
+import { DropboxConnectCard } from "@/components/dropbox/DropboxConnectCard";
 import {
   User, Mail, Calendar, FileText, Loader2, Clock, DollarSign,
   ArrowRight, Database, Building2, Settings, CheckCircle, AlertCircle, Sparkles,
@@ -1453,6 +1454,8 @@ function SettingsTab({
             )}
           </CardContent>
         </Card>
+
+        <DropboxConnectCard />
       </div>
 
       <Card>

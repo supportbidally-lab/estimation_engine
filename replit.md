@@ -51,6 +51,7 @@ The frontend features a premium design with a Navy, Gold, and Cream color scheme
 -   **Team Management**: Full team management with RBAC (Owner, Admin, Estimator, Viewer roles), granular permissions, and invitation system.
 -   **Be an Estimator**: Freelancer-style marketplace for estimators to create profiles, upload portfolios, and apply for jobs assigned by the Bidally team.
 -   **Schedule a Meeting**: Meeting booking page with various meeting types and form for details, sending notifications and confirmation emails.
+-   **Dropbox Integration (multi-tenant)**: Each signed-in user can link their own Dropbox account via OAuth 2.0 (PKCE-less, offline access). Per-user tokens stored in `user_dropbox_tokens` and auto-refreshed. Surfaces in three places: (1) Account → Settings "Connect Dropbox" card, (2) Step 2 Upload "Import from Dropbox" picker that pulls drawings into the same analyse pipeline, (3) Step 5 Results "Save to Dropbox" buttons on PDF and Excel deliverables (uploads to `/Bidally/<projectName>/...`). Endpoints under `/api/dropbox/*`: `GET /status`, `GET /connect`, `GET /callback`, `POST /disconnect`, `GET /files?path=`, `POST /import`, `POST /export`. Requires env vars `DROPBOX_APP_KEY` and `DROPBOX_APP_SECRET` from a Dropbox app (scoped access, OAuth redirect URI `https://<host>/api/dropbox/callback`, scopes `files.content.read files.content.write files.metadata.read account_info.read`). Server returns 503 if not configured; UI shows a friendly "not enabled" notice.
 
 ### API Server
 
@@ -95,4 +96,5 @@ The Express API server manages core estimator endpoints for AI analysis, estimat
 -   **Authentication**: OpenID Connect (`openid-client`)
 -   **Frontend State Management**: React Query
 -   **Payment Processing**: Stripe (via Replit Stripe integration)
+-   **Cloud Storage**: Dropbox (per-user OAuth; requires `DROPBOX_APP_KEY` + `DROPBOX_APP_SECRET`)
 -   **UI Components/Animation**: `react-dropzone`, `react-hook-form`, `framer-motion`

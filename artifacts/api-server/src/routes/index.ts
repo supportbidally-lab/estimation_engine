@@ -27,6 +27,7 @@ import { estimatorMarketplaceRouter } from "./estimatorMarketplace";
 import libraryRouter from "./library";
 import rulesEstimateRouter from "./rulesEstimate";
 import aiSelectorRouter from "./aiSelector";
+import dropboxRouter from "./dropbox";
 
 const router: IRouter = Router();
 
@@ -52,6 +53,7 @@ router.use("/teams", teamsRouter);
 router.use("/meetings", meetingsRouter);
 router.use("/training", trainingRouter);
 router.use("/estimator-marketplace", estimatorMarketplaceRouter);
+router.use("/dropbox", dropboxRouter);
 router.use(libraryRouter);
 router.use(rulesEstimateRouter);
 router.use(aiSelectorRouter);
