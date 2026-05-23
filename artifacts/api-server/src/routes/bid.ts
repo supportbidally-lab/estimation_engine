@@ -12,6 +12,7 @@ import { calculateBid, buildBidMeta } from "../services/bidPricing";
 import { parsePricingExcel, applyPricingDatabase, type PricingDatabase } from "../services/pricingDatabase";
 import { registerService, enqueueJob, getJobStatus, storeDownloadToken, consumeDownloadToken } from "../services/jobQueue";
 import { getCompanyProfileSnapshot } from "../lib/companyContext";
+import { splitPdfBase64ToChunks } from "../lib/pdfChunking";
 
 export const bidRouter = Router();
 
@@ -232,6 +233,60 @@ function buildProjectContext(projectInfo: Record<string, any>): string {
   return contextParts.join("\n");
 }
 
+function mergeExtractedScope(base: AIExtractedScope, incoming: AIExtractedScope): AIExtractedScope {
+  const riskOrder = ["Low", "Medium", "High", "Very High"] as const;
+  const baseRiskIdx = riskOrder.indexOf(base.risk_score as any);
+  const incRiskIdx = riskOrder.indexOf(incoming.risk_score as any);
+  const merged: AIExtractedScope = {
+    items: [...base.items, ...incoming.items],
+    hardware: [...base.hardware, ...incoming.hardware],
+    exclusions: [...base.exclusions, ...incoming.exclusions],
+    clarifications: [...base.clarifications, ...incoming.clarifications],
+    alternates: [...base.alternates, ...incoming.alternates],
+    allowances: [...base.allowances, ...incoming.allowances],
+    drawing_refs: Array.from(new Set([...base.drawing_refs, ...incoming.drawing_refs])),
+    spec_sections: Array.from(new Set([...base.spec_sections, ...incoming.spec_sections])),
+    risk_factors: [...base.risk_factors, ...incoming.risk_factors],
+    risk_score: incRiskIdx > baseRiskIdx ? incoming.risk_score : base.risk_score,
+  };
+  const baseNotes = (base as any).ai_notes || "";
+  const incNotes = (incoming as any).ai_notes || "";
+  if (baseNotes || incNotes) {
+    (merged as any).ai_notes = [baseNotes, incNotes].filter(Boolean).join("\n\n");
+  }
+  return merged;
+}
+
+async function extractBidScopeFromPdfChunk(
+  client: Anthropic,
+  pdfBase64: string,
+  projectContext: string,
+  chunkLabel: string,
+): Promise<AIExtractedScope> {
+  const userText = `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}${chunkLabel ? `Note: this is ${chunkLabel} of the architectural drawings. Extract everything visible in this portion; results will be merged.\n\n` : ""}Perform a comprehensive millwork scope extraction and quantity takeoff from the uploaded architectural drawings. Identify EVERY millwork item, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`;
+
+  const response = await client.messages.create({
+    model: "claude-sonnet-4-6",
+    max_tokens: 16384,
+    system: BID_SYSTEM_PROMPT,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdfBase64 } } as any,
+          { type: "text", text: userText },
+        ],
+      },
+    ],
+  });
+
+  const raw = response.content
+    .filter((b: any) => b.type === "text")
+    .map((b: any) => b.text)
+    .join("");
+  return parseExtracted(repairJSON(raw));
+}
+
 registerService({
   serviceType: "bid-analyse",
   maxConcurrent: 15,
@@ -243,60 +298,95 @@ registerService({
       apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
     });
 
-    await updateProgress(10, "Uploading drawings to AI engine...");
+    await updateProgress(5, "Preparing drawings for AI analysis...");
 
-    const contentBlocks: any[] = [];
-    for (const pdf of pdfBase64List) {
-      contentBlocks.push({
-        type: "document",
-        source: { type: "base64", media_type: "application/pdf", data: pdf.data },
-      });
-    }
-    contentBlocks.push({
-      type: "text",
-      text: `${projectContext ? `=== PROJECT CONTEXT ===\n${projectContext}\n\n` : ""}Perform a comprehensive millwork scope extraction and quantity takeoff from the uploaded architectural drawings. Identify EVERY millwork item, quantify accurately, and provide realistic material costs and labor hour estimates. Include hardware schedule, exclusions, clarifications, alternates, and allowances. Be thorough — a missed item means lost money on the bid. Return only valid JSON.`,
-    });
+    // Chunk every PDF the same way takeoff/analyse do, to stay under the AI proxy body limit.
+    // No whole-PDF fallback — that recreates the 413. If standard chunking fails we retry tighter,
+    // and any chunk that still can't be processed is surfaced as a warning, never silently dropped.
+    const BID_PAGES_PER_CHUNK = 4;
+    const BID_MAX_CHUNK_B64 = 4_000_000;
+    const BID_TIGHT_PAGES_PER_CHUNK = 1;
+    const BID_TIGHT_MAX_CHUNK_B64 = 2_000_000;
+    type ChunkTask = { fileIdx: number; chunkIdx: number; chunkTotal: number; b64: string };
+    const tasks: ChunkTask[] = [];
+    const failures: string[] = [];
 
-    await updateProgress(20, "AI analyzing drawings for scope extraction...");
-
-    const streamSteps = [
-      { pct: 30, msg: "Reading Division 06 specifications..." },
-      { pct: 40, msg: "Walking through plans for millwork zones..." },
-      { pct: 50, msg: "Pulling elevations & cross-referencing details..." },
-      { pct: 60, msg: "Building scope of work tree..." },
-      { pct: 70, msg: "Running quantity takeoff..." },
-      { pct: 75, msg: "Extracting hardware schedule..." },
-      { pct: 80, msg: "Identifying exclusions & alternates..." },
-    ];
-
-    let rawText = "";
-    let streamStepIdx = 0;
-
-    const stream = client.messages.stream({
-      model: "claude-sonnet-4-6",
-      max_tokens: 16384,
-      system: BID_SYSTEM_PROMPT,
-      messages: [{ role: "user", content: contentBlocks }],
-    });
-
-    stream.on("text", (text: string) => {
-      rawText += text;
-      const len = rawText.length;
-      if (streamStepIdx < streamSteps.length) {
-        const threshold = (streamStepIdx + 1) * 400;
-        if (len > threshold) {
-          const step = streamSteps[streamStepIdx];
-          updateProgress(step.pct, step.msg);
-          streamStepIdx++;
+    for (let i = 0; i < pdfBase64List.length; i++) {
+      const pdf = pdfBase64List[i];
+      const b64 = pdf.data;
+      let chunks: { b64: string }[] = [];
+      try {
+        chunks = await splitPdfBase64ToChunks(b64, {
+          pagesPerChunk: BID_PAGES_PER_CHUNK,
+          maxChunkBase64Bytes: BID_MAX_CHUNK_B64,
+          label: `bid-file-${i + 1}`,
+        });
+      } catch (e: any) {
+        console.warn(`[bid-analyse] Chunking failed for file ${i + 1}: ${e?.message || e} — retrying tighter`);
+      }
+      if (chunks.length === 0) {
+        try {
+          chunks = await splitPdfBase64ToChunks(b64, {
+            pagesPerChunk: BID_TIGHT_PAGES_PER_CHUNK,
+            maxChunkBase64Bytes: BID_TIGHT_MAX_CHUNK_B64,
+            label: `bid-file-${i + 1}-tight`,
+          });
+        } catch (e: any) {
+          console.warn(`[bid-analyse] Tight chunking also failed for file ${i + 1}: ${e?.message || e}`);
         }
       }
-    });
+      if (chunks.length === 0) {
+        const msg = `File ${i + 1}: could not be split into chunks small enough for AI analysis (likely contains pages that exceed the proxy body limit even singly).`;
+        console.warn(`[bid-analyse] ${msg}`);
+        failures.push(msg);
+        continue;
+      }
+      chunks.forEach((c, ci) => tasks.push({ fileIdx: i, chunkIdx: ci, chunkTotal: chunks.length, b64: c.b64 }));
+    }
 
-    await stream.finalMessage();
+    let merged: AIExtractedScope = {
+      items: [], hardware: [], exclusions: [], clarifications: [],
+      alternates: [], allowances: [], drawing_refs: [], spec_sections: [],
+      risk_factors: [], risk_score: "Medium",
+    };
 
-    await updateProgress(85, "Parsing scope data...");
-    const data = repairJSON(rawText);
-    return parseExtracted(data);
+    for (let t = 0; t < tasks.length; t++) {
+      const { fileIdx, chunkIdx, chunkTotal, b64 } = tasks[t];
+      const pct = 10 + Math.round((t / Math.max(tasks.length, 1)) * 75);
+      const label = `File ${fileIdx + 1}/${pdfBase64List.length}, chunk ${chunkIdx + 1}/${chunkTotal}`;
+      await updateProgress(pct, `Analyzing ${label}...`);
+      try {
+        const partial = await extractBidScopeFromPdfChunk(
+          client,
+          b64,
+          projectContext,
+          chunkTotal > 1 ? `chunk ${chunkIdx + 1} of ${chunkTotal} (file ${fileIdx + 1} of ${pdfBase64List.length})` : "",
+        );
+        merged = mergeExtractedScope(merged, partial);
+      } catch (e: any) {
+        const msg = e?.message || String(e);
+        console.warn(`[bid-analyse] ${label} failed: ${msg}`);
+        failures.push(`${label}: ${msg}`);
+      }
+    }
+
+    if (tasks.length === 0 || (merged.items.length === 0 && failures.length > 0)) {
+      throw new Error(
+        `Bid analysis failed: no drawings could be processed. ${failures.slice(0, 3).join(" | ")}`,
+      );
+    }
+
+    // Surface partial-failure metadata so the UI can show "analysis incomplete" and the user
+    // can re-upload affected sheets instead of pricing off a silently-truncated scope.
+    if (failures.length > 0) {
+      (merged as any).warnings = failures;
+      (merged as any).analysis_incomplete = true;
+      const note = `WARNING: ${failures.length} drawing chunk(s) could not be analysed and may not be priced — review and re-upload affected sheets if needed.`;
+      (merged as any).ai_notes = [(merged as any).ai_notes, note].filter(Boolean).join("\n\n");
+    }
+
+    await updateProgress(90, "Consolidating scope data...");
+    return merged;
   },
 });
 
